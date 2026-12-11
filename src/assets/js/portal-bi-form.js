@@ -1242,10 +1242,17 @@
         statusEl.textContent = t(lang, "saving");
         return window
           .portalFetch("/api/bi-forms/" + submissionId + "/draft", { method: "PATCH", body: JSON.stringify({ answers: answers, preferredLanguage: lang }) })
-          .then(function () {
+          .then(function (draftResp) {
+            // If the latest answers didn't save, submitting would send the
+            // OLDER draft the server still holds -- stop instead.
+            if (!draftResp.ok) return { saveFailed: true };
             return window.portalFetch("/api/bi-forms/" + submissionId + "/submit", { method: "POST" });
           })
           .then(function (resp) {
+            if (resp.saveFailed) {
+              statusEl.textContent = t(lang, "saveError");
+              return;
+            }
             if (resp.ok) {
               statusEl.textContent = t(lang, "submitted");
               openBiFormDetail(containerEl, submissionId, onBack);

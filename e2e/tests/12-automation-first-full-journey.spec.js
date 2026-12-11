@@ -230,27 +230,35 @@ test.describe("Journey 12: automation-first full journey (directive item 4)", ()
 
     await page.waitForURL(`**/staff/bi-forms/${submissionId}`);
     await page.locator('form[action$="/approve"] button[type="submit"]').click();
+
+    if (!hasOriginal) {
+      // Generation needs the confidential original, which is never
+      // committed (a fresh checkout or CI has none). Approval must then
+      // refuse clearly and write nothing -- assert that instead of
+      // waiting for a redirect that can't happen.
+      await expect(page.locator("body")).toContainText(/Original BI template .* was not found/);
+      const staffPdfs = d1Json(`SELECT COUNT(*) AS n FROM documents WHERE bi_form_submission_id = '${submissionId}' AND kind = 'staff_pdf'`)[0].n;
+      expect(staffPdfs).toBe(0);
+      test.info().annotations.push({
+        type: "skip-reason",
+        description: `FIS_BI_ORIGINALS_DIR not set or missing ${FORM_ID}.pdf -- approval and the generated-PDF check were not exercised (the clean refusal was); every earlier element of this journey ran and passed.`,
+      });
+      return;
+    }
     await page.waitForURL(`**/staff/bi-forms/${submissionId}`);
 
     const finalStatus = d1Json(`SELECT status FROM bi_form_submissions WHERE id = '${submissionId}'`)[0].status;
     expect(["approved", "published"]).toContain(finalStatus);
 
-    if (hasOriginal) {
-      // The real original is available in this environment -- verify
-      // the actual generated PDF, not just the status transition.
-      const docs = d1Json(`SELECT id FROM documents WHERE bi_form_submission_id = '${submissionId}' AND kind = 'staff_pdf' ORDER BY created_at DESC LIMIT 1`);
-      expect(docs.length).toBe(1);
-      const downloadResp = await page.request.get(`${WORKER_BASE}/staff/bi-forms/${submissionId}/documents/${docs[0].id}/download`);
-      expect(downloadResp.ok()).toBe(true);
-      const pdfBytes = await downloadResp.body();
-      expect(pdfBytes.length).toBeGreaterThan(50_000);
-      expect(pdfBytes.subarray(0, 5).toString("latin1")).toBe("%PDF-");
-    } else {
-      test.info().annotations.push({
-        type: "skip-reason",
-        description: `FIS_BI_ORIGINALS_DIR not set or missing ${FORM_ID}.pdf -- the generated-PDF byte check was skipped; every other element of this journey (service selection, questionnaire, 'I'm not sure', live preview, document upload, guest checkout, GCash payment, Staff Portal review/completion) ran and passed.`,
-      });
-    }
+    // The real original is available in this environment -- verify the
+    // actual generated PDF, not just the status transition.
+    const docs = d1Json(`SELECT id FROM documents WHERE bi_form_submission_id = '${submissionId}' AND kind = 'staff_pdf' ORDER BY created_at DESC LIMIT 1`);
+    expect(docs.length).toBe(1);
+    const downloadResp = await page.request.get(`${WORKER_BASE}/staff/bi-forms/${submissionId}/documents/${docs[0].id}/download`);
+    expect(downloadResp.ok()).toBe(true);
+    const pdfBytes = await downloadResp.body();
+    expect(pdfBytes.length).toBeGreaterThan(50_000);
+    expect(pdfBytes.subarray(0, 5).toString("latin1")).toBe("%PDF-");
   });
 
   test("live preview on a mobile viewport: hidden by default, expands via toggle, enlarge works", async ({ page }) => {

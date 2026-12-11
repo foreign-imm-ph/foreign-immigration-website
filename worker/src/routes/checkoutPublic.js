@@ -163,15 +163,25 @@ export async function handleBeginCheckout(request, env) {
     .run();
 
   const verifyUrl = `${env.PUBLIC_SITE_URL}/instant-services/verify/?token=${rawToken}&order=${order.id}`;
+  // A failed send never blocks the order/client record (the customer can
+  // retry, and staff can resend from the order page), but the response
+  // must say so: the page must never claim an email was sent when the
+  // provider rejected it or was never reached. `emailSent` means the
+  // provider ACCEPTED the message, not that it was delivered.
+  let emailSent = true;
   try {
     await sendInstantServicesVerification(env, { to: email, url: verifyUrl, lang: client.preferred_communication_language || pageLang });
   } catch (err) {
-    // Best-effort, matching every other transactional email in this
-    // codebase (lib/email.js) -- a delivery failure must never block the
-    // order/client record that already exists from being usable once the
-    // customer does get a working link (e.g. a resend).
+    emailSent = false;
     console.error("Instant Services verification email failed:", err.message);
   }
 
-  return json({ message: "Check your email to verify your request and continue.", orderId: order.id });
+  return json({
+    message: emailSent
+      ? "Check your email to verify your request and continue."
+      : "We couldn't send the confirmation email right now. Please try again in a few minutes.",
+    orderId: order.id,
+    emailSent,
+    linkValidMinutes: VERIFICATION_TTL_MINUTES,
+  });
 }

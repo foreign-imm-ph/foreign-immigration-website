@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import worker from "../src/index.js";
 import { authedRequest, createTestCheckoutService, SITE_ORIGIN } from "./helpers.js";
 
@@ -219,5 +219,50 @@ describe("Instant Services: begin guest checkout", () => {
     );
     expect(verifyResp.status).toBe(200);
     expect(verifyResp.headers.get("Set-Cookie")).toMatch(/^fis_session=/);
+  });
+});
+
+// The customer-facing response must never claim a confirmation email was
+// sent when the provider rejected it or was never reached. `emailSent`
+// reflects the provider ACCEPTING the message, not delivery.
+describe("Instant Services: begin reports the real email outcome", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  async function begin(envOverride, email) {
+    const service = await createTestCheckoutService();
+    const req = authedRequest("/api/instant-services/begin", {
+      method: "POST",
+      body: { email, fullName: "Email Outcome Guest", serviceId: service.id },
+    });
+    return worker.fetch(req, envOverride);
+  }
+
+  it("says the email was NOT sent when no provider key is configured", async () => {
+    const resp = await begin(env, "outcome-nokey@example.test");
+    expect(resp.status).toBe(200);
+    const body = await resp.json();
+    expect(body.emailSent).toBe(false);
+    expect(body.message).toMatch(/couldn't send/i);
+    expect(body.orderId).toBeTruthy();
+  });
+
+  it("says the email was NOT sent when the provider rejects the request", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 422 }));
+    const resp = await begin({ ...env, RESEND_API_KEY: "test-key" }, "outcome-rejected@example.test");
+    const body = await resp.json();
+    expect(body.emailSent).toBe(false);
+    expect(body.message).toMatch(/couldn't send/i);
+  });
+
+  it("reports success only when the provider accepts the message", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+    vi.stubGlobal("fetch", fetchMock);
+    const resp = await begin({ ...env, RESEND_API_KEY: "test-key" }, "outcome-accepted@example.test");
+    const body = await resp.json();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe("https://api.resend.com/emails");
+    expect(body.emailSent).toBe(true);
+    expect(body.message).toMatch(/check your email/i);
+    expect(body.linkValidMinutes).toBe(15);
   });
 });

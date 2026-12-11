@@ -14,6 +14,7 @@
       sending: "Sending...",
       sentBody: "If that email is registered, a sign-in link has been sent. Please check your inbox and follow the link to continue.",
       genericError: "Something went wrong. Please try again.",
+      rateLimited: "Too many sign-in requests. Please wait a few minutes and try again.",
     },
     "zh-CN": {
       portalTag: "客户门户",
@@ -26,6 +27,7 @@
       sending: "正在发送...",
       sentBody: "如果该邮箱已注册，登录链接已发送至您的邮箱。请查收邮件并点击链接以继续。",
       genericError: "出现问题，请重试。",
+      rateLimited: "登录请求过于频繁，请稍候几分钟后再试。",
     },
     "zh-Hant": {
       portalTag: "客戶專區",
@@ -38,6 +40,7 @@
       sending: "傳送中...",
       sentBody: "若該信箱已註冊，登入連結已寄送至您的信箱。請查收郵件並點擊連結以繼續。",
       genericError: "發生問題，請再試一次。",
+      rateLimited: "登入請求過於頻繁，請稍候幾分鐘後再試。",
     },
     ko: {
       portalTag: "고객 포털",
@@ -50,6 +53,7 @@
       sending: "전송 중...",
       sentBody: "해당 이메일이 등록되어 있는 경우 로그인 링크가 발송되었습니다. 받은편지함을 확인하신 후 링크를 클릭해 계속 진행해 주십시오.",
       genericError: "문제가 발생했습니다. 다시 시도해 주십시오.",
+      rateLimited: "로그인 요청이 너무 많습니다. 몇 분 후 다시 시도해 주십시오.",
     },
     ja: {
       portalTag: "クライアントポータル",
@@ -62,6 +66,7 @@
       sending: "送信中...",
       sentBody: "ご登録のメールアドレスであれば、サインインリンクを送信いたしました。受信トレイをご確認のうえ、リンクより手続きをお進めください。",
       genericError: "問題が発生しました。もう一度お試しください。",
+      rateLimited: "サインインのリクエストが多すぎます。数分待ってから再度お試しください。",
     },
     vi: {
       portalTag: "Cổng Thông Tin Khách Hàng",
@@ -74,6 +79,7 @@
       sending: "Đang gửi...",
       sentBody: "Nếu email đó đã được đăng ký, một liên kết đăng nhập đã được gửi. Vui lòng kiểm tra hộp thư đến và nhấn vào liên kết để tiếp tục.",
       genericError: "Đã xảy ra sự cố. Vui lòng thử lại.",
+      rateLimited: "Có quá nhiều yêu cầu đăng nhập. Vui lòng đợi vài phút rồi thử lại.",
     },
   };
   var lang = "en";
@@ -121,10 +127,18 @@
         method: "POST",
         body: JSON.stringify({ email: email }),
       })
-      .then(function () {
-        // The API always returns the same generic response regardless of
-        // whether the email matches an account; the frontend must not
-        // treat this differently either.
+      .then(function (resp) {
+        // fetch() resolves on HTTP errors too: a rate-limited, invalid or
+        // failed request must not be shown as "a sign-in link has been
+        // sent".
+        if (!resp.ok) {
+          status.textContent = resp.status === 429 ? t("rateLimited") : t("genericError");
+          button.disabled = false;
+          return;
+        }
+        // A successful response is deliberately identical whether or not
+        // the email matches an account (no account enumeration); the
+        // frontend must not treat it differently either.
         form.hidden = true;
         status.textContent = t("sentBody");
       })

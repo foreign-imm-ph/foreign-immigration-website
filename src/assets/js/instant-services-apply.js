@@ -21,6 +21,14 @@
       startButton: "Continue", sending: "Sending...",
       checkEmailHeading: "Check Your Email",
       checkEmailBody: "We've sent a confirmation link to your email address. Please follow the link to continue your request.",
+      checkEmailAddress: "Email address: {email}",
+      checkEmailHint: "It usually arrives within a few minutes, but it can take longer. If you don't see it, check your spam or junk folder. The link is valid for {minutes} minutes.",
+      resendButton: "Resend confirmation email",
+      resendDone: "A new confirmation link has been sent. Please use the most recent email.",
+      wrongEmailButton: "Use a different email address",
+      emailFailedHeading: "We Couldn't Send Your Confirmation Email",
+      emailFailedBody: "Your request has been saved, but our email service didn't accept the message just now. Please try again in a few minutes. If this keeps happening, contact us at info@foreignimmigration.ph.",
+      retryButton: "Try again",
       questionnaireIntro: "Please complete the following questionnaire to continue your request.",
       deliveryHeading: "Delivery Address",
       recipientNameLabel: "Recipient Name", phoneLabel: "Phone Number", countryLabel: "Country",
@@ -86,6 +94,14 @@
       startButton: "继续", sending: "正在发送...",
       checkEmailHeading: "请查收您的邮箱",
       checkEmailBody: "我们已向您的邮箱发送了一封确认邮件，请点击邮件中的链接以继续办理。",
+      checkEmailAddress: "电子邮箱：{email}",
+      checkEmailHint: "邮件通常会在几分钟内送达，但有时可能需要更长时间。如未收到，请检查垃圾邮件文件夹。该链接在 {minutes} 分钟内有效。",
+      resendButton: "重新发送确认邮件",
+      resendDone: "已发送新的确认链接，请使用最新的一封邮件。",
+      wrongEmailButton: "使用其他电子邮箱",
+      emailFailedHeading: "无法发送确认邮件",
+      emailFailedBody: "您的申请已保存，但我们的邮件服务暂时未能接受此邮件。请几分钟后重试。如问题持续，请通过 info@foreignimmigration.ph 联系我们。",
+      retryButton: "重试",
       questionnaireIntro: "请填写以下问卷以继续办理。",
       deliveryHeading: "收件地址",
       recipientNameLabel: "收件人姓名", phoneLabel: "电话号码", countryLabel: "国家/地区",
@@ -151,6 +167,14 @@
       startButton: "繼續", sending: "傳送中...",
       checkEmailHeading: "請查收您的電子郵件",
       checkEmailBody: "我們已傳送確認連結至您的電子郵件，請點選郵件中的連結以繼續辦理。",
+      checkEmailAddress: "電子郵件：{email}",
+      checkEmailHint: "郵件通常會在幾分鐘內送達，但有時可能需要更長時間。如未收到，請檢查垃圾郵件資料夾。此連結在 {minutes} 分鐘內有效。",
+      resendButton: "重新寄送確認郵件",
+      resendDone: "已寄送新的確認連結，請使用最新的一封郵件。",
+      wrongEmailButton: "使用其他電子郵件地址",
+      emailFailedHeading: "無法寄送確認郵件",
+      emailFailedBody: "您的申請已儲存，但我們的郵件服務暫時未能接受此郵件。請幾分鐘後再試。如問題持續，請透過 info@foreignimmigration.ph 與我們聯繫。",
+      retryButton: "重試",
       questionnaireIntro: "請填寫以下問卷以繼續辦理。",
       deliveryHeading: "收件地址",
       recipientNameLabel: "收件人姓名", phoneLabel: "電話號碼", countryLabel: "國家/地區",
@@ -216,6 +240,14 @@
       startButton: "계속", sending: "전송 중...",
       checkEmailHeading: "이메일을 확인해 주세요",
       checkEmailBody: "확인 링크가 포함된 이메일을 보내드렸습니다. 이메일의 링크를 클릭하여 신청을 계속해 주십시오.",
+      checkEmailAddress: "이메일 주소: {email}",
+      checkEmailHint: "보통 몇 분 안에 도착하지만 더 오래 걸릴 수도 있습니다. 보이지 않으면 스팸 또는 정크 메일함을 확인해 주십시오. 이 링크는 {minutes}분 동안 유효합니다.",
+      resendButton: "확인 이메일 다시 보내기",
+      resendDone: "새 확인 링크를 보냈습니다. 가장 최근 이메일을 사용해 주십시오.",
+      wrongEmailButton: "다른 이메일 주소 사용",
+      emailFailedHeading: "확인 이메일을 보내지 못했습니다",
+      emailFailedBody: "요청은 저장되었지만 지금은 이메일 서비스가 메시지를 받지 못했습니다. 몇 분 후 다시 시도해 주십시오. 문제가 계속되면 info@foreignimmigration.ph로 문의해 주십시오.",
+      retryButton: "다시 시도",
       questionnaireIntro: "신청을 계속하려면 아래 설문을 작성해 주십시오.",
       deliveryHeading: "배송 주소",
       recipientNameLabel: "수령인 성명", phoneLabel: "전화번호", countryLabel: "국가",
@@ -281,6 +313,14 @@
       startButton: "次へ", sending: "送信中...",
       checkEmailHeading: "メールをご確認ください",
       checkEmailBody: "確認用のリンクをメールでお送りしました。メール内のリンクからお手続きをお進めください。",
+      checkEmailAddress: "メールアドレス：{email}",
+      checkEmailHint: "通常は数分以内に届きますが、時間がかかる場合があります。見当たらない場合は迷惑メールフォルダをご確認ください。このリンクの有効期限は{minutes}分です。",
+      resendButton: "確認メールを再送信",
+      resendDone: "新しい確認リンクを送信しました。最新のメールをご利用ください。",
+      wrongEmailButton: "別のメールアドレスを使用",
+      emailFailedHeading: "確認メールを送信できませんでした",
+      emailFailedBody: "お申し込み内容は保存されましたが、現在メールサービスがメッセージを受け付けませんでした。数分後に再度お試しください。問題が続く場合は info@foreignimmigration.ph までご連絡ください。",
+      retryButton: "再試行",
       questionnaireIntro: "お手続きを続けるには、以下の質問にご回答ください。",
       deliveryHeading: "お届け先住所",
       recipientNameLabel: "受取人氏名", phoneLabel: "電話番号", countryLabel: "国",
@@ -346,6 +386,14 @@
       startButton: "Tiếp Tục", sending: "Đang gửi...",
       checkEmailHeading: "Vui Lòng Kiểm Tra Email",
       checkEmailBody: "Chúng tôi đã gửi liên kết xác nhận đến email của quý khách. Vui lòng nhấp vào liên kết trong email để tiếp tục yêu cầu.",
+      checkEmailAddress: "Địa chỉ email: {email}",
+      checkEmailHint: "Email thường đến trong vài phút nhưng đôi khi có thể lâu hơn. Nếu không thấy, vui lòng kiểm tra thư mục thư rác. Liên kết có hiệu lực trong {minutes} phút.",
+      resendButton: "Gửi lại email xác nhận",
+      resendDone: "Đã gửi liên kết xác nhận mới. Vui lòng dùng email mới nhất.",
+      wrongEmailButton: "Dùng địa chỉ email khác",
+      emailFailedHeading: "Chúng Tôi Chưa Gửi Được Email Xác Nhận",
+      emailFailedBody: "Yêu cầu của quý khách đã được lưu, nhưng dịch vụ email của chúng tôi chưa chấp nhận thư lúc này. Vui lòng thử lại sau vài phút. Nếu vẫn tiếp tục xảy ra, vui lòng liên hệ info@foreignimmigration.ph.",
+      retryButton: "Thử lại",
       questionnaireIntro: "Vui lòng hoàn thành bảng câu hỏi sau để tiếp tục yêu cầu.",
       deliveryHeading: "Địa Chỉ Giao Hàng",
       recipientNameLabel: "Tên Người Nhận", phoneLabel: "Số Điện Thoại", countryLabel: "Quốc Gia",
@@ -470,6 +518,21 @@
     root.innerHTML = '<p class="form-status" role="alert">' + escapeHtml(message) + "</p>";
   }
 
+  // Creates the order's application, then reloads. On failure it stops
+  // with the error instead of reloading -- reloading an order that still
+  // has no application would POST again, in an endless loop.
+  function startApplication(order) {
+    return window
+      .portalFetch("/api/instant-services/orders/" + order.id + "/application", { method: "POST" })
+      .then(function (r) {
+        if (r.ok) return loadOrder();
+        return r.json().catch(function () { return {}; }).then(function (data) {
+          renderError((data && data.error) || t(lang, "errorGeneric"));
+        });
+      })
+      .catch(function () { renderError(t(lang, "errorGeneric")); });
+  }
+
   function renderLoading() {
     root.innerHTML = '<p class="muted">' + escapeHtml(t(lang, "loading")) + "</p>";
   }
@@ -492,6 +555,79 @@
 
     var renderedAt = Date.now();
     var form = document.getElementById("instant-services-guest-form");
+
+    function beginRequest(payload) {
+      return window
+        .portalFetch("/api/instant-services/begin", { method: "POST", body: JSON.stringify(payload) })
+        .then(function (resp) {
+          return resp.json().catch(function () { return {}; }).then(function (data) {
+            return resp.ok ? data : Promise.reject(data);
+          });
+        });
+    }
+
+    // Shown only after the request is recorded. `emailSent` is the
+    // provider ACCEPTING the message (never proof of delivery), so the
+    // copy says it is on its way and covers the "not arrived" cases; a
+    // rejected send gets its own honest screen instead.
+    function renderEmailState(payload, result) {
+      var sent = result.emailSent !== false;
+      var minutes = result.linkValidMinutes || 15;
+      root.innerHTML = sent
+        ? '<div class="card instant-services-email-state" data-email-sent="true">' +
+          "<h2>" + escapeHtml(t(lang, "checkEmailHeading")) + "</h2>" +
+          "<p>" + escapeHtml(t(lang, "checkEmailBody")) + "</p>" +
+          '<p><strong>' + escapeHtml(t(lang, "checkEmailAddress").replace("{email}", payload.email)) + "</strong></p>" +
+          '<p class="muted">' + escapeHtml(t(lang, "checkEmailHint").replace("{minutes}", String(minutes))) + "</p>" +
+          '<p class="enquiry-form-actions">' +
+          '<button type="button" class="btn btn-secondary instant-services-resend">' + escapeHtml(t(lang, "resendButton")) + "</button>" +
+          '<button type="button" class="btn btn-secondary instant-services-change-email">' + escapeHtml(t(lang, "wrongEmailButton")) + "</button>" +
+          "</p>" +
+          '<p class="form-status" aria-live="polite"></p></div>'
+        : '<div class="card instant-services-email-state" data-email-sent="false">' +
+          "<h2>" + escapeHtml(t(lang, "emailFailedHeading")) + "</h2>" +
+          "<p>" + escapeHtml(t(lang, "emailFailedBody")) + "</p>" +
+          '<p><strong>' + escapeHtml(t(lang, "checkEmailAddress").replace("{email}", payload.email)) + "</strong></p>" +
+          '<p class="enquiry-form-actions">' +
+          '<button type="button" class="btn btn-primary instant-services-resend">' + escapeHtml(t(lang, "retryButton")) + "</button>" +
+          '<button type="button" class="btn btn-secondary instant-services-change-email">' + escapeHtml(t(lang, "wrongEmailButton")) + "</button>" +
+          "</p>" +
+          '<p class="form-status" aria-live="polite"></p></div>';
+
+      var stateStatus = root.querySelector(".instant-services-email-state .form-status");
+      var resendBtn = root.querySelector(".instant-services-resend");
+      // A short client-side cooldown on top of the server's own rate
+      // limit, so an impatient double-click can't send a burst of links.
+      var COOLDOWN_MS = 60 * 1000;
+      function startCooldown() {
+        resendBtn.disabled = true;
+        setTimeout(function () { resendBtn.disabled = false; }, COOLDOWN_MS);
+      }
+      if (sent) startCooldown();
+      resendBtn.addEventListener("click", function () {
+        startCooldown();
+        stateStatus.textContent = t(lang, "sending");
+        beginRequest(payload)
+          .then(function (next) {
+            if (next.emailSent === false) {
+              renderEmailState(payload, next);
+              return;
+            }
+            if (!sent) {
+              renderEmailState(payload, next);
+              return;
+            }
+            stateStatus.textContent = t(lang, "resendDone");
+          })
+          .catch(function (data) {
+            stateStatus.textContent = (data && data.error) || t(lang, "errorGeneric");
+          });
+      });
+      root.querySelector(".instant-services-change-email").addEventListener("click", function () {
+        renderGuestDetails(service);
+      });
+    }
+
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       var status = form.querySelector(".form-status");
@@ -499,23 +635,16 @@
       button.disabled = true;
       status.textContent = t(lang, "sending");
 
-      window
-        .portalFetch("/api/instant-services/begin", {
-          method: "POST",
-          body: JSON.stringify({
-            fullName: document.getElementById("fullName").value.trim(),
-            email: document.getElementById("email").value.trim(),
-            serviceId: serviceId,
-            website: document.getElementById("website").value,
-            formRenderedAt: renderedAt,
-            lang: lang,
-          }),
-        })
-        .then(function (resp) {
-          if (!resp.ok) return resp.json().then((data) => Promise.reject(data));
-          root.innerHTML =
-            '<div class="card"><h2>' + escapeHtml(t(lang, "checkEmailHeading")) + "</h2><p>" + escapeHtml(t(lang, "checkEmailBody")) + "</p></div>";
-        })
+      var payload = {
+        fullName: document.getElementById("fullName").value.trim(),
+        email: document.getElementById("email").value.trim(),
+        serviceId: serviceId,
+        website: document.getElementById("website").value,
+        formRenderedAt: renderedAt,
+        lang: lang,
+      };
+      beginRequest(payload)
+        .then(function (result) { renderEmailState(payload, result); })
         .catch(function (data) {
           status.textContent = (data && data.error) || t(lang, "errorGeneric");
           button.disabled = false;
@@ -1036,10 +1165,7 @@
           // submitted.
           if (isManual) {
             if (!order.applicationId) {
-              return window
-                .portalFetch("/api/instant-services/orders/" + order.id + "/application", { method: "POST" })
-                .then(function (r) { return r.json(); })
-                .then(function () { loadOrder(); });
+              return startApplication(order);
             }
             // A customer must actively choose Express or Regular before
             // anything else about checkout proceeds -- never defaulted,
@@ -1055,10 +1181,7 @@
 
           // Still "draft": figure out which step of the application is next.
           if (!order.submissionId) {
-            return window
-              .portalFetch("/api/instant-services/orders/" + order.id + "/application", { method: "POST" })
-              .then(function (r) { return r.json(); })
-              .then(function () { loadOrder(); });
+            return startApplication(order);
           }
           if (!data.submissionStatus || data.submissionStatus === "draft" || data.submissionStatus === "revision_requested") {
             return renderQuestionnaire({ id: order.id, submissionId: order.submissionId }, service);
