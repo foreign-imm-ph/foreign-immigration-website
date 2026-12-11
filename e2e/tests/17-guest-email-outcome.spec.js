@@ -32,3 +32,14 @@ test("a failed confirmation send is reported honestly, with retry and change-ema
   await page.click(".instant-services-change-email");
   await expect(page.locator("#instant-services-guest-form")).toBeVisible();
 });
+
+test("the email-link landing page speaks the customer's language, including for a bad link", async ({ page }) => {
+  await routeApiToLocalWorker(page);
+  await page.goto(`${SITE_BASE}/instant-services/verify/?token=not-a-real-token&order=nope&lang=ja`);
+  await expect(page.locator("#instant-services-verify-status")).toHaveText(/無効か、有効期限が切れています/, { timeout: 15_000 });
+  await expect(page.locator("h1")).toHaveText("お申し込みを確認しています");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+
+  await page.goto(`${SITE_BASE}/instant-services/verify/?lang=ko`);
+  await expect(page.locator("#instant-services-verify-status")).toHaveText(/온라인 주문·예약/);
+});

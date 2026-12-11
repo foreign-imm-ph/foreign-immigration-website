@@ -162,7 +162,11 @@ export async function handleBeginCheckout(request, env) {
     .bind(newId(), client.id, tokenHash, expiresAt)
     .run();
 
-  const verifyUrl = `${env.PUBLIC_SITE_URL}/instant-services/verify/?token=${rawToken}&order=${order.id}`;
+  // Carries the language the email is sent in, so the customer continues
+  // the application in that language after clicking (the apply page reads
+  // its language only from ?lang=).
+  const linkLang = client.preferred_communication_language || pageLang;
+  const verifyUrl = `${env.PUBLIC_SITE_URL}/instant-services/verify/?token=${rawToken}&order=${order.id}${CANONICAL_LANGUAGES.includes(linkLang) ? `&lang=${encodeURIComponent(linkLang)}` : ""}`;
   // A failed send never blocks the order/client record (the customer can
   // retry, and staff can resend from the order page), but the response
   // must say so: the page must never claim an email was sent when the
@@ -170,7 +174,7 @@ export async function handleBeginCheckout(request, env) {
   // provider ACCEPTED the message, not that it was delivered.
   let emailSent = true;
   try {
-    await sendInstantServicesVerification(env, { to: email, url: verifyUrl, lang: client.preferred_communication_language || pageLang });
+    await sendInstantServicesVerification(env, { to: email, url: verifyUrl, lang: linkLang });
   } catch (err) {
     emailSent = false;
     console.error("Instant Services verification email failed:", err.message);

@@ -259,7 +259,8 @@ export async function resendOrderVerification(request, env, staff, orderId) {
     .bind(newId(), client.id, tokenHash, expiresAt)
     .run();
 
-  const verifyUrl = `${env.PUBLIC_SITE_URL}/instant-services/verify/?token=${rawToken}&order=${order.id}`;
+  const linkLang = client.preferred_communication_language;
+  const verifyUrl = `${env.PUBLIC_SITE_URL}/instant-services/verify/?token=${rawToken}&order=${order.id}${CANONICAL_LANGUAGES.includes(linkLang) ? `&lang=${encodeURIComponent(linkLang)}` : ""}`;
   await logAudit(env.DB, { actorType: "staff", actorIdOrEmail: staff.email, action: "resent_instant_services_verification", targetTable: "checkout_orders", targetId: order.id });
 
   try {

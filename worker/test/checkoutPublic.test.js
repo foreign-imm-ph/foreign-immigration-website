@@ -254,6 +254,20 @@ describe("Instant Services: begin reports the real email outcome", () => {
     expect(body.message).toMatch(/couldn't send/i);
   });
 
+  it("the confirmation link carries the language the customer started in", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+    vi.stubGlobal("fetch", fetchMock);
+    const service = await createTestCheckoutService();
+    const req = authedRequest("/api/instant-services/begin", {
+      method: "POST",
+      body: { email: "outcome-lang@example.test", fullName: "Lang Guest", serviceId: service.id, lang: "ja" },
+    });
+    const resp = await worker.fetch(req, { ...env, RESEND_API_KEY: "test-key" });
+    expect((await resp.json()).emailSent).toBe(true);
+    const sentEmail = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(sentEmail.text).toMatch(/\/instant-services\/verify\/\?token=[^&\s]+&order=[^&\s]+&lang=ja/);
+  });
+
   it("reports success only when the provider accepts the message", async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
     vi.stubGlobal("fetch", fetchMock);
