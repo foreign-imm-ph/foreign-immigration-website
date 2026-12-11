@@ -1,0 +1,113 @@
+# FIS — December 2026 Resumption Handover
+
+Autonomous session, 11–12 December 2026, on `claude/fis-website-planning-r52sii`.
+Supersedes the "Exact next steps for Saturday" in `FIS_SMART_FORMS_HANDOVER.md`
+(October); the release plan is `FIS_PRODUCTION_INTEGRATION_AND_RELEASE.md` §15.
+
+## State
+
+| | |
+|---|---|
+| Production Worker | `dbe186df…` from `98609c5` (fifth release) — unchanged since October |
+| `main` / site | `8050afd` — unchanged |
+| Staging Worker | `7f5dd489…` (October) — not redeployed (no R2-write access, see blockers) |
+| Dev branch | `75e90f6` (last code commit) + this handover; all pushed, working tree clean |
+| Production catalogue | 0 active; `svc-bi-clearance` + `svc-travel-records` priced but paused; 18 drafts unpriced. Untouched. |
+
+Nothing was deployed, uploaded, merged, migrated, activated or repriced.
+Production was only read (deployment list, migration list, row counts,
+catalogue snapshot, and the 14 BI originals, downloaded read-only to the
+session scratchpad and never committed).
+
+## Changes (each verified, committed and pushed)
+
+| Commit | Problem → root cause → fix | Evidence |
+|---|---|---|
+| `b7a4778` | **Dark grey overlay / stray "Official Form Preview" label** (owner-reported). (1) `.portal-bi-form-preview-img {display:block}` overrode `hidden`, so an unavailable preview rendered a broken image + alt text; (2) the enlarge overlay covered its own close control — no button/Escape/backdrop; (3) mobile "Hide preview" toggle was CSS-hidden once expanded. Fixed all three; enlarge disabled until an image exists; dialog semantics + focus return; close label ×6 languages. | New journey 14: 3/3 pass, 3/3 **fail on the pre-fix code**; pre-fix screenshot reproduces the report. |
+| `ed4f02d`, `f8047dd` | October left `CGAF-002-Rev3`/`CGAF-003-Rev 2` 2-page previews **inferred** safe, never tested. New journey 15 renders all four 2-page forms + a control with the real 144 DPI backgrounds (gated on `FIS_BI_BACKGROUNDS_DIR`, never committed). | 5/5 pass with real assets; 5 skipped without. |
+| `1f9fbe4` | **Staff cannot approve any BI form in production today.** Approval wrote the staff PDF + `documents` row, *then* needed the (missing) preview background → 501, never "approved", an orphan PDF per retry. Now checked before anything is generated. Also pinned vitest's `PUBLIC_SITE_URL`/staff bypass so the e2e `.dev.vars` can't break unit tests (cost a debugging cycle twice). | New test: 501, 0 documents rows, still `under_review`. |
+| `7cac4b3` | **Middle name + both alias lines required** in 11 of 14 forms (forcing "N/A" onto official forms); BI's own form says "(if applicable)". Now optional with an "(optional)" marker. **Dates**: month is a JAN–DEC dropdown (official code, localized names, old drafts mapped), day/year numeric with maxlength 2/4. | New journey 16 + journeys 8, 14: 8/8; worker BI suites 51/51. |
+| `ca42e78` | Missing required field only produced a generic line under the buttons ("fields below" — wrongly placed). Each missing field is now highlighted inline, `aria-invalid`, first one focused. | Journey 16 + 8: 5/5. |
+| `c5e9939` | **"We've sent a confirmation link" shown even when the email failed** — `begin` swallowed the failure. Now returns `emailSent` (provider *acceptance*, never claimed as delivery); page shows the address, spam/expiry guidance, Resend (60s cooldown + server rate limit), change-email; or an honest failure screen with retry. Also: login showed "link sent" on 429/400/500; failed application creation re-POSTed in an **endless loop**; a failed draft save submitted the **older** answers; journey 12 failed in any fresh checkout (always approved without the confidential original). | Worker: 3 new outcome tests (no key / provider rejects / accepts). Journeys 1, 2, 6, 12 (with and without originals), 17. |
+| `3240df3` | Operator had no view of waiting work. Staff home now opens with counts — new enquiries, order and application payments to verify, BI forms awaiting review, customer messages awaiting reply — each linking to the **existing** list/filter. | New test with decoys asserts exact counts and links. |
+| `22c8625` | **Language lost after email verification**: link had no `lang`, landing page defaulted to English and redirected with `&lang=en`. Link now carries the email's language (checkout + staff resend); landing page localized ×6 (old "Instant Checkout" name fixed). | New worker test (`&lang=ja` in the emailed link); journey 17 extended. |
+| `489a33c` | Payment screen promises "a confirmation by email once your payment has been verified", but verifying an Order & Book Online payment sent nothing. Now sends the existing six-language payment-confirmation email, once, best-effort. (The separate order-submitted email remains an owner decision.) | New test: verify twice → exactly one email to the client. |
+| `75e90f6` | **English status labels inside a Chinese/Korean portal** (and journey 6's long-standing flakiness): the dashboard saved the language preference and loaded applications in parallel; the backend localizes labels from the stored preference, so the load sometimes won. Now loads after the save settles. | The combination that failed earlier: 11/11; journey 6 ×3: 24/24. |
+| `ee8f809` | **CI never ran a test** since at least 18 Oct: `ubuntu-latest` became 26.04, unsupported by the pinned Playwright. Test job pinned to `ubuntu-24.04`. | See "Tests". |
+
+Verified, no change needed: final official PDF quality is unaffected by
+the DPI change (staff PDF is vector-filled with pdf-lib; only the preview
+is rasterized); overflow is warned live and blocks approval (October);
+only staff routes can mark a payment `paid`; no token, original, backup or
+PDF exists anywhere in git history; all transactional string tables
+complete in six languages.
+
+## Tests (final checkpoint)
+
+- Worker vitest: **349 passed**, 0 failed, 2 skipped, 4 todo (34 files).
+- Engine (`bi-forms-library/tests/run-all.js`, real originals): **274 tests,
+  246 passed, 0 failed, 28 skipped** (pre-existing: no golden reference
+  committed for several forms — same as October).
+- E2E: every journey touched above run locally (preinstalled Chromium via
+  an uncommitted local config, since the container's browser build differs
+  from the pinned one) — journeys 1, 2, 6, 8, 12, 14, 15, 16, 17 pass.
+  Journey 6's flakiness was a real race, fixed in `75e90f6`.
+- CI (GitHub Actions, now able to run): result for the final code commit
+  is reported in the session summary.
+
+## Commercial readiness
+
+| Component | Status |
+|---|---|
+| Public site, catalogue browsing, enquiries | **Ready** |
+| Guest checkout, email verification, Express/Regular selection, delivery | **Ready subject to owner configuration** (needs a priced, active offering); real email delivery **not independently verified** |
+| Guided questionnaire (14 forms), assisted completion, save/resume | **Ready** once the sixth release ships (usability fixes are on the dev branch) |
+| Live official-form preview | **Blocked** in production (backgrounds not uploaded; needs R2-write + release); verified on the local Workers runtime only |
+| Staff review → final official PDF approval | **Blocked** in production today (approval fails without backgrounds); fixed path verified locally, pending release + upload |
+| Manual QR Ph payment + staff verification | **Ready subject to owner configuration** — confirm the real QR Ph image is set in Payment Settings (not checked this session) |
+| Client Portal (status, messages, attachments, six languages) | **Ready**; language-race fix pending release |
+| Staff Portal daily operation | **Ready**; "Needs your attention" summary pending release |
+| Catalogue configuration (20 offerings) | **Ready subject to owner configuration** (18 drafts unpriced; 2 priced but paused) |
+| Delivery tracking, Airport VIP | **Not independently verified** this session (covered by existing journeys 2–5; Airport VIP unpriced) |
+
+## Blockers
+
+1. **No R2-write access.** The December token reads R2 but returns 403 on
+   writes, so the 144 DPI backgrounds could not be put on staging (or
+   production, which needed approval anyway). Staging therefore still
+   runs the October Worker and backgrounds; the DPI fix and approval fix
+   are verified on the local Workers runtime only.
+2. **Off-form instructions never reach customers.** Every form config has
+   customer guidance (photo, ID copy, sign-in-person) in
+   `offFormInstructions`, but nothing displays it, so the Documents step
+   gives no list of what to upload. Not surfaced: 12 of 14 are marked
+   "DRAFT, English only, needs translation and FIS review" — needs owner
+   wording approval first (then a small display change).
+3. Real email delivery untestable (no provider key on staging/local).
+
+## Owner actions (priority order)
+
+1. **Rotate all three Cloudflare tokens** pasted into chat (two from
+   October, one from December).
+2. Approve the sixth release (§15) and supply an R2-write token or run
+   the two upload loops yourself — staging first.
+3. On staging after step 2: open one 1-page and one 2-page questionnaire
+   (preview + enlarge/close), and click Approve once on a 2-page form.
+4. Approve the off-form instruction wording (blocker 2) — then they can be
+   shown on the Documents step in all six languages.
+5. Catalogue: for each offering you want to sell — English content,
+   Express/Regular prices and business days, then activate. Decide when
+   to un-pause `svc-bi-clearance` / `svc-travel-records`.
+6. Optional: a `RESEND_API_KEY` on staging to test real email end to end.
+7. Carried over: golden-reference sign-off; CGAF-002-Rev3 catalogue
+   status; whether to send `sendInstantServicesConfirmation`.
+
+## Resuming
+
+- Fresh container: `npm ci` in `/`, `worker/`, `bi-forms-library/engine/`.
+- E2E locally: `worker/.dev.vars` (see `e2e/README.md`). If the pinned
+  Playwright's browser build is missing, point `launchOptions.executablePath`
+  at a preinstalled Chromium in an uncommitted config (as done here).
+- Real-asset tests: re-download originals read-only, regenerate
+  backgrounds (commands in §15), set `FIS_BI_ORIGINALS_DIR` /
+  `FIS_BI_BACKGROUNDS_DIR`. Never commit either.

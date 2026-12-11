@@ -1006,3 +1006,95 @@ Updated and committed as this section.
 nothing here activates, prices, or approves anything new. The owner's
 own `svc-travel-records` activation predates this release and was left
 exactly as found.
+
+## 15. Sixth Release (PLANNED — prepared, not executed; pending owner approval)
+
+Prepared during the December 2026 autonomous session (see
+`docs/FIS_DECEMBER_2026_RESUMPTION.md`). **Nothing here has been
+executed**: no production deploy, upload, migration or merge.
+
+### Baseline at preparation time (read-only checks, 2026-12-11)
+
+- Production Worker `dbe186df-7ed4-46b9-a42b-93692d844397` (built from
+  `98609c5`); `main` at `8050afd`; no pending D1 migrations; staging
+  Worker `7f5dd489-3d29-4ce3-ac85-540825a379ef` (pre-dates the DPI fix).
+- Catalogue: 0 active offerings. `svc-bi-clearance` and
+  `svc-travel-records` are priced but `paused`; the other 18 are draft
+  and unpriced. 3 draft checkout orders, 0 non-draft. Left untouched.
+- All 14 `backgrounds/<formId>.png` objects still absent from production
+  R2 (`fis-bi-forms-library`).
+
+### What this release publishes
+
+No D1 migration. Worker and site changes, all on
+`claude/fis-website-planning-r52sii`:
+
+| Commit | Change | Ships in |
+|---|---|---|
+| `593c4ec` | Live preview renders at 144 DPI (300 DPI crashed the Worker on 2-page forms) | Worker |
+| `b7a4778` | Preview panel: no stray "Official Form Preview" label; enlarge overlay closable (button/Escape/backdrop); mobile collapse | Site |
+| `1f9fbe4` | Approval checks the preview background exists **before** writing anything | Worker |
+| `7cac4b3` | Middle name/aliases optional; DD/MMM/YYYY date inputs | Worker (form configs) + Site |
+| `ca42e78` | Missing required fields marked in place and focused | Site |
+| `c5e9939` | Honest email outcome on guest checkout; login errors no longer shown as "link sent"; request loop and stale-submit fixes | Worker + Site |
+| `3240df3` | Staff home "Needs your attention" summary | Worker |
+| `22c8625` | Language kept through email verification; landing page localized | Worker + Site |
+| `489a33c` | Customer emailed when staff verify an order payment (as the payment screen already promises) | Worker |
+| `75e90f6` | Client Portal status labels no longer appear in the old language after a language change (race fixed) | Site |
+
+### Required assets
+
+The 14 backgrounds regenerated at 144 DPI from the private originals
+(never committed). Regenerate on demand:
+
+```sh
+# originals: read-only from production R2 (any R2-read token)
+for f in CCS-A-CDR-2016 2014-13-002 2014-13-006 CCS-A-NTSP-2016 2014-08-015 2021-03-001 2014-01-011 ADM05.QF.001 ARD04.QF.003 IRD04.QF.004 BOC04.QF.001 "CGAF-003-Rev 2" CGAF-002-Rev3 BOC04.QF.002; do
+  npx wrangler r2 object get "fis-bi-forms-library/originals/$f.pdf" --remote --file "$ORIG/$f.pdf"
+done
+FIS_BI_ORIGINALS_DIR="$ORIG" node bi-forms-library/engine/scripts/generate-blank-backgrounds.js "$BG"
+```
+
+Uploading needs an **R2-write** token (the December token is read-only:
+writes return 403):
+`npx wrangler r2 object put "fis-bi-forms-library/backgrounds/<id>.png" --remote --file "$BG/<id>.png" --content-type image/png`
+
+### Order (it matters)
+
+1. **Recommended first, on staging**: deploy the branch
+   (`cd worker && wrangler deploy --env staging`; site: `STAGING_API_BASE="https://staging-api.foreignimmigration.ph" npm run build:staging`
+   then `npx wrangler pages deploy _site --project-name=fis-staging --branch=claude/fis-website-planning-r52sii --commit-dirty=true`, per
+   `docs/FIS_STAGING_PLAN.md` §7), upload the 14 backgrounds to
+   `fis-bi-forms-library-staging`, then in the real staging site open
+   one single-page and one 2-page form's questionnaire (preview renders,
+   enlarge/close works) and click Approve once on a 2-page submission.
+   This is the only remaining check on real Cloudflare infrastructure.
+2. Production Worker: `cd worker && wrangler deploy` (no `--env`).
+3. Upload the 14 backgrounds to production R2. **Not before step 2**:
+   the current Worker sizes its canvas at 300 DPI whatever background
+   it is given, so the 2-page crash would remain.
+4. Site: fast-forward `main` to the release commit and push (GitHub
+   Pages rebuilds). Independent of 2–3: the new pages tolerate the old
+   API and vice versa.
+
+No D1 backup is strictly required (no schema or data change), but take
+the routine export anyway.
+
+### Smoke tests
+
+- Catalogue API still lists 0 active offerings; Staff Portal still 302
+  (Access); `/api/qr-ph-image` still 401; homepage and
+  `/instant-services/` 200 in all six languages.
+- `/staff/` shows the "Needs your attention" row (authenticated owner).
+- With a test offering on staging (or the owner's own first live order):
+  questionnaire live preview renders; a forced-empty required field is
+  highlighted; Approve succeeds.
+
+### Rollback
+
+- Worker: `wrangler rollback dbe186df-7ed4-46b9-a42b-93692d844397`, **and
+  delete the 14 uploaded backgrounds** (the old Worker would composite
+  them at 300 DPI and could crash on 2-page forms again). That restores
+  today's state exactly.
+- Site: revert the `main` fast-forward; GitHub Pages redeploys.
+- No data migration to undo.

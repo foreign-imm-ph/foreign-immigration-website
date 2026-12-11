@@ -1,5 +1,10 @@
 # FIS Smart Application System — Handover
 
+> **December 2026:** work resumed — read `docs/FIS_DECEMBER_2026_RESUMPTION.md`
+> first; it supersedes the "next steps for Saturday" below. Correction to the
+> October notes below: a missing preview background does not only disable the
+> live preview — it also makes **staff approval fail** (fixed in `1f9fbe4`).
+
 ## Latest completed commit
 
 See "Fifth Production Release, Guest-Checkout Email Fix & Live-Preview Crash Fix" immediately below for this session's own commits (the newest work). Prior to that: `aa3b6a9` → `8e41878` (live-preview overflow warning fix) → `2713e59` (prior handover) → `756296e` (final-document overflow guard).
