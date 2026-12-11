@@ -338,6 +338,36 @@ function priorityBadge(priority) {
 const WITHIN_TIER_ORDER_SQL =
   "CASE WHEN priority = 'standard' THEN -strftime('%s', created_at) ELSE strftime('%s', created_at) END";
 
+// The single operator's "what needs me now" view: counts only, each
+// linking to the EXISTING list (and filter) where the work is done --
+// not a second dashboard. Read-only COUNT queries.
+async function attentionSummaryHtml(env) {
+  const counts = await env.DB.prepare(
+    `SELECT
+       (SELECT COUNT(*) FROM enquiries WHERE archived_at IS NULL AND status = 'new') AS new_enquiries,
+       (SELECT COUNT(*) FROM checkout_orders WHERE status = 'awaiting_verification') AS payments_to_verify,
+       (SELECT COUNT(*) FROM payment_requests WHERE status = 'submitted') AS legacy_payments_to_verify,
+       (SELECT COUNT(*) FROM bi_form_submissions WHERE status = 'submitted') AS forms_to_review,
+       (SELECT COUNT(*) FROM conversations c
+          WHERE c.application_id IS NOT NULL
+            AND (SELECT m.sender_type FROM communication_messages m
+                   WHERE m.conversation_id = c.id AND m.sender_type != 'system'
+                   ORDER BY m.created_at DESC, m.rowid DESC LIMIT 1) = 'client') AS messages_awaiting_reply`
+  ).first();
+  const tile = (count, label, href) =>
+    `<a class="attention-tile${count > 0 ? " attention-tile--active" : ""}" href="${href}"><strong>${count}</strong><span>${label}</span></a>`;
+  return `<section class="attention-summary" aria-label="Needs your attention">
+    <h2>Needs your attention</h2>
+    <div class="attention-tiles">
+      ${tile(counts.new_enquiries, "New enquiries", "/staff/enquiries/")}
+      ${tile(counts.payments_to_verify, "Order payments to verify", "/staff/instant-services/orders/?status=awaiting_verification")}
+      ${tile(counts.legacy_payments_to_verify, "Application payments to verify", "/staff/applications/")}
+      ${tile(counts.forms_to_review, "BI forms awaiting review", "/staff/bi-forms/?status=submitted")}
+      ${tile(counts.messages_awaiting_reply, "Customer messages awaiting reply", "/staff/applications/")}
+    </div>
+  </section>`;
+}
+
 async function listEnquiries(env, staff, priorityFilter) {
   const validFilter = PRIORITY_OPTIONS.includes(priorityFilter) ? priorityFilter : null;
 
@@ -373,9 +403,12 @@ async function listEnquiries(env, staff, priorityFilter) {
   const filterLink = (value, label) =>
     `<a href="/staff/enquiries/${value ? "?priority=" + value : ""}" class="${validFilter === value ? "filter-active" : ""}">${label}</a>`;
 
+  const attention = await attentionSummaryHtml(env);
+
   return staffPage(
     "Enquiries",
-    `<h1>Enquiries</h1>
+    `${attention}
+     <h1>Enquiries</h1>
      <p class="filter-bar">${filterLink(null, "All")} · ${filterLink("urgent", "Urgent")} · ${filterLink("priority", "Priority")} · ${filterLink("standard", "Standard")}</p>
      <table>
        <tr><th>Reference</th><th>Name</th><th>Email</th><th>Service</th><th>Priority</th><th>Status</th><th>Received</th><th></th></tr>

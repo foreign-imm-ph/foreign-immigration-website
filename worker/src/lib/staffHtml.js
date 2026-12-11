@@ -60,6 +60,14 @@ export function staffPage(title, bodyHtml, staffEmail, status = 200) {
   .priority-badge--standard { background: #eef1ec; color: #3a4a41; border-color: #d7ded8; }
   .priority-badge--priority { background: #fbf1dc; color: #7a5a12; border-color: #e8c876; }
   .priority-badge--urgent { background: #f7e6e4; color: #7a1f18; border-color: #d98c85; }
+  .attention-summary { margin-bottom: 1.6rem; }
+  .attention-summary h2 { font-size: 1.05rem; margin: 0 0 0.6rem; }
+  .attention-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; }
+  .attention-tile { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.75rem 0.9rem; background: #fff; border: 1px solid #e2e2dc; border-radius: 8px; text-decoration: none; color: #555; font-size: 0.8rem; }
+  .attention-tile strong { font-size: 1.5rem; color: #999; line-height: 1.1; }
+  .attention-tile--active { border-color: var(--fis-gold); background: #fffaf0; color: #333; }
+  .attention-tile--active strong { color: var(--fis-green); }
+  .attention-tile:hover, .attention-tile:focus-visible { border-color: var(--fis-green); }
   .filter-bar { font-size: 0.85rem; margin-bottom: 1rem; color: #555; }
   .filter-bar a { color: var(--fis-green); text-decoration: none; margin: 0 0.15rem; padding: 0.1rem 0.3rem; border-radius: 3px; }
   .filter-bar a:hover { background: #eef1ec; }
