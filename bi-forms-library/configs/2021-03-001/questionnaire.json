@@ -27,6 +27,7 @@
     },
     {
       "id": "middleName",
+      "required": false,
       "type": "text",
       "dataKey": "middleName",
       "labels": { "en": "Middle Name", "zh-CN": "中间名", "zh-Hant": "中間名", "ko": "중간 이름", "ja": "ミドルネーム", "vi": "Tên đệm" },

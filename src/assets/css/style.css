@@ -2246,6 +2246,12 @@ summary:focus-visible {
   cursor: pointer;
 }
 
+.portal-optional-mark {
+  font-weight: 400;
+  font-size: 0.85em;
+  color: var(--color-grey);
+}
+
 /* Several elements below set an explicit `display`, which would otherwise
    override the HTML `hidden` attribute the JS relies on -- without this,
    an unavailable preview's empty <img> still renders its alt text, and

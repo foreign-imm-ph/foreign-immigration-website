@@ -283,7 +283,12 @@ async function fillGenericQuestionnaireAndSubmit(page) {
           if (optionValues.length) await field.selectOption(optionValues[0]);
         } else {
           const current = await field.inputValue();
-          if (!current) await field.fill("Test Value");
+          if (!current) {
+            // Date parts render with DD / YYYY placeholders and a matching
+            // maxlength -- give them a value a real applicant would enter.
+            const placeholder = await field.getAttribute("placeholder");
+            await field.fill(placeholder === "DD" ? "15" : placeholder === "YYYY" ? "1990" : "Test Value");
+          }
         }
       }
     }

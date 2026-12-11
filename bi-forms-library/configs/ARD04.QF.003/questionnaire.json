@@ -84,6 +84,7 @@
     },
     {
       "id": "otherNameAlias",
+      "required": false,
       "type": "text",
       "dataKey": "otherNameAlias",
       "labels": {

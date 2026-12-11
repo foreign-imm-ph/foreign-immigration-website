@@ -297,6 +297,7 @@
     },
     {
       "id": "middleName",
+      "required": false,
       "type": "text",
       "dataKey": "middleName",
       "labels": {
@@ -313,6 +314,7 @@
     },
     {
       "id": "otherNameAlias",
+      "required": false,
       "type": "text",
       "dataKey": "otherNameAlias",
       "labels": {

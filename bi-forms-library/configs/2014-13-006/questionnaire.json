@@ -81,6 +81,7 @@
     },
     {
       "id": "middleName",
+      "required": false,
       "type": "text",
       "dataKey": "middleName",
       "labels": {
@@ -97,6 +98,7 @@
     },
     {
       "id": "otherName1",
+      "required": false,
       "type": "text",
       "dataKey": "otherName1",
       "labels": {
@@ -113,6 +115,7 @@
     },
     {
       "id": "otherName2",
+      "required": false,
       "type": "text",
       "dataKey": "otherName2",
       "labels": {

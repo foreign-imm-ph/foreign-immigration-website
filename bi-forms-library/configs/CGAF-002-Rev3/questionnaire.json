@@ -391,6 +391,7 @@
     },
     {
       "id": "middleName",
+      "required": false,
       "type": "text",
       "dataKey": "middleName",
       "labels": {
@@ -407,6 +408,7 @@
     },
     {
       "id": "otherAlias1",
+      "required": false,
       "type": "text",
       "dataKey": "otherAlias1",
       "labels": {
@@ -423,6 +425,7 @@
     },
     {
       "id": "otherAlias2",
+      "required": false,
       "type": "text",
       "dataKey": "otherAlias2",
       "labels": {
@@ -777,6 +780,7 @@
     },
     {
       "id": "spouseAlias1",
+      "required": false,
       "type": "text",
       "dataKey": "spouseAlias1",
       "labels": {
@@ -793,6 +797,7 @@
     },
     {
       "id": "spouseAlias2",
+      "required": false,
       "type": "text",
       "dataKey": "spouseAlias2",
       "labels": {

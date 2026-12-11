@@ -21,6 +21,7 @@
     },
     {
       "id": "middleName",
+      "required": false,
       "type": "text",
       "dataKey": "middleName",
       "labels": { "en": "Middle Name", "zh-CN": "中间名", "zh-Hant": "中間名", "ko": "중간 이름", "ja": "ミドルネーム", "vi": "Tên đệm" },
@@ -28,6 +29,7 @@
     },
     {
       "id": "otherName1",
+      "required": false,
       "type": "text",
       "dataKey": "otherName1",
       "labels": { "en": "Other Name(s)/Alias(es) 1", "zh-CN": "其他姓名/别名 1", "zh-Hant": "其他姓名/別名 1", "ko": "기타 이름/별칭 1", "ja": "その他の氏名/通称 1", "vi": "Tên khác/Biệt danh 1" },
@@ -35,6 +37,7 @@
     },
     {
       "id": "otherName2",
+      "required": false,
       "type": "text",
       "dataKey": "otherName2",
       "labels": { "en": "Other Name(s)/Alias(es) 2", "zh-CN": "其他姓名/别名 2", "zh-Hant": "其他姓名/別名 2", "ko": "기타 이름/별칭 2", "ja": "その他の氏名/通称 2", "vi": "Tên khác/Biệt danh 2" },

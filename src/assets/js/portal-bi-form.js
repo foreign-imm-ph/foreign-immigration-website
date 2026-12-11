@@ -87,7 +87,7 @@
       optionAssistHelp: "We'll show you a short form with just the essentials. You'll review and confirm before anything is submitted — FIS will then contact you to complete the rest.",
       assistanceRequestedNotice: "We've marked the unanswered questions as needing FIS assistance and submitted your request. FIS will contact you to complete the remaining details.",
       revisionNotice: "Our staff has requested changes to this form. Please review the note below, update your answers, and submit again.",
-      historyLabel: "History", requiredMark: "*", yes: "Yes", no: "No",
+      historyLabel: "History", requiredMark: "*", optionalMark: "(optional)", yes: "Yes", no: "No",
       saveDraft: "Save Draft", submit: "Submit", saving: "Saving...", saved: "Saved.",
       saveError: "There was a problem saving your form. Please try again.",
       submitError: "Please complete all required fields before submitting.",
@@ -142,7 +142,7 @@
       optionAssistHelp: "我们将为您显示一份仅包含基本信息的简短表格。提交前您可以核对并确认——之后FIS会与您联系以完成其余部分。",
       assistanceRequestedNotice: "我们已将未回答的问题标记为需要FIS协助，并已提交您的申请。FIS将与您联系以完成剩余细节。",
       revisionNotice: "我们的工作人员已要求对此表格进行修改。请查看下方备注，更新您的答案后重新提交。",
-      historyLabel: "历史记录", requiredMark: "*", yes: "是", no: "否",
+      historyLabel: "历史记录", requiredMark: "*", optionalMark: "（选填）", yes: "是", no: "否",
       saveDraft: "保存草稿", submit: "提交", saving: "保存中...", saved: "已保存。",
       saveError: "保存表格时出现问题，请重试。",
       submitError: "请在提交前完成所有必填项。",
@@ -197,7 +197,7 @@
       optionAssistHelp: "我們將為您顯示一份僅包含基本資訊的簡短表格。提交前您可以核對並確認——之後FIS會與您聯繫以完成其餘部分。",
       assistanceRequestedNotice: "我們已將未回答的問題標記為需要FIS協助，並已提交您的申請。FIS將與您聯繫以完成剩餘細節。",
       revisionNotice: "我們的工作人員已要求對此表格進行修改。請查看下方備註，更新您的答案後重新提交。",
-      historyLabel: "歷史記錄", requiredMark: "*", yes: "是", no: "否",
+      historyLabel: "歷史記錄", requiredMark: "*", optionalMark: "（選填）", yes: "是", no: "否",
       saveDraft: "儲存草稿", submit: "提交", saving: "儲存中...", saved: "已儲存。",
       saveError: "儲存表格時發生問題，請再試一次。",
       submitError: "請在提交前完成所有必填項目。",
@@ -252,7 +252,7 @@
       optionAssistHelp: "필수 정보만 담긴 간단한 양식을 보여드립니다. 제출 전에 검토하고 확인하실 수 있으며, 이후 FIS가 연락드려 나머지를 완료하겠습니다.",
       assistanceRequestedNotice: "답변하지 않은 질문을 FIS 도움이 필요한 것으로 표시하고 신청서를 제출했습니다. FIS가 연락드려 나머지 세부 정보를 완성하겠습니다.",
       revisionNotice: "담당 직원이 이 양식의 수정을 요청했습니다. 아래 메모를 확인하고 답변을 수정한 후 다시 제출해 주십시오.",
-      historyLabel: "이력", requiredMark: "*", yes: "예", no: "아니요",
+      historyLabel: "이력", requiredMark: "*", optionalMark: "(선택)", yes: "예", no: "아니요",
       saveDraft: "임시 저장", submit: "제출", saving: "저장 중...", saved: "저장되었습니다.",
       saveError: "양식을 저장하는 중 문제가 발생했습니다. 다시 시도해 주십시오.",
       submitError: "제출하기 전에 모든 필수 항목을 완료해 주십시오.",
@@ -307,7 +307,7 @@
       optionAssistHelp: "基本項目のみの簡単なフォームを表示します。送信前にご確認・ご承認いただけます。その後FISがご連絡の上、残りを完了いたします。",
       assistanceRequestedNotice: "未回答の質問をFISのサポートが必要として記録し、申請を送信しました。残りの詳細についてはFISがご連絡いたします。",
       revisionNotice: "担当者よりこのフォームの修正を依頼されました。下記のメモをご確認のうえ回答を修正し、再度提出してください。",
-      historyLabel: "履歴", requiredMark: "*", yes: "はい", no: "いいえ",
+      historyLabel: "履歴", requiredMark: "*", optionalMark: "（任意）", yes: "はい", no: "いいえ",
       saveDraft: "下書きを保存", submit: "提出", saving: "保存中...", saved: "保存しました。",
       saveError: "フォームの保存中に問題が発生しました。もう一度お試しください。",
       submitError: "提出する前にすべての必須項目を入力してください。",
@@ -362,7 +362,7 @@
       optionAssistHelp: "Chúng tôi sẽ hiển thị cho quý khách một mẫu ngắn chỉ gồm các thông tin thiết yếu. Quý khách sẽ xem lại và xác nhận trước khi nộp — sau đó FIS sẽ liên hệ để hoàn tất phần còn lại.",
       assistanceRequestedNotice: "Chúng tôi đã đánh dấu các câu hỏi chưa trả lời là cần FIS hỗ trợ và đã nộp yêu cầu của bạn. FIS sẽ liên hệ với bạn để hoàn tất các chi tiết còn lại.",
       revisionNotice: "Nhân viên của chúng tôi đã yêu cầu chỉnh sửa mẫu này. Vui lòng xem ghi chú dưới đây, cập nhật câu trả lời và nộp lại.",
-      historyLabel: "Lịch sử", requiredMark: "*", yes: "Có", no: "Không",
+      historyLabel: "Lịch sử", requiredMark: "*", optionalMark: "(không bắt buộc)", yes: "Có", no: "Không",
       saveDraft: "Lưu bản nháp", submit: "Nộp", saving: "Đang lưu...", saved: "Đã lưu.",
       saveError: "Đã xảy ra lỗi khi lưu mẫu của bạn. Vui lòng thử lại.",
       submitError: "Vui lòng hoàn thành tất cả các mục bắt buộc trước khi nộp.",
@@ -533,10 +533,43 @@
     return '<label class="portal-unsure-toggle"><input type="checkbox" data-unsure-key="' + escapeAttr(key) + '"' + (checked ? " checked" : "") + '> ' + escapeHtml(t(lang, "imNotSureLabel")) + "</label>";
   }
 
+  // Official BI forms split dates into DD / MMM / YYYY character boxes,
+  // and every config labels those parts with an explicit English suffix
+  // ("Date of Birth - MMM"). Detected from that suffix so a free-text
+  // question isn't misread as a date part by accident.
+  var MONTH_CODES = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+  function datePartOf(q) {
+    var en = (q.labels && q.labels.en) || "";
+    if (/-\s*DD$/.test(en)) return "day";
+    if (/-\s*MMM$/.test(en)) return "month";
+    if (/-\s*YYYY$/.test(en)) return "year";
+    return null;
+  }
+  // Maps a previously saved free-text month ("6", "06", "June", "jun")
+  // onto its official code, so existing drafts keep their answer.
+  function normalizeMonth(value) {
+    if (!value) return "";
+    var v = String(value).trim().toUpperCase();
+    if (MONTH_CODES.indexOf(v) !== -1) return v;
+    if (/^\d{1,2}$/.test(v) && +v >= 1 && +v <= 12) return MONTH_CODES[+v - 1];
+    var prefix = v.slice(0, 3);
+    return MONTH_CODES.indexOf(prefix) !== -1 ? prefix : "";
+  }
+  function monthOptionLabel(code, lang) {
+    try {
+      var name = new Intl.DateTimeFormat(lang, { month: "long" }).format(new Date(2000, MONTH_CODES.indexOf(code), 1));
+      return code + " – " + name;
+    } catch (e) {
+      return code;
+    }
+  }
+
   function renderQuestionHtml(q, lang, answers) {
     var label = escapeHtml(labelFor(q.labels, lang));
     var required = q.required !== false;
-    var mark = required ? ' <span class="portal-required-mark">' + t(lang, "requiredMark") + '</span>' : "";
+    var mark = required
+      ? ' <span class="portal-required-mark">' + t(lang, "requiredMark") + '</span>'
+      : ' <span class="portal-optional-mark">' + escapeHtml(t(lang, "optionalMark")) + '</span>';
     var visible = isGateSatisfied(q.showIf, answers);
     var wrapperAttrs = 'data-question-wrapper="' + escapeAttr(q.id) + '"' + (visible ? "" : " hidden");
 
@@ -572,6 +605,15 @@
         })
         .join("");
       fieldHtml = '<select data-answer-key="' + escapeAttr(q.dataKey) + '"><option value="">—</option>' + options + '</select>';
+    } else if (datePartOf(q) === "month") {
+      var currentMonth = normalizeMonth(currentValue);
+      var monthOptions = MONTH_CODES.map(function (code) {
+        return '<option value="' + code + '"' + (currentMonth === code ? " selected" : "") + '>' + escapeHtml(monthOptionLabel(code, lang)) + '</option>';
+      }).join("");
+      fieldHtml = '<select data-answer-key="' + escapeAttr(q.dataKey) + '"><option value="">—</option>' + monthOptions + '</select>';
+    } else if (datePartOf(q) === "day" || datePartOf(q) === "year") {
+      var isDay = datePartOf(q) === "day";
+      fieldHtml = '<input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="' + (isDay ? 2 : 4) + '" placeholder="' + (isDay ? "DD" : "YYYY") + '" data-answer-key="' + escapeAttr(q.dataKey) + '" value="' + escapeAttr(currentValue || "") + '">';
     } else {
       fieldHtml = '<input type="text" data-answer-key="' + escapeAttr(q.dataKey) + '" value="' + escapeAttr(currentValue || "") + '">';
     }
