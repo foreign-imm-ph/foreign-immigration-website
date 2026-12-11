@@ -32,7 +32,8 @@ for (const formId of FORMS) {
   const bg = backgroundPath(formId);
   const skipReason = !bg ? "FIS_BI_BACKGROUNDS_DIR not set" : !fs.existsSync(bg) ? `no background at ${bg}` : null;
 
-  test(`${formId}: live preview renders with the real background`, { skip: skipReason || false }, async ({ page }) => {
+  test(`${formId}: live preview renders with the real background`, async ({ page }) => {
+    test.skip(!!skipReason, skipReason || "");
     test.setTimeout(90_000);
     execFileSync(
       "npx",
