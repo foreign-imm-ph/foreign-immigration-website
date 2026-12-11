@@ -10,7 +10,7 @@ import { HttpError, streamObject, sniffContentType } from "../lib/storage.js";
 import { logAudit } from "../lib/db.js";
 import { newId, newToken, sha256Hex } from "../lib/crypto.js";
 import { centavosToPhpString, phpStringToCentavos } from "../lib/money.js";
-import { sendInstantServicesVerification } from "../lib/email.js";
+import { sendInstantServicesVerification, sendPaymentConfirmation } from "../lib/email.js";
 import {
   getOrderById,
   listOrdersForStaff,
@@ -313,6 +313,29 @@ export async function verifyOrderPayment(request, env, staff, orderId, paymentId
     }
   } else if (payment.purpose === "checkout_delivery") {
     await recordDeliveryStatus(env.DB, { orderId, status: "ready_for_shipment", staffEmail: staff.email, note: "Delivery payment verified" });
+  }
+
+  // The customer's payment screen promises an email once payment is
+  // verified; reuse the existing, localized payment-confirmation email
+  // (the same one the application payment flow sends). Best-effort: a
+  // send failure never undoes the verification. Reached once per payment
+  // -- an already-paid payment returns early above.
+  const recipient = await env.DB.prepare(
+    "SELECT c.email, c.preferred_communication_language AS lang, a.reference FROM clients c LEFT JOIN applications a ON a.id = ? WHERE c.id = ?"
+  )
+    .bind(payment.application_id, order.client_id)
+    .first();
+  if (recipient) {
+    try {
+      await sendPaymentConfirmation(env, {
+        to: recipient.email,
+        applicationReference: recipient.reference || order.id.slice(0, 8),
+        amountPhp: Number(payment.amount_php),
+        lang: recipient.lang,
+      });
+    } catch (err) {
+      console.error("Order payment confirmation email failed:", err.message);
+    }
   }
 
   return redirectTo(request, `/staff/instant-services/orders/${orderId}`);

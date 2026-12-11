@@ -19,7 +19,7 @@ afterAll(() => {
   restoreFetch();
 });
 
-async function staffRequest(path, staffRow, { method = "GET", body, headers = {} } = {}) {
+async function staffRequest(path, staffRow, { method = "GET", body, headers = {}, envOverride } = {}) {
   const jwt = await signTestAccessJwt(keypair.keyPair, keypair.kid, {
     email: staffRow.email,
     aud: [env.CF_ACCESS_AUD],
@@ -27,7 +27,7 @@ async function staffRequest(path, staffRow, { method = "GET", body, headers = {}
   });
   const init = { method, headers: { "Cf-Access-Jwt-Assertion": jwt, Origin: SITE_ORIGIN, ...headers } };
   if (body !== undefined) init.body = body;
-  return worker.fetch(new Request(`${SITE_ORIGIN}${path}`, init), env);
+  return worker.fetch(new Request(`${SITE_ORIGIN}${path}`, init), envOverride || env);
 }
 
 function formBody(fields) {
@@ -100,6 +100,33 @@ describe("Staff Instant Services: orders", () => {
 
     const updatedOrder = await env.DB.prepare("SELECT status FROM checkout_orders WHERE id = ?").bind(order.id).first();
     expect(updatedOrder.status).toBe("paid");
+  });
+
+  it("verifying a payment emails the customer the payment confirmation the payment screen promises -- once", async () => {
+    const staff = await createTestStaff();
+    const service = await createTestCheckoutService();
+    const { client, order, paymentId } = await createOrderAwaitingVerification(service);
+
+    const sent = [];
+    const innerFetch = globalThis.fetch;
+    globalThis.fetch = async (url, init) => {
+      if (String(url) === "https://api.resend.com/emails") {
+        sent.push(JSON.parse(init.body));
+        return new Response("{}", { status: 200 });
+      }
+      return innerFetch(url, init);
+    };
+    try {
+      const envOverride = { ...env, RESEND_API_KEY: "test-key" };
+      const path = `/staff/instant-services/orders/${order.id}/payments/${paymentId}/verify`;
+      expect((await staffRequest(path, staff, { method: "POST", envOverride })).status).toBe(303);
+      expect((await staffRequest(path, staff, { method: "POST", envOverride })).status).toBe(303);
+    } finally {
+      globalThis.fetch = innerFetch;
+    }
+    expect(sent).toHaveLength(1);
+    expect(sent[0].to).toEqual([client.email]);
+    expect(sent[0].subject).toMatch(/^Payment confirmed - /);
   });
 
   it("verifying payment for an Airport VIP booking advances the booking to payment_verified, never straight to confirmed", async () => {
