@@ -50,12 +50,19 @@ async function staffRequest(path, { method = "GET", staffEmail, body, isForm = t
   return worker.fetch(new Request(`${SITE_ORIGIN}${path}`, { method, headers, body: requestBody }), env);
 }
 
-async function putFakeOriginal(biFormId) {
+async function putFakeOriginalOnly(biFormId) {
   // Matches the real, approved object-key convention for the private
   // fis-bi-forms-library bucket (BI_FORMS_LIBRARY binding) -- see
   // bi-forms-library/inventory/forms-library-inventory.json and
   // biFormEngine.js's originalTemplateKey().
   await env.BI_FORMS_LIBRARY.put(`originals/${biFormId}.pdf`, new TextEncoder().encode("%PDF-1.7\nfake original for test purposes\n"));
+}
+
+// Approval needs both template assets: the original (for the staff PDF)
+// and the pre-rendered background (for the customer preview).
+async function putFakeOriginal(biFormId) {
+  await putFakeOriginalOnly(biFormId);
+  await env.BI_FORMS_LIBRARY.put(`backgrounds/${biFormId}.png`, new Uint8Array([0x89, 0x50, 0x4e, 0x47]));
 }
 
 describe("staff-facing BI-form routes", () => {
@@ -371,6 +378,25 @@ describe("staff-facing BI-form routes", () => {
     submission = await transitionStatus(env.DB, submission, "under_review", { staffEmail: staff.email });
     const resp = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email });
     expect(resp.status).toBe(501);
+  });
+
+  it("approving is refused BEFORE anything is generated or stored when the preview background is missing", async () => {
+    const client = await createTestClient();
+    const application = await createTestApplication(client);
+    const staff = await createTestStaff();
+    await putFakeOriginalOnly("2014-13-006");
+    let submission = await createSubmission(env.DB, { applicationId: application.id, clientId: client.id, biFormId: "2014-13-006", assignedByStaffEmail: staff.email });
+    submission = await transitionStatus(env.DB, submission, "submitted", { clientId: client.id });
+    submission = await transitionStatus(env.DB, submission, "under_review", { staffEmail: staff.email });
+
+    const resp = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email });
+    expect(resp.status).toBe(501);
+    expect(await resp.text()).toMatch(/background/i);
+
+    const docs = await env.DB.prepare("SELECT COUNT(*) AS n FROM documents WHERE bi_form_submission_id = ?").bind(submission.id).first();
+    expect(docs.n).toBe(0);
+    const after = await getSubmissionById(env.DB, submission.id);
+    expect(after.status).toBe("under_review");
   });
 
   it("approve does not require staff fields that are conditionally inapplicable to this submission (requestingAgencyApplies/courtLegalApplies both false)", async () => {

@@ -7,6 +7,7 @@ import {
   KNOWN_BI_FORM_IDS,
   getDocumentBuilders,
   originalTemplateKey,
+  backgroundTemplateKey,
   staffOwnedFields,
   getRequiredStaffFields,
 } from "../lib/biFormEngine.js";
@@ -417,6 +418,15 @@ export async function approveBiForm(request, env, staff, submissionId) {
   const originalObject = await env.BI_FORMS_LIBRARY.get(originalKey);
   if (!originalObject) {
     throw new HttpError(501, `Original BI template for "${submission.bi_form_id}" was not found at ${originalKey} in the fis-bi-forms-library bucket (BI_FORMS_LIBRARY binding). Confirm the binding is configured and the object exists at the approved key.`);
+  }
+  // Approval also composes the customer preview from the pre-rendered
+  // background, AFTER the staff PDF has been written. Checking it here,
+  // before anything is generated or stored, keeps a missing background
+  // from leaving an orphan staff PDF and documents row on every retry
+  // while the submission never reaches "approved".
+  const backgroundKey = backgroundTemplateKey(submission.bi_form_id);
+  if (!(await env.BI_FORMS_LIBRARY.head(backgroundKey))) {
+    throw new HttpError(501, `The customer preview background for "${submission.bi_form_id}" is missing (expected at ${backgroundKey} in the fis-bi-forms-library bucket), so this document cannot be approved yet. Nothing was generated or saved. Upload the form's background (see bi-forms-library/engine/scripts/generate-blank-backgrounds.js), then approve again.`);
   }
 
   const staffFields = staffOwnedFields(coordinateMap);

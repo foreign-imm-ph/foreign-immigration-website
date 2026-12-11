@@ -32,7 +32,15 @@ export default defineConfig({
           // Test-only binding so the setup file below can apply every
           // migration (0001 through the latest) to the isolated, in-memory
           // local D1 before each test file runs.
-          bindings: { TEST_MIGRATIONS: migrations },
+          bindings: {
+            TEST_MIGRATIONS: migrations,
+            // Pinned so a developer's local .dev.vars (which the e2e suite
+            // needs, with a localhost PUBLIC_SITE_URL and a staff bypass)
+            // can't leak into this suite: the localhost origin fails every
+            // CSRF check here, and the bypass would mask staff-auth tests.
+            PUBLIC_SITE_URL: "https://foreignimmigration.ph",
+            DEV_STAFF_BYPASS_EMAIL: "",
+          },
         },
       };
     }),
