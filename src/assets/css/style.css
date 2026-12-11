@@ -2246,8 +2246,13 @@ summary:focus-visible {
   cursor: pointer;
 }
 
+/* Several elements below set an explicit `display`, which would otherwise
+   override the HTML `hidden` attribute the JS relies on -- without this,
+   an unavailable preview's empty <img> still renders its alt text, and
+   the desktop-only-hidden toggle can't be hidden. */
+.portal-bi-form-live-preview [hidden] { display: none !important; }
+
 .portal-bi-form-live-preview:not(.is-expanded) .portal-bi-form-preview-panel { display: none; }
-.portal-bi-form-live-preview.is-expanded .portal-bi-form-preview-toggle { display: none; }
 
 .portal-bi-form-preview-panel {
   padding: 0 1rem 1rem;
@@ -2268,6 +2273,27 @@ summary:focus-visible {
   border-radius: var(--radius);
   width: 2rem;
   height: 2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.portal-bi-form-preview-enlarge:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.portal-bi-form-preview-close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 1;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-white);
+  color: var(--color-green);
+  font-size: 1.6rem;
   line-height: 1;
   cursor: pointer;
 }

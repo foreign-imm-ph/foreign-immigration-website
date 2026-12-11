@@ -119,6 +119,7 @@
       overflowWarning: "This answer is {length} characters, but the official form has room for only {max}. Your full answer has been saved -- please shorten it if you can, or leave it as is and FIS will follow up to resolve it.",
       officialPreviewEnlargeLabel: "Enlarge",
       officialPreviewCollapseLabel: "Hide preview",
+      officialPreviewCloseLabel: "Close enlarged preview",
       officialPreviewShowLabel: "Show form preview",
     },
     "zh-CN": {
@@ -173,6 +174,7 @@
       overflowWarning: "此答案长度为{length}个字符，但官方表格只能容纳{max}个字符。您的完整答案已保存——如果可以，请尽量缩短；如无法缩短，请保留原样，FIS将跟进协助解决。",
       officialPreviewEnlargeLabel: "放大",
       officialPreviewCollapseLabel: "隐藏预览",
+      officialPreviewCloseLabel: "关闭放大预览",
       officialPreviewShowLabel: "显示表格预览",
     },
     "zh-Hant": {
@@ -227,6 +229,7 @@
       overflowWarning: "此答案長度為{length}個字符，但官方表格只能容納{max}個字符。您的完整答案已保存——如果可以，請盡量縮短；如無法縮短，請保留原樣，FIS將跟進協助解決。",
       officialPreviewEnlargeLabel: "放大",
       officialPreviewCollapseLabel: "隱藏預覽",
+      officialPreviewCloseLabel: "關閉放大預覽",
       officialPreviewShowLabel: "顯示表格預覽",
     },
     ko: {
@@ -281,6 +284,7 @@
       overflowWarning: "이 답변은 {length}자이지만, 공식 양식에는 {max}자까지만 들어갑니다. 전체 답변은 이미 저장되었습니다 -- 가능하다면 줄여 주시고, 줄일 수 없다면 그대로 두시면 FIS가 후속 조치를 취하겠습니다.",
       officialPreviewEnlargeLabel: "확대",
       officialPreviewCollapseLabel: "미리보기 숨기기",
+      officialPreviewCloseLabel: "확대 미리보기 닫기",
       officialPreviewShowLabel: "양식 미리보기 표시",
     },
     ja: {
@@ -335,6 +339,7 @@
       overflowWarning: "この回答は{length}文字ですが、公式様式には{max}文字までしか入りません。回答全文はすでに保存されています -- 可能であれば短くしてください。短縮できない場合はそのままで構いません。FISが後ほどご連絡し対応いたします。",
       officialPreviewEnlargeLabel: "拡大",
       officialPreviewCollapseLabel: "プレビューを隠す",
+      officialPreviewCloseLabel: "拡大プレビューを閉じる",
       officialPreviewShowLabel: "フォームのプレビューを表示",
     },
     vi: {
@@ -389,6 +394,7 @@
       overflowWarning: "Câu trả lời này có {length} ký tự, nhưng mẫu đơn chính thức chỉ có chỗ cho {max} ký tự. Toàn bộ câu trả lời của quý khách đã được lưu -- vui lòng rút ngắn nếu có thể; nếu không, cứ để nguyên và FIS sẽ liên hệ để giải quyết.",
       officialPreviewEnlargeLabel: "Phóng to",
       officialPreviewCollapseLabel: "Ẩn bản xem trước",
+      officialPreviewCloseLabel: "Đóng bản xem trước phóng to",
       officialPreviewShowLabel: "Hiện bản xem trước mẫu đơn",
     },
   };
@@ -808,11 +814,12 @@
         // no input controls, so there is nothing for it to reflect.
         livePreviewHtml =
           '<div class="portal-bi-form-live-preview">' +
-          '<button type="button" class="portal-bi-form-preview-toggle">' + escapeHtml(t(lang, "officialPreviewShowLabel")) + '</button>' +
-          '<div class="portal-bi-form-preview-panel">' +
+          '<button type="button" class="portal-bi-form-preview-toggle" aria-expanded="false" aria-controls="portal-bi-form-preview-panel">' + escapeHtml(t(lang, "officialPreviewShowLabel")) + '</button>' +
+          '<div class="portal-bi-form-preview-panel" id="portal-bi-form-preview-panel">' +
           '<div class="portal-bi-form-preview-header"><h3>' + escapeHtml(t(lang, "officialPreviewHeading")) + '</h3>' +
-          '<button type="button" class="portal-bi-form-preview-enlarge" aria-label="' + escapeAttr(t(lang, "officialPreviewEnlargeLabel")) + '" title="' + escapeAttr(t(lang, "officialPreviewEnlargeLabel")) + '">⤢</button></div>' +
-          '<div class="portal-bi-form-preview-imgwrap">' +
+          '<button type="button" class="portal-bi-form-preview-enlarge" aria-expanded="false" disabled aria-label="' + escapeAttr(t(lang, "officialPreviewEnlargeLabel")) + '" title="' + escapeAttr(t(lang, "officialPreviewEnlargeLabel")) + '">⤢</button></div>' +
+          '<div class="portal-bi-form-preview-imgwrap" aria-label="' + escapeAttr(t(lang, "officialPreviewHeading")) + '">' +
+          '<button type="button" class="portal-bi-form-preview-close" hidden aria-label="' + escapeAttr(t(lang, "officialPreviewCloseLabel")) + '" title="' + escapeAttr(t(lang, "officialPreviewCloseLabel")) + '">×</button>' +
           '<img class="portal-bi-form-preview-img" alt="' + escapeAttr(t(lang, "officialPreviewHeading")) + '" hidden>' +
           '<div class="portal-bi-form-preview-highlight" hidden></div>' +
           '</div>' +
@@ -957,17 +964,55 @@
         var imgEl = panelEl.querySelector(".portal-bi-form-preview-img");
         var highlightEl = panelEl.querySelector(".portal-bi-form-preview-highlight");
         var statusEl2 = panelEl.querySelector(".portal-bi-form-preview-status");
+        var closeBtn = panelEl.querySelector(".portal-bi-form-preview-close");
         var debounceTimer = null;
         var currentHighlight = null;
         var requestSeq = 0;
 
         toggleBtn.addEventListener("click", function () {
           var expanded = panelEl.classList.toggle("is-expanded");
+          toggleBtn.setAttribute("aria-expanded", expanded ? "true" : "false");
           toggleBtn.textContent = expanded ? t(lang, "officialPreviewCollapseLabel") : t(lang, "officialPreviewShowLabel");
           if (expanded) schedulePreview(null);
+          else setEnlarged(false);
         });
+
+        // The enlarged view is a full-viewport overlay, so it must carry
+        // its own way out: a close button inside it, Escape, and a click on
+        // the backdrop. It can only be opened while an image is actually
+        // showing -- an empty overlay is never offered.
+        function onEnlargedKeydown(event) {
+          if (event.key === "Escape") setEnlarged(false);
+        }
+        function setEnlarged(on) {
+          var isOn = imgWrap.classList.contains("is-enlarged");
+          if (on === isOn) return;
+          imgWrap.classList.toggle("is-enlarged", on);
+          closeBtn.hidden = !on;
+          enlargeBtn.setAttribute("aria-expanded", on ? "true" : "false");
+          if (on) {
+            imgWrap.setAttribute("role", "dialog");
+            imgWrap.setAttribute("aria-modal", "true");
+            document.addEventListener("keydown", onEnlargedKeydown);
+            closeBtn.focus();
+          } else {
+            imgWrap.removeAttribute("role");
+            imgWrap.removeAttribute("aria-modal");
+            document.removeEventListener("keydown", onEnlargedKeydown);
+            if (document.body.contains(enlargeBtn)) enlargeBtn.focus();
+          }
+        }
+        function setPreviewAvailable(available) {
+          enlargeBtn.disabled = !available;
+          if (!available) setEnlarged(false);
+        }
         enlargeBtn.addEventListener("click", function () {
-          imgWrap.classList.toggle("is-enlarged");
+          if (enlargeBtn.disabled) return;
+          setEnlarged(!imgWrap.classList.contains("is-enlarged"));
+        });
+        closeBtn.addEventListener("click", function () { setEnlarged(false); });
+        imgWrap.addEventListener("click", function (event) {
+          if (event.target === imgWrap && imgWrap.classList.contains("is-enlarged")) setEnlarged(false);
         });
 
         function positionHighlight() {
@@ -1030,6 +1075,7 @@
               if (!result.available) {
                 imgEl.hidden = true;
                 highlightEl.hidden = true;
+                setPreviewAvailable(false);
                 statusEl2.textContent = t(lang, "officialPreviewUnavailable");
                 return;
               }
@@ -1037,11 +1083,16 @@
               currentHighlight = result.highlight;
               imgEl.src = "data:image/png;base64," + result.imageBase64;
               imgEl.hidden = false;
+              setPreviewAvailable(true);
               positionHighlight();
               applyOverflowWarnings(result.overflowFields);
             })
             .catch(function () {
               if (mySeq !== requestSeq) return;
+              // A failed refresh keeps any image already showing (a stale
+              // but valid preview beats an empty box mid-typing); with none
+              // showing, enlarging stays unavailable.
+              setPreviewAvailable(!imgEl.hidden);
               statusEl2.textContent = t(lang, "officialPreviewUnavailable");
             });
         }
