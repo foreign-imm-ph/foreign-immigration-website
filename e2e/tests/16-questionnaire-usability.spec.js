@@ -42,6 +42,17 @@ test("optional names can be left blank; dates follow the official DD/MMM/YYYY bo
   await expect(step.locator('input[data-answer-key="dobDay"]')).toHaveAttribute("maxlength", "2");
   await expect(step.locator('input[data-answer-key="dobYear"]')).toHaveAttribute("maxlength", "4");
 
+  // Continuing with a required field empty marks it in place and focuses it.
+  await page.click(".portal-wizard-continue");
+  const lastNameWrapper = step.locator('[data-question-wrapper]:has([data-answer-key="lastName"])');
+  await expect(lastNameWrapper).toHaveClass(/portal-field-missing/);
+  await expect(lastNameWrapper.locator(".portal-field-error")).toBeVisible();
+  await expect(step.locator('[data-answer-key="lastName"]')).toHaveAttribute("aria-invalid", "true");
+  await expect(step.locator(".portal-field-missing").first().locator("[data-answer-key]")).toBeFocused();
+  await expect(step.locator('[data-question-wrapper]:has([data-answer-key="middleName"])')).not.toHaveClass(/portal-field-missing/);
+  await step.locator('[data-answer-key="lastName"]').fill("Tanaka");
+  await expect(lastNameWrapper).not.toHaveClass(/portal-field-missing/);
+
   // Fill every required field on this step; leave the optional names blank.
   await step.locator('input[data-answer-key="dobDay"]').fill("07");
   await month.selectOption("JUN");

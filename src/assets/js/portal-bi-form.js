@@ -101,7 +101,8 @@
       stepDocuments: "Supporting Documents", stepReview: "Review",
       stepIndicatorLabel: "Step {n} of {total}",
       backButton: "Back", continueButton: "Continue",
-      validationIncomplete: "Please complete the required fields below, or mark them \"I'm not sure\", before continuing.",
+      validationIncomplete: "Please complete the highlighted required fields, or mark them \"I'm not sure\", before continuing.",
+      fieldMissing: "Please answer this, or tick \"I'm not sure\".",
       reviewIntro: "Please review your answers below before submitting.",
       editSectionLabel: "Edit",
       noAnswerYetLabel: "(not yet provided)",
@@ -156,7 +157,8 @@
       stepDocuments: "所需文件", stepReview: "核对",
       stepIndicatorLabel: "第 {n} 步，共 {total} 步",
       backButton: "上一步", continueButton: "继续",
-      validationIncomplete: "请填写以下必填项，或勾选“不确定”，然后再继续。",
+      validationIncomplete: "请填写标出的必填项，或勾选“不确定”，然后再继续。",
+      fieldMissing: "请填写此项，或勾选“不确定”。",
       reviewIntro: "提交前请核对以下您的答案。",
       editSectionLabel: "编辑",
       noAnswerYetLabel: "（尚未提供）",
@@ -211,7 +213,8 @@
       stepDocuments: "所需文件", stepReview: "核對",
       stepIndicatorLabel: "第 {n} 步，共 {total} 步",
       backButton: "上一步", continueButton: "繼續",
-      validationIncomplete: "請填寫以下必填項，或勾選「不確定」，然後再繼續。",
+      validationIncomplete: "請填寫標出的必填項，或勾選「不確定」，然後再繼續。",
+      fieldMissing: "請填寫此項，或勾選「不確定」。",
       reviewIntro: "提交前請核對以下您的答案。",
       editSectionLabel: "編輯",
       noAnswerYetLabel: "（尚未提供）",
@@ -266,7 +269,8 @@
       stepDocuments: "필요 서류", stepReview: "검토",
       stepIndicatorLabel: "{total}단계 중 {n}단계",
       backButton: "이전", continueButton: "계속",
-      validationIncomplete: "계속하려면 아래 필수 항목을 작성하거나 \"잘 모르겠어요\"로 표시해 주십시오.",
+      validationIncomplete: "계속하려면 표시된 필수 항목을 작성하거나 \"잘 모르겠어요\"로 표시해 주십시오.",
+      fieldMissing: "이 항목에 답하거나 \"잘 모르겠어요\"를 선택해 주십시오.",
       reviewIntro: "제출하기 전에 아래 답변을 검토해 주십시오.",
       editSectionLabel: "수정",
       noAnswerYetLabel: "(아직 제공되지 않음)",
@@ -321,7 +325,8 @@
       stepDocuments: "必要書類", stepReview: "確認",
       stepIndicatorLabel: "{total}ステップ中のステップ{n}",
       backButton: "戻る", continueButton: "次へ",
-      validationIncomplete: "続ける前に、以下の必須項目にご入力いただくか、「わからない」にチェックしてください。",
+      validationIncomplete: "続ける前に、表示された必須項目にご入力いただくか、「わからない」にチェックしてください。",
+      fieldMissing: "この項目にご入力いただくか、「わからない」にチェックしてください。",
       reviewIntro: "送信する前に、以下の回答をご確認ください。",
       editSectionLabel: "編集",
       noAnswerYetLabel: "（未入力）",
@@ -376,7 +381,8 @@
       stepDocuments: "Hồ Sơ Cần Nộp", stepReview: "Xem Lại",
       stepIndicatorLabel: "Bước {n}/{total}",
       backButton: "Quay Lại", continueButton: "Tiếp Tục",
-      validationIncomplete: "Vui lòng hoàn thành các mục bắt buộc dưới đây, hoặc đánh dấu \"Tôi không chắc\", trước khi tiếp tục.",
+      validationIncomplete: "Vui lòng hoàn thành các mục bắt buộc được đánh dấu, hoặc đánh dấu \"Tôi không chắc\", trước khi tiếp tục.",
+      fieldMissing: "Vui lòng trả lời mục này, hoặc đánh dấu \"Tôi không chắc\".",
       reviewIntro: "Vui lòng xem lại câu trả lời của quý khách dưới đây trước khi nộp.",
       editSectionLabel: "Chỉnh Sửa",
       noAnswerYetLabel: "(chưa cung cấp)",
@@ -1166,9 +1172,45 @@
         }
       }
 
+      // Marks each still-missing required question in place (not just a
+      // summary line under the buttons) and moves focus to the first one,
+      // so a customer on a long step doesn't have to hunt for it.
+      function clearMissingMarker(wrapper) {
+        wrapper.classList.remove("portal-field-missing");
+        var note = wrapper.querySelector(".portal-field-error");
+        if (note) note.parentNode.removeChild(note);
+        wrapper.querySelectorAll("[aria-invalid]").forEach(function (el) { el.removeAttribute("aria-invalid"); });
+      }
+      function markMissingFields(missing) {
+        if (!formEl) return;
+        formEl.querySelectorAll(".portal-field-missing").forEach(clearMissingMarker);
+        var first = null;
+        missing.forEach(function (q) {
+          var wrapper = formEl.querySelector('[data-question-wrapper="' + q.id + '"]');
+          if (!wrapper) return;
+          wrapper.classList.add("portal-field-missing");
+          var note = document.createElement("p");
+          note.className = "portal-field-error";
+          note.textContent = t(lang, "fieldMissing");
+          wrapper.appendChild(note);
+          wrapper.querySelectorAll("[data-answer-key], [data-sub-key]").forEach(function (el) { el.setAttribute("aria-invalid", "true"); });
+          if (!first) first = wrapper.querySelector("[data-answer-key], [data-sub-key]");
+        });
+        if (first) {
+          first.scrollIntoView({ block: "center" });
+          first.focus();
+        }
+      }
+
       if (formEl && currentStepQuestions.length) {
         formEl.addEventListener("input", function () { updateConditionalVisibility(formEl, currentStepQuestions, mergeCollect()); });
         formEl.addEventListener("change", function () { updateConditionalVisibility(formEl, currentStepQuestions, mergeCollect()); });
+        ["input", "change"].forEach(function (type) {
+          formEl.addEventListener(type, function (event) {
+            var wrapper = event.target && event.target.closest && event.target.closest(".portal-field-missing");
+            if (wrapper) clearMissingMarker(wrapper);
+          });
+        });
         updateConditionalVisibility(formEl, currentStepQuestions, data.submission.answers || {});
       }
 
@@ -1272,6 +1314,7 @@
             var answers = mergeCollect();
             if (currentStepQuestions.length) {
               var missing = missingRequiredFields(currentStepQuestions, answers);
+              markMissingFields(missing);
               if (missing.length) {
                 statusEl.textContent = t(lang, "validationIncomplete");
                 return;

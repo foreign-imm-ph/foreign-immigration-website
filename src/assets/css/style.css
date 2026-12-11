@@ -2246,6 +2246,18 @@ summary:focus-visible {
   cursor: pointer;
 }
 
+.portal-field-missing > input,
+.portal-field-missing > select {
+  border-color: #b23b3b;
+  box-shadow: 0 0 0 1px #b23b3b;
+}
+
+.portal-field-error {
+  margin: 0.3rem 0 0;
+  color: #b23b3b;
+  font-size: 0.9rem;
+}
+
 .portal-optional-mark {
   font-weight: 400;
   font-size: 0.85em;
