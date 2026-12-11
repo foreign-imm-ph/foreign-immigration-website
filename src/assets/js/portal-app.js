@@ -704,8 +704,12 @@
   // the app rather than silently drifting apart. Never overwrites a
   // customer's own, already-matching preference; only called when it
   // would otherwise be stale.
+  // Returns a promise that always resolves: callers load applications
+  // only AFTER it settles, because the backend localizes status labels
+  // from the stored preference -- loading in parallel could return them
+  // in the old language (e.g. English labels inside a Chinese portal).
   function syncPreferredLanguage(newLang) {
-    window.portalFetch("/api/profile", {
+    return window.portalFetch("/api/profile", {
       method: "PATCH",
       body: JSON.stringify({ preferredCommunicationLanguage: newLang }),
     }).catch(function () {
@@ -722,8 +726,7 @@
       /* non-fatal -- the choice just won't persist across visits */
     }
     applyStaticTranslations();
-    syncPreferredLanguage(newLang);
-    loadApplications();
+    syncPreferredLanguage(newLang).then(loadApplications);
     document.getElementById("portal-application-detail").hidden = true;
   }
 
@@ -764,9 +767,10 @@
       // on load so the backend's own status-label localization matches
       // what this shell is about to render.
       if (currentClient.preferredCommunicationLanguage !== lang) {
-        syncPreferredLanguage(lang);
+        syncPreferredLanguage(lang).then(loadApplications);
+      } else {
+        loadApplications();
       }
-      loadApplications();
       setupTabs();
       setupProfileForm();
       setupConsentToggles();
