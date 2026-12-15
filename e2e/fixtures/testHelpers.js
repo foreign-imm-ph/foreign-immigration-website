@@ -255,7 +255,10 @@ async function createAndActivateOffering(page, {
 // take that link; journey 18/19 test the interactive form itself.
 async function chooseClassicQuestionnaire(page) {
   const selfBtn = page.locator(".portal-bi-form-choice-self");
-  if (await selfBtn.count()) await selfBtn.click();
+  const chose = (await selfBtn.count()) > 0;
+  if (chose) await selfBtn.click();
+  // Already part-way through the classic wizard: nothing to choose.
+  if (!chose && !(await page.locator("[data-fif-root]").count())) return;
   const classicLink = page.locator("[data-fif-classic]");
   await page.locator(".portal-wizard-step-form, .portal-bi-form-submit, [data-fif-classic]").first().waitFor({ timeout: 15_000 });
   if (await classicLink.count()) {

@@ -1,6 +1,6 @@
 {
   "formId": "CGAF-003-Rev 2",
-  "note": "Presentation-only metadata for the interactive official-form editor (engine/lib/interactive-layout.js): sections and hints reference existing coordinate-map field keys only; section names and hints come from the shared, translated engine/lib/interactive-vocabulary.json (native-speaker review pending). No geometry of its own except optional approximate governmentAreas (staff-view outlines). Never drawn on any generated PDF.",
+  "note": "Presentation-only metadata for the interactive official-form editor (engine/lib/interactive-layout.js): sections and hints reference existing coordinate-map field keys only; section names and hints come from the shared, translated engine/lib/interactive-vocabulary.json (native-speaker review pending). No geometry of its own except approximate governmentAreas: staff-view outlines of the printed BI-only sections and wet-ink signature lines, located from the original's own text (\"DO NOT FILL OUT THIS PORTION\", \"To be filled out by ... Personnel Only\", claim stubs, signature captions) and checked to overlap no field. Never drawn on any generated PDF.",
   "sections": [
     {
       "id": "application",
@@ -173,5 +173,25 @@
     "crn": "documentNumber",
     "ssrn": "documentNumber",
     "schoolRepIdNum": "documentNumber"
-  }
+  },
+  "governmentAreas": [
+    {
+      "label": "Do not fill out this portion — BI use only",
+      "kind": "government",
+      "page": 1,
+      "xLeftPt": 318,
+      "xRightPt": 580,
+      "yTopPt": 728,
+      "yBottomPt": 668
+    },
+    {
+      "label": "Recommendation, approval and visa implementation — BI use only",
+      "kind": "government",
+      "page": 1,
+      "xLeftPt": 36,
+      "xRightPt": 580,
+      "yTopPt": 665,
+      "yBottomPt": 40
+    }
+  ]
 }

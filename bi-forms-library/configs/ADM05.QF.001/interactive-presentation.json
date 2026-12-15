@@ -1,6 +1,6 @@
 {
   "formId": "ADM05.QF.001",
-  "note": "Presentation-only metadata for the interactive official-form editor (engine/lib/interactive-layout.js): sections and hints reference existing coordinate-map field keys only; section names and hints come from the shared, translated engine/lib/interactive-vocabulary.json (native-speaker review pending). No geometry of its own except optional approximate governmentAreas (staff-view outlines). Never drawn on any generated PDF.",
+  "note": "Presentation-only metadata for the interactive official-form editor (engine/lib/interactive-layout.js): sections and hints reference existing coordinate-map field keys only; section names and hints come from the shared, translated engine/lib/interactive-vocabulary.json (native-speaker review pending). No geometry of its own except approximate governmentAreas: staff-view outlines of the printed BI-only sections and wet-ink signature lines, located from the original's own text (\"DO NOT FILL OUT THIS PORTION\", \"To be filled out by ... Personnel Only\", claim stubs, signature captions) and checked to overlap no field. Never drawn on any generated PDF.",
   "sections": [
     {
       "id": "request",
@@ -62,5 +62,34 @@
     "givenName": "passportName",
     "middleName": "middleNameBlank",
     "otherNameAlias": "aliasBlank"
-  }
+  },
+  "governmentAreas": [
+    {
+      "label": "Official use only — BI",
+      "kind": "government",
+      "page": 0,
+      "xLeftPt": 36,
+      "xRightPt": 576,
+      "yTopPt": 946,
+      "yBottomPt": 918
+    },
+    {
+      "label": "Signature of the requesting party (wet ink)",
+      "kind": "wetInk",
+      "page": 0,
+      "xLeftPt": 200,
+      "xRightPt": 420,
+      "yTopPt": 450,
+      "yBottomPt": 413
+    },
+    {
+      "label": "Claim Stub — Records Section",
+      "kind": "government",
+      "page": 0,
+      "xLeftPt": 25,
+      "xRightPt": 590,
+      "yTopPt": 262,
+      "yBottomPt": 30
+    }
+  ]
 }

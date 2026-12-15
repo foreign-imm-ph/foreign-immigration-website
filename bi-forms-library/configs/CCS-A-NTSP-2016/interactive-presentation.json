@@ -1,6 +1,6 @@
 {
   "formId": "CCS-A-NTSP-2016",
-  "note": "Presentation-only metadata for the interactive official-form editor (engine/lib/interactive-layout.js): sections and hints reference existing coordinate-map field keys only; section names and hints come from the shared, translated engine/lib/interactive-vocabulary.json (native-speaker review pending). No geometry of its own except optional approximate governmentAreas (staff-view outlines). Never drawn on any generated PDF.",
+  "note": "Presentation-only metadata for the interactive official-form editor (engine/lib/interactive-layout.js): sections and hints reference existing coordinate-map field keys only; section names and hints come from the shared, translated engine/lib/interactive-vocabulary.json (native-speaker review pending). No geometry of its own except approximate governmentAreas: staff-view outlines of the printed BI-only sections and wet-ink signature lines, located from the original's own text (\"DO NOT FILL OUT THIS PORTION\", \"To be filled out by ... Personnel Only\", claim stubs, signature captions) and checked to overlap no field. Never drawn on any generated PDF.",
   "sections": [
     {
       "id": "names",
@@ -69,5 +69,34 @@
     "otherName2": "aliasBlank",
     "placeOfBirth": "placeOfBirth",
     "passportNumber": "passportNumber"
-  }
+  },
+  "governmentAreas": [
+    {
+      "label": "Date and signature (wet ink, signed in person)",
+      "kind": "wetInk",
+      "page": 0,
+      "xLeftPt": 330,
+      "xRightPt": 560,
+      "yTopPt": 385,
+      "yBottomPt": 341
+    },
+    {
+      "label": "Certification and Clearance Section (CCS) Window — BI use only",
+      "kind": "government",
+      "page": 0,
+      "xLeftPt": 180,
+      "xRightPt": 455,
+      "yTopPt": 337,
+      "yBottomPt": 232
+    },
+    {
+      "label": "Claim Stub — Authorized BI Personnel only",
+      "kind": "government",
+      "page": 0,
+      "xLeftPt": 25,
+      "xRightPt": 592,
+      "yTopPt": 212,
+      "yBottomPt": 30
+    }
+  ]
 }

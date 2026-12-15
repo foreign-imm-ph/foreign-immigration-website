@@ -1,0 +1,100 @@
+// Shared helpers for the interactive official-form journeys (19).
+//
+// Confidential-asset policy: real backgrounds / originals are derived from
+// confidential BI originals and are NEVER committed. Point these at local
+// copies to run against the actual official forms:
+//   FIS_BI_BACKGROUNDS_DIR        customer (cropped) backgrounds, <formId>.png
+//   FIS_BI_STAFF_BACKGROUNDS_DIR  staff full-page backgrounds (--staff-full-page)
+//   FIS_BI_ORIGINALS_DIR          originals, <formId>.pdf (approval / PDFs)
+// Without them (CI) BLANK synthetic backgrounds of the exact canvas size are
+// used -- a test fixture, never presented as the official form -- and
+// approval is asserted to refuse cleanly.
+const { execFileSync } = require("child_process");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const zlib = require("zlib");
+const { expect } = require("@playwright/test");
+const { beginGuestOrderAndSignIn, createActiveCheckoutServiceDirect, uniqueSuffix, d1Json } = require("./testHelpers");
+
+const REPO = path.join(__dirname, "..", "..");
+const WORKER_DIR = path.join(REPO, "worker");
+const ENGINE = path.join(REPO, "bi-forms-library", "engine", "lib");
+const env = process.env;
+const realFile = (dir, name) => (dir && fs.existsSync(path.join(dir, name)) ? path.join(dir, name) : null);
+
+function r2Put(key, file, type) {
+  execFileSync("npx", ["wrangler", "r2", "object", "put", `fis-bi-forms-library/${key}`, "--local", "--file", file, "--content-type", type], { cwd: WORKER_DIR, encoding: "utf8", stdio: "pipe" });
+}
+function r2Delete(key) {
+  try {
+    execFileSync("npx", ["wrangler", "r2", "object", "delete", `fis-bi-forms-library/${key}`, "--local"], { cwd: WORKER_DIR, encoding: "utf8", stdio: "pipe" });
+  } catch { /* absent already */ }
+}
+
+// Minimal valid white RGB PNG of the given size (synthetic stand-in only).
+function blankPng(width, height) {
+  const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = (buf) => { let c = 0xffffffff; for (const b of buf) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(width, 0); ihdr.writeUInt32BE(height, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const row = Buffer.alloc(1 + width * 3, 0xff); row[0] = 0;
+  const raw = Buffer.concat(Array.from({ length: height }, () => row));
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+}
+
+// Engine-side view of a form (Node): config, sample data, both layouts.
+function formModel(formId) {
+  const { loadFormConfig } = require(path.join(ENGINE, "config-loader"));
+  const { buildInteractiveLayout } = require(path.join(ENGINE, "interactive-layout"));
+  const cfg = loadFormConfig(formId);
+  const layout = (audience) => buildInteractiveLayout(cfg.coordinateMap, cfg.questionnaire, { audience, presentation: cfg.presentation });
+  return { ...cfg, sample: cfg.sampleData || {}, customer: layout("customer"), staff: layout("staff") };
+}
+
+function hasRealOriginal(formId) {
+  return !!realFile(env.FIS_BI_ORIGINALS_DIR, `${formId}.pdf`);
+}
+
+function installFormAssets(formId) {
+  const model = formModel(formId);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "fis-j19-"));
+  try {
+    const customer = realFile(env.FIS_BI_BACKGROUNDS_DIR, `${formId}.png`) || path.join(tmp, "c.png");
+    const staff = realFile(env.FIS_BI_STAFF_BACKGROUNDS_DIR, `${formId}.png`) || path.join(tmp, "s.png");
+    const size = (l) => [Math.round(l.canvas.widthPt * 2), Math.round(l.canvas.heightPt * 2)];
+    if (!fs.existsSync(customer)) fs.writeFileSync(customer, blankPng(...size(model.customer)));
+    if (!fs.existsSync(staff)) fs.writeFileSync(staff, blankPng(...size(model.staff)));
+    r2Put(`backgrounds/${formId}.png`, customer, "image/png");
+    r2Put(`staff-backgrounds/${formId}.png`, staff, "image/png");
+    const original = realFile(env.FIS_BI_ORIGINALS_DIR, `${formId}.pdf`);
+    if (original) r2Put(`originals/${formId}.pdf`, original, "application/pdf");
+    else r2Delete(`originals/${formId}.pdf`); // never let a copy from an earlier real-asset run leak in
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  return model;
+}
+
+function submissionFor(orderId) {
+  return d1Json(`SELECT bi_form_submission_id AS id FROM checkout_orders WHERE id = '${orderId}'`)[0].id;
+}
+function submissionRow(id) {
+  return d1Json(`SELECT status, preferred_language, customer_answers_json, staff_answers_json FROM bi_form_submissions WHERE id = '${id}'`)[0];
+}
+
+async function openInteractive(page, { formId, lang = "en", label }) {
+  const serviceId = createActiveCheckoutServiceDirect({ serviceSlug: `e2e-j19-${label}-${uniqueSuffix()}`, biFormId: formId, title: `E2E ${formId} (${label})` });
+  const order = await beginGuestOrderAndSignIn(page, { serviceId, fullName: "E2E Interactive Tester", emailPrefix: `e2e-j19-${label}`, lang });
+  await expect(page.locator(".portal-bi-form-choice-panel")).toBeVisible({ timeout: 15_000 });
+  await page.click(".portal-bi-form-choice-self");
+  await expect(page.locator("[data-fif-root]")).toBeVisible({ timeout: 15_000 });
+  await expect.poll(() => page.locator(".fif-bg").evaluate((img) => img.naturalWidth), { timeout: 15_000 }).toBeGreaterThan(1000);
+  return { ...order, submissionId: submissionFor(order.orderId) };
+}
+
+async function charsOf(page, key) {
+  return page.locator(`.fif-field[data-field-key="${key}"] .fif-char`).evaluateAll((els) => els.map((e) => e.textContent).join("").trimEnd());
+}
+
+module.exports = { formModel, hasRealOriginal, installFormAssets, openInteractive, submissionRow, charsOf, realFile };

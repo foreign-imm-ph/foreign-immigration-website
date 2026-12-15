@@ -1,6 +1,6 @@
 {
   "formId": "2014-08-015",
-  "note": "Presentation-only metadata for the interactive official-form editor (engine/lib/interactive-layout.js): sections and hints reference existing coordinate-map field keys only; section names and hints come from the shared, translated engine/lib/interactive-vocabulary.json (native-speaker review pending). No geometry of its own except optional approximate governmentAreas (staff-view outlines). Never drawn on any generated PDF.",
+  "note": "Presentation-only metadata for the interactive official-form editor (engine/lib/interactive-layout.js): sections and hints reference existing coordinate-map field keys only; section names and hints come from the shared, translated engine/lib/interactive-vocabulary.json (native-speaker review pending). No geometry of its own except approximate governmentAreas: staff-view outlines of the printed BI-only sections and wet-ink signature lines, located from the original's own text (\"DO NOT FILL OUT THIS PORTION\", \"To be filled out by ... Personnel Only\", claim stubs, signature captions) and checked to overlap no field. Never drawn on any generated PDF.",
   "sections": [
     {
       "id": "names",
@@ -88,5 +88,34 @@
     "otherName2": "aliasBlank",
     "placeOfBirth": "placeOfBirth",
     "passportNumber": "passportNumber"
-  }
+  },
+  "governmentAreas": [
+    {
+      "label": "Signature of the requesting party (wet ink)",
+      "kind": "wetInk",
+      "page": 0,
+      "xLeftPt": 36,
+      "xRightPt": 330,
+      "yTopPt": 284,
+      "yBottomPt": 262
+    },
+    {
+      "label": "Verification and remarks — BI use",
+      "kind": "government",
+      "page": 0,
+      "xLeftPt": 36,
+      "xRightPt": 576,
+      "yTopPt": 252,
+      "yBottomPt": 196
+    },
+    {
+      "label": "ACR I-Card Certification Claim Stub — BI use",
+      "kind": "government",
+      "page": 0,
+      "xLeftPt": 25,
+      "xRightPt": 590,
+      "yTopPt": 172,
+      "yBottomPt": 30
+    }
+  ]
 }
