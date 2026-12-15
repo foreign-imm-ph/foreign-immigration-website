@@ -395,4 +395,150 @@ test.describe("Journey 18: interactive official application form", () => {
       expect(text).toMatch(/M\s*A\s*D\s*R\s*I\s*D/);
     }
   });
+
+  // Equivalence (brief §"old vs new path"): identical fictional answers
+  // entered once through the classic questionnaire and once in place on
+  // the interactive form must give the same stored answers, the same
+  // resolved field values and -- when the real original is available --
+  // the same staff PDF and customer copy (text and pixels).
+  test("equivalence: classic questionnaire and interactive form produce identical answers, field values and documents", async ({ page }) => {
+    test.setTimeout(240_000);
+    await page.setViewportSize({ width: 1366, height: 900 });
+
+    // Path A: classic questionnaire (the retained fallback).
+    const classic = await openInteractive(page, { label: "eq-classic" });
+    await page.click("[data-fif-classic]");
+    for (let guard = 0; guard < 12; guard++) {
+      const submitBtn = page.locator(".portal-bi-form-submit");
+      if (await submitBtn.count()) { await submitBtn.click(); break; }
+      await expect(page.locator(".portal-wizard-continue, .portal-bi-form-submit").first()).toBeVisible({ timeout: 10_000 });
+      if (await page.locator(".portal-bi-form-submit").count()) continue;
+      const fields = page.locator(".portal-wizard-step-form [data-answer-key]:visible");
+      const n = await fields.count();
+      for (let i = 0; i < n; i++) {
+        const f = fields.nth(i);
+        const key = await f.getAttribute("data-answer-key");
+        if (!(key in ANSWERS)) continue;
+        const tag = await f.evaluate((el) => el.tagName.toLowerCase());
+        const type = await f.getAttribute("type");
+        if (type === "radio") { if ((await f.getAttribute("value")) === ANSWERS[key]) await f.check(); }
+        else if (tag === "select") await f.selectOption(ANSWERS[key]);
+        else await f.fill(ANSWERS[key]);
+      }
+      await page.click(".portal-wizard-continue");
+    }
+    await expect.poll(() => submissionRow(classic.submissionId).status, { timeout: 15_000 }).toBe("submitted");
+
+    // Path B: the interactive official form, typed in place.
+    const interactive = await openInteractive(page, { label: "eq-interactive" });
+    const sections = [
+      ["lastName", "firstName"],
+      ["dobDay", "dobMonth", "dobYear", "gender", "placeOfBirth", "citizenship"],
+      ["address1", "barangay", "provinceZip"],
+      ["passportNumber"],
+    ];
+    for (const keys of sections) {
+      for (const key of keys) {
+        if (key === "dobMonth") await page.selectOption('[data-fif-input="dobMonth"]', ANSWERS.dobMonth);
+        else if (key === "gender") await page.click(`[data-fif-input="gender${ANSWERS.gender}"]`);
+        else await typeInPlace(page, key, ANSWERS[key]);
+      }
+      await page.click("[data-fif-next]");
+    }
+    await page.click("[data-fif-submit]");
+    await expect.poll(() => submissionRow(interactive.submissionId).status, { timeout: 15_000 }).toBe("submitted");
+
+    // 1. Normalised stored answers.
+    const norm = (json) => {
+      const o = JSON.parse(json || "{}");
+      if (Array.isArray(o.__unsureFields) && !o.__unsureFields.length) delete o.__unsureFields;
+      for (const k of Object.keys(o)) if (o[k] === "" || o[k] == null) delete o[k];
+      return Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
+    };
+    const answersA = norm(submissionRow(classic.submissionId).customer_answers_json);
+    const answersB = norm(submissionRow(interactive.submissionId).customer_answers_json);
+    expect(answersA).toEqual(answersB);
+    expect(answersB).toEqual(norm(JSON.stringify(ANSWERS)));
+
+    // 2. Field level: what the engine would draw in every field.
+    const ENGINE = path.join(__dirname, "..", "..", "bi-forms-library", "engine", "lib");
+    const { loadFormConfig } = require(path.join(ENGINE, "config-loader"));
+    const { resolveFieldValues } = require(path.join(ENGINE, "field-bindings"));
+    const { questionnaire } = loadFormConfig(FORM_ID);
+    const fieldsA = resolveFieldValues(questionnaire.fieldBindings, { ...answersA, ...STAFF_VALUES });
+    const fieldsB = resolveFieldValues(questionnaire.fieldBindings, { ...answersB, ...STAFF_VALUES });
+    expect(fieldsA).toEqual(fieldsB);
+    const report = {
+      formId: FORM_ID,
+      storedAnswersIdentical: true,
+      storedAnswerKeys: Object.keys(answersA).length,
+      resolvedFieldValuesIdentical: true,
+      resolvedFieldCount: Object.keys(fieldsA.values || fieldsA).length,
+      documents: null,
+    };
+
+    // 3. Documents: approve both with the same staff values.
+    await signInStaff(page);
+    for (const id of [classic.submissionId, interactive.submissionId]) {
+      await page.goto(`${WORKER_BASE}/staff/bi-forms/${id}`);
+      const statuses = await page.evaluate(async ({ id, staff }) => {
+        const post = (p, body) => fetch(`/staff/bi-forms/${id}/${p}`, { method: "POST", body: new URLSearchParams(body), redirect: "manual" }).then((r) => r.status);
+        return [await post("start-review", {}), await post("staff-fields", staff)];
+      }, { id, staff: STAFF_VALUES });
+      expect(statuses.every((s) => s === 0 || s === 200 || s === 303 || s === 302)).toBe(true);
+      expect(JSON.parse(submissionRow(id).staff_answers_json)).toEqual(STAFF_VALUES);
+    }
+    if (!REAL_ORIGINAL) {
+      test.info().annotations.push({ type: "skip-reason", description: "No original PDF available: answers and resolved field values compared; document comparison needs FIS_BI_ORIGINALS_DIR." });
+      if (ARTIFACTS) fs.writeFileSync(path.join(ARTIFACTS, "equivalence-report.json"), JSON.stringify(report, null, 2));
+      return;
+    }
+    const docsFor = async (id) => {
+      await page.goto(`${WORKER_BASE}/staff/bi-forms/${id}`);
+      await page.locator('form[action$="/approve"] button[type="submit"]').click();
+      await page.waitForURL(`**/staff/bi-forms/${id}`);
+      expect(submissionRow(id).status).toBe("approved");
+      const out = {};
+      for (const d of d1Json(`SELECT id, kind FROM documents WHERE bi_form_submission_id = '${id}'`)) {
+        out[d.kind] = await (await page.request.get(`${WORKER_BASE}/staff/bi-forms/${id}/documents/${d.id}/download`)).body();
+      }
+      return out;
+    };
+    const docsA = await docsFor(classic.submissionId);
+    const docsB = await docsFor(interactive.submissionId);
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "fis-j18-eq-"));
+    try {
+      report.documents = {};
+      for (const kind of ["staff_pdf", "customer_preview"]) {
+        const fa = path.join(tmp, `a-${kind}.pdf`);
+        const fb = path.join(tmp, `b-${kind}.pdf`);
+        fs.writeFileSync(fa, docsA[kind]);
+        fs.writeFileSync(fb, docsB[kind]);
+        const text = (f) => execFileSync("pdftotext", ["-layout", f, "-"], { encoding: "utf8" });
+        const pages = (f) => Number(/Pages:\s+(\d+)/.exec(execFileSync("pdfinfo", [f], { encoding: "utf8" }))[1]);
+        const raster = (f) => { execFileSync("pdftoppm", ["-r", "100", "-gray", f, f]); return fs.readdirSync(tmp).filter((n) => n.startsWith(path.basename(f)) && n.endsWith(".pgm")).sort().map((n) => fs.readFileSync(path.join(tmp, n))); };
+        const ra = raster(fa);
+        const rb = raster(fb);
+        let differing = 0;
+        let total = 0;
+        ra.forEach((buf, i) => { total += buf.length; for (let j = 0; j < buf.length; j++) if (buf[j] !== rb[i][j]) differing++; });
+        const entry = {
+          bytesIdentical: docsA[kind].equals(docsB[kind]),
+          pagesA: pages(fa), pagesB: pages(fb),
+          textIdentical: text(fa) === text(fb),
+          rasterPagesA: ra.length, rasterPagesB: rb.length,
+          rasterSizesIdentical: ra.length === rb.length && ra.every((b, i) => b.length === rb[i].length),
+          differingPixels: differing, totalPixelBytes: total,
+        };
+        report.documents[kind] = entry;
+        expect(entry.pagesA).toBe(entry.pagesB);
+        expect(entry.textIdentical).toBe(true);
+        expect(entry.rasterSizesIdentical).toBe(true);
+        expect(entry.differingPixels).toBe(0);
+      }
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+    if (ARTIFACTS) fs.writeFileSync(path.join(ARTIFACTS, "equivalence-report.json"), JSON.stringify(report, null, 2));
+  });
 });
