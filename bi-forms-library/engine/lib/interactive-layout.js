@@ -370,4 +370,35 @@ function directValue(data, key) {
   return typeof v === "string" || typeof v === "number" ? { text: v } : null;
 }
 
-module.exports = { buildInteractiveLayout, staffRegions, valueForField, pageCountOf, LAYOUT_VERSION, expandPresentation };
+// Government-only outlines (presentation.governmentAreas, kind
+// "government") clipped to the form's APPROVED customer regions and mapped
+// to customer-canvas points (top-down). The customer background generator
+// paints these out at asset level, so a BI-only portion that happens to
+// sit inside an approved rectangular crop (e.g. a "DO NOT FILL OUT THIS
+// PORTION" box beside applicant fields) is never sent to a customer
+// browser, preview or customer copy -- not merely hidden by CSS. Wet-ink
+// signature outlines are the applicant's own and stay visible.
+function customerRestrictedRects(coordinateMap, presentation) {
+  const regions = getRegions(coordinateMap);
+  const dims = getCanvasDimsForRegions(coordinateMap.pageWidthPt, regions);
+  const pageHeightPt = coordinateMap.pageHeightPt;
+  const out = [];
+  for (const a of (presentation && presentation.governmentAreas) || []) {
+    if ((a.kind || "government") !== "government") continue;
+    const page = a.page || 0;
+    for (const r of regions) {
+      if ((r.page || 0) !== page) continue;
+      const yTop = Math.min(a.yTopPt, r.yTopPt);
+      const yBottom = Math.max(a.yBottomPt, r.yBottomPt);
+      const xLeft = Math.max(a.xLeftPt, r.xLeftPt === undefined ? 0 : r.xLeftPt);
+      const xRight = Math.min(a.xRightPt, r.xRightPt === undefined ? coordinateMap.pageWidthPt : r.xRightPt);
+      if (yTop <= yBottom || xRight <= xLeft) continue;
+      const top = mapPointToCanvasTdPt(pageHeightPt, regions, dims, yTop, yBottom, yTop, page);
+      const bottom = mapPointToCanvasTdPt(pageHeightPt, regions, dims, yBottom, yBottom, yTop, page);
+      out.push({ label: a.label, xPt: xLeft, yPt: top, wPt: xRight - xLeft, hPt: bottom - top });
+    }
+  }
+  return out;
+}
+
+module.exports = { buildInteractiveLayout, staffRegions, valueForField, pageCountOf, LAYOUT_VERSION, expandPresentation, customerRestrictedRects };

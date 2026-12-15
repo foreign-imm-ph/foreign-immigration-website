@@ -191,6 +191,21 @@ const BLANK_FORM_PREVIEW_WATERMARK_OPACITY = 0.15;
 // recorded, since it watermarks EVERY page at ITS OWN actual size rather
 // than assuming every page of a multi-page original shares page 1's
 // dimensions.
+// Public blank-form preview from the customer background PNG (approved
+// regions only, government-only portions already painted out): one PDF
+// page the size of the customer canvas, watermarked "PREVIEW ONLY".
+export async function buildWatermarkedCustomerFormPreview(pngBytes, dims) {
+  const { PDFDocument, StandardFonts } = await import("pdf-lib");
+  const { addWatermark } = await import("../../../bi-forms-library/engine/lib/watermark.js");
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.HelveticaBold);
+  const image = await doc.embedPng(pngBytes);
+  const page = doc.addPage([dims.widthPt, dims.heightPt]);
+  page.drawImage(image, { x: 0, y: 0, width: dims.widthPt, height: dims.heightPt });
+  addWatermark(page, "PREVIEW ONLY", font, { xLeft: 0, yBottom: 0, width: dims.widthPt, height: dims.heightPt }, BLANK_FORM_PREVIEW_WATERMARK_OPACITY);
+  return doc.save();
+}
+
 export async function buildWatermarkedFormPreview(originalBytes) {
   const { PDFDocument, StandardFonts } = await import("pdf-lib");
   const { addWatermark } = await import("../../../bi-forms-library/engine/lib/watermark.js");

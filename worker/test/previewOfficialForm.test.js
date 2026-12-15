@@ -33,17 +33,25 @@ describe("Public 'Preview Official BI Form' route", () => {
     expect(resp.status).toBe(404);
   });
 
-  // Directive section 8.2: "Do not make the existence of an engine mapping
-  // an unnecessary prerequisite for displaying a safe blank official-form
-  // preview." 2014-01-011 is a real inventoried application form with a
-  // catalogue association but NO coordinate-map.json/engine registration
-  // (see docs/BI_FORMS_LIBRARY_RECONCILIATION.md) -- it must still be
-  // treated as previewable (reaching the R2 lookup and failing with 501
-  // for a missing object, never a 404 "not eligible").
-  it("does NOT 404 for a real unmapped-but-previewable form -- reaches the R2 lookup (501, not 404) exactly like an engine-mapped one", async () => {
+  // Directive section 8.2 once allowed a blank preview of an unmapped form
+  // straight from its original PDF. Superseded (15 Dec 2026): the public
+  // preview must never send the full original -- it is built from the
+  // form's APPROVED customer regions (restricted customer background), so
+  // a form without an engine config has no public preview.
+  it("404s for a previewable form without approved customer regions (no engine config) -- the full original is never served", async () => {
+    await env.BI_FORMS_LIBRARY.put("originals/CCS-C-CPA-2016.pdf", new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]));
+    const service = await createTestCheckoutService({ offeringType: "document_manual", biFormId: "CCS-C-CPA-2016", supportsDelivery: 0 });
+    const resp = await worker.fetch(authedRequest(`/api/instant-services/catalogue/${service.id}/preview-form`), env);
+    expect(resp.status).toBe(404);
+  });
+
+  it("an engine-mapped form with its original in R2 but no restricted customer background answers 501 -- it never falls back to the original", async () => {
+    await env.BI_FORMS_LIBRARY.put("originals/2014-01-011.pdf", new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]));
+    await env.BI_FORMS_LIBRARY.delete("backgrounds/2014-01-011.png");
     const service = await createTestCheckoutService({ offeringType: "document_manual", biFormId: "2014-01-011", supportsDelivery: 0 });
     const resp = await worker.fetch(authedRequest(`/api/instant-services/catalogue/${service.id}/preview-form`), env);
     expect(resp.status).toBe(501);
+    expect(resp.headers.get("Content-Type") || "").not.toMatch(/pdf/);
   });
 
   it("404s for an inactive service -- discoverability is refused, same as the existing catalogue-detail route", async () => {
@@ -63,15 +71,15 @@ describe("Public 'Preview Official BI Form' route", () => {
     expect(resp.status).toBe(501);
   });
 
-  it("the public catalogue flags hasOfficialFormPreview for ANY previewable form, engine-mapped or not, and never for a restricted one", async () => {
+  it("the public catalogue flags hasOfficialFormPreview only for forms with approved customer regions, never for an unmapped or restricted one", async () => {
     const mapped = await createTestCheckoutService({ serviceSlug: "mapped-form-service", biFormId: "CCS-A-CDR-2016" });
-    const unmappedButPreviewable = await createTestCheckoutService({ serviceSlug: "unmapped-form-service", offeringType: "document_manual", biFormId: "2014-01-011", supportsDelivery: 0 });
+    const unmappedButPreviewable = await createTestCheckoutService({ serviceSlug: "unmapped-form-service", offeringType: "document_manual", biFormId: "CCS-C-CPA-2016", supportsDelivery: 0 });
     const restricted = await createTestCheckoutService({ serviceSlug: "restricted-form-service", offeringType: "document_manual", biFormId: "2015-08-006", supportsDelivery: 0 });
 
     const resp = await worker.fetch(authedRequest("/api/instant-services/catalogue"), env);
     const { services } = await resp.json();
     expect(services.find((s) => s.id === mapped.id).hasOfficialFormPreview).toBe(true);
-    expect(services.find((s) => s.id === unmappedButPreviewable.id).hasOfficialFormPreview).toBe(true);
+    expect(services.find((s) => s.id === unmappedButPreviewable.id).hasOfficialFormPreview).toBe(false);
     expect(services.find((s) => s.id === restricted.id).hasOfficialFormPreview).toBe(false);
   });
 });

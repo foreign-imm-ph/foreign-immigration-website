@@ -131,6 +131,15 @@
   },
   "governmentAreas": [
     {
+      "label": "Evaluator / assessor name and signature — BI use only",
+      "kind": "government",
+      "page": 0,
+      "xLeftPt": 282,
+      "xRightPt": 528,
+      "yTopPt": 548,
+      "yBottomPt": 535
+    },
+    {
       "label": "Applicant / representative's signature (wet ink)",
       "kind": "wetInk",
       "page": 0,

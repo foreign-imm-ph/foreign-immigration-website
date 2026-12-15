@@ -382,4 +382,33 @@ describe("staff interactive editor", () => {
       expect(r.status).toBe(400);
     }
   });
+
+  it("customers cannot reach staff backgrounds, originals or staff assets through direct, manipulated or alternate requests", async () => {
+    await env.BI_FORMS_LIBRARY.put(`backgrounds/${FORM}.png`, PNG);
+    await env.BI_FORMS_LIBRARY.put(`staff-backgrounds/${FORM}.png`, new Uint8Array([...PNG, 1, 2, 3]));
+    await env.BI_FORMS_LIBRARY.put(`originals/${FORM}.pdf`, new Uint8Array([0x25, 0x50, 0x44, 0x46]));
+    const { cookie, submission } = await setup();
+    const other = await setup();
+    const get = (p) => worker.fetch(authedRequest(p, { cookie }), env);
+    // own customer background: exactly the restricted customer asset
+    const own = await get(`/api/bi-forms/${submission.id}/interactive-background`);
+    expect(new Uint8Array(await own.arrayBuffer())).toEqual(PNG);
+    // another customer's submission id, encoded traversal, staff paths with a customer session
+    for (const p of [
+      `/api/bi-forms/${other.submission.id}/interactive-background`,
+      `/api/bi-forms/${submission.id}%2F..%2F..%2Fstaff-backgrounds%2F${FORM}.png/interactive-background`,
+      `/api/bi-forms/..%2Fstaff-backgrounds/interactive-background`,
+      `/api/bi-forms/${submission.id}/original`,
+      `/api/bi-forms/${submission.id}/staff-background`,
+    ]) {
+      const r = await get(p);
+      expect([400, 401, 403, 404]).toContain(r.status);
+      const body = new Uint8Array(await r.arrayBuffer());
+      expect(body.slice(0, 4)).not.toEqual(new Uint8Array([0x25, 0x50, 0x44, 0x46])); // never a PDF original
+    }
+    for (const p of [`/staff/bi-forms/${submission.id}/interactive-background`, `/staff/bi-forms/${submission.id}/interactive`, "/staff/assets/interactive-form.js"]) {
+      const r = await get(p); // customer cookie, no Cloudflare Access token
+      expect([401, 403]).toContain(r.status);
+    }
+  });
 });

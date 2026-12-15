@@ -11,7 +11,9 @@ import { checkHoneypot, checkRateLimit } from "../lib/abuse.js";
 import { listActiveCatalogue, getServiceById, findOrCreateDraftOrder, shapeServiceForCustomer, getServiceI18n, usesProcessingTiers } from "../lib/checkout.js";
 import { sendInstantServicesVerification } from "../lib/email.js";
 import { ensureServiceTranslations } from "../lib/checkoutTranslation.js";
-import { PREVIEWABLE_FORM_IDS, originalTemplateKey, buildWatermarkedFormPreview } from "../lib/biFormEngine.js";
+import { PREVIEWABLE_FORM_IDS, backgroundTemplateKey, buildWatermarkedCustomerFormPreview, getFormConfig } from "../lib/biFormEngine.js";
+import { isInteractiveEnabled } from "../lib/biFormInteractive.js";
+import { getCanvasDims } from "../../../bi-forms-library/engine/lib/canvas-geometry.js";
 
 const CANONICAL_LANGUAGES = ["en", "zh-CN", "zh-Hant", "ko", "ja", "vi"];
 const VERIFICATION_TTL_MINUTES = 15;
@@ -35,7 +37,7 @@ function resolveLang(url) {
 // the same "don't re-check per catalogue listing" posture this function
 // already had.
 function withFormPreviewFlag(shaped) {
-  return { ...shaped, hasOfficialFormPreview: usesProcessingTiers(shaped.offeringType) && !!shaped.biFormId && PREVIEWABLE_FORM_IDS.includes(shaped.biFormId) };
+  return { ...shaped, hasOfficialFormPreview: hasCustomerFormPreview(shaped.offeringType, shaped.biFormId) };
 }
 
 export async function handleListCatalogue(request, env, url) {
@@ -89,19 +91,30 @@ export async function handleGetCatalogueService(request, env, url, serviceId) {
 // whether the form has been engine-mapped) -- "show an appropriate
 // service explanation instead of a misleading PDF preview button" is the
 // customer-facing frontend's job once it sees this 404, not this route's.
+// The public blank-form preview shows exactly what customers are allowed
+// to see everywhere else: the form's APPROVED customer regions, from the
+// same asset-level restricted background the interactive form, the live
+// preview and the customer copy use (government-only portions painted out
+// -- engine/scripts/generate-blank-backgrounds.js). The full original is
+// never sent to the public. A form without approved customer regions (no
+// engine config) has no public preview.
+function hasCustomerFormPreview(offeringType, biFormId) {
+  return usesProcessingTiers(offeringType) && !!biFormId && PREVIEWABLE_FORM_IDS.includes(biFormId) && isInteractiveEnabled(biFormId);
+}
+
 export async function handlePreviewOfficialForm(request, env, serviceId) {
   const service = await getServiceById(env.DB, serviceId);
   if (!service || !service.active) throw new HttpError(404, "Not found");
-  if (!usesProcessingTiers(service.offering_type) || !service.bi_form_id || !PREVIEWABLE_FORM_IDS.includes(service.bi_form_id)) {
+  if (!hasCustomerFormPreview(service.offering_type, service.bi_form_id)) {
     throw new HttpError(404, "No official form preview is available for this service.");
   }
 
-  const originalObject = await env.BI_FORMS_LIBRARY.get(originalTemplateKey(service.bi_form_id));
-  if (!originalObject) {
-    throw new HttpError(501, "The official form template is not currently available. Please contact FIS directly.");
+  const backgroundObject = await env.BI_FORMS_LIBRARY.get(backgroundTemplateKey(service.bi_form_id));
+  if (!backgroundObject) {
+    throw new HttpError(501, "The official form preview is not currently available. Please contact FIS directly.");
   }
-  const originalBytes = new Uint8Array(await originalObject.arrayBuffer());
-  const watermarked = await buildWatermarkedFormPreview(originalBytes);
+  const { coordinateMap } = getFormConfig(service.bi_form_id);
+  const watermarked = await buildWatermarkedCustomerFormPreview(new Uint8Array(await backgroundObject.arrayBuffer()), getCanvasDims(coordinateMap));
 
   return new Response(watermarked, {
     headers: {

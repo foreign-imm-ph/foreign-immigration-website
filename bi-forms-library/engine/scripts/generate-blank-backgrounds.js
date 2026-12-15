@@ -38,7 +38,9 @@ const path = require("path");
 
 const { loadFormConfig, listFormIds } = require("../lib/config-loader");
 const { getCanvasDims } = require("../lib/render-pipeline");
-const { staffRegions } = require("../lib/interactive-layout");
+const { staffRegions, customerRestrictedRects } = require("../lib/interactive-layout");
+const os = require("os");
+const { execFileSync } = require("child_process");
 const { composeCustomerCanvas } = require("../lib/raster-pipeline");
 
 const DPI = 144; // must match svg-compose.js's DPI constant exactly
@@ -62,7 +64,7 @@ async function main() {
       console.warn(`Skipping ${formId}: no original at ${originalPath}`);
       continue;
     }
-    const { coordinateMap: loadedMap } = loadFormConfig(formId);
+    const { coordinateMap: loadedMap, presentation } = loadFormConfig(formId);
     // Full-page staff variant: the identical generator, fed full-page
     // regions in place of the approved customer crop.
     const coordinateMap = staffFullPage
@@ -89,6 +91,18 @@ async function main() {
 
     const outPath = path.join(outDir, `${formId}.png`);
     fs.writeFileSync(outPath, canvasPng);
+    // Customer assets only: paint out government-only portions that fall
+    // inside the approved crop (staff full pages keep everything).
+    if (!staffFullPage) {
+      const rects = customerRestrictedRects(loadedMap, presentation);
+      if (rects.length) {
+        const rectsPath = path.join(os.tmpdir(), `fis-redact-${process.pid}.json`);
+        fs.writeFileSync(rectsPath, JSON.stringify(rects));
+        execFileSync("python3", [path.join(__dirname, "..", "lib", "raster", "redact_regions.py"), outPath, rectsPath, String(DPI / 72), outPath]);
+        fs.rmSync(rectsPath, { force: true });
+        console.log(`${formId}: painted out ${rects.length} government-only area(s): ${rects.map((r) => r.label).join("; ")}`);
+      }
+    }
     console.log(`${formId}: wrote ${outPath} (${rasterDims.widthPt}x${rasterDims.heightPt.toFixed(2)}pt, ${dims_px(rasterDims)}px @ ${DPI}dpi)`);
   }
 
