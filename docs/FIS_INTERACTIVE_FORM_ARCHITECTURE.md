@@ -1,16 +1,17 @@
-# FIS Interactive Official Application Form: Architecture (Prototype)
+# FIS Interactive Official Application Form: Architecture
 
-Status: prototype accepted by the owner (15 December 2026). **The rollout
-to all 13 remaining configured forms is implemented and verified on the
-dev branch** (see §7), as authorised the same day. It has not been
-deployed, uploaded or merged; deployment instructions are in
-[`FIS_INTERACTIVE_FORMS_DEPLOYMENT.md`](FIS_INTERACTIVE_FORMS_DEPLOYMENT.md). The owner accepted the architecture, the shared renderer,
-the answer model, browser-side rendering and the PDF equivalence for this
-form. The refinement in §3–§4 and §4a make the official form itself the
-editor. It is enabled for one form only, `2014-13-002`
-(`svc-bi-clearance`). Nothing has been deployed or uploaded, and nothing
-has been merged. The classic questionnaire and its live preview remain the
-fallback.
+Status (15 December 2026):
+- **Accepted by the owner as the development implementation for all 14
+  configured forms.** That acceptance came with final corrections, which
+  are implemented on the dev branch (§10).
+- **Not deployed.** No staging or production deploy, R2 upload or merge
+  has been done; see
+  [`FIS_INTERACTIVE_FORMS_DEPLOYMENT.md`](FIS_INTERACTIVE_FORMS_DEPLOYMENT.md).
+- **Fallback:** the classic questionnaire and its live preview remain
+  available for every form.
+- **Linguistic review:**
+  [`FIS_INTERACTIVE_FORMS_LINGUISTIC_REVIEW.md`](FIS_INTERACTIVE_FORMS_LINGUISTIC_REVIEW.md);
+  native-speaker review is pending.
 
 ## 1. Flow
 
@@ -45,7 +46,7 @@ Browser src/assets/js/interactive-form.js  (one renderer: desktop, mobile, staff
 | **Reused unchanged** | Coordinate maps (char boxes, checkboxes, free text, regions), questionnaires, field IDs and data keys, roles (`suppliedBy`/`editableBy`/`visibleTo`, `fieldsForAudience`), field bindings, conditionals (`showIf`), "I'm not sure" (`__unsureFields`), answer storage (`customer_answers_json`/`staff_answers_json`), draft/submit routes, preferred language, staff save routes plus their audit log, `approveBiForm`, the overflow guard (422), the PDF engine, and customer-preview leak-safety (raster from the approved crop). |
 | **New** | `engine/lib/canvas-geometry.js` (geometry moved out of `render-pipeline.js` verbatim). `engine/lib/interactive-layout.js` (derives each field's rect, source, owner and section). An optional `configs/<id>/interactive-presentation.json` per form. `src/assets/js/interactive-form.js` (the renderer). `worker/src/lib/biFormInteractive.js` (list of enabled forms). Four read-only routes. One staff page. |
 | **Modified** | `field-bindings.js`: a **defect fix**, see §6. `config-loader.js` loads the presentation file. `generate-blank-backgrounds.js` gains `--staff-full-page` and `--form=`. The portal opens the interactive form by default when it is enabled, and the classic questionnaire otherwise. `wrangler.toml` has a Text rule so the Worker can serve the renderer to staff. |
-| **Fallback (kept)** | The classic questionnaire and its live preview are untouched. Customers switch with "Prefer a simple list of questions?" and back with "Fill in directly on the official form", which keeps the answers. The interactive form only opens when (a) the form is listed in `INTERACTIVE_FORM_IDS`, (b) its background exists, and (c) the submission is editable. Otherwise the portal falls back silently. Reverting means removing the form from the list. |
+| **Fallback (kept)** | The classic questionnaire and its live preview are untouched. Customers switch with "Prefer a simple list of questions?" and back with "Fill in directly on the official form", which keeps the answers. The interactive form only opens when (a) the form is listed in `INTERACTIVE_FORM_IDS`, (b) its background exists, and (c) the submission is editable. Otherwise the portal falls back silently. All 14 configured forms are listed; reverting a form means removing it from the list. |
 
 Field rects equal the engine's own `highlightRectForField` for all 14
 forms. The browser's value logic equals `resolveFieldValues` for all 14
@@ -164,15 +165,19 @@ now kept apart in the existing customer answers:
 - **Customer:** one "Not applicable — I don't have one" choice in the
   editor. They never type N/A. It shows as a grey pending N/A: "FIS staff
   review it before N/A is printed".
-- **Staff:** see each eligible field as "prints N/A" or "blank — confirm
-  N/A or leave blank". They can confirm or withdraw it through the
-  existing audited customer-fields route (`notApplicable` in the audit
-  metadata, keys only).
+- **Staff:** see each eligible field as "prints N/A" or as blocking:
+  "blank — enter it or confirm N/A". There is no "leave blank" option on
+  these forms. A withdrawn N/A must then be answered. Changes go through
+  the existing audited customer-fields route (`notApplicable` in the
+  audit metadata, keys only).
+- **Approval (server-side, both staff paths):** refused while a listed
+  field is neither answered nor confirmed (§10).
 - **Engine:**
   - `questionnaire.json` → `officialNotApplicable` (schema-validated),
     on those three forms only:
     - 2014-13-002 and CDR: `middleName`, `otherName1`, `otherName2`
-    - ARD04.QF.003: six fields, see §7 decision 2
+    - ARD04.QF.003: `otherNameAlias`, `ssrn`, `spouseName`,
+      `parentGuardianName`, `landlineNumber`, `emailAddress`
   - On ARD04, where some listed fields are required, an explicit N/A
     confirmation satisfies the requirement at submission. A blank never
     does.
@@ -261,13 +266,13 @@ owner's release approval.
 | 2014-01-011 | 1 / 26 | none (no instruction) | letter-style form |
 | 2014-08-015 | 1 / 17 | none (no instruction) | |
 | 2014-13-006 | 1 / 40 | none (no instruction) | repeatable travel rows; yes/no gates in the supplementary step |
-| 2021-03-001 | 1 / 40 | none | ACR/ICR section printed "IF APPLICABLE": see decision 3 |
+| 2021-03-001 | 1 / 40 | none | ACR/ICR conditional on two non-printed applicability questions (asked first) |
 | ADM05.QF.001 | 1 / 17 | none (no instruction) | Records Section block is staff-filled |
 | ARD04.QF.003 | 1 / 44 | **yes**, 6 fields | "If … not applicable, please write N/A. Do not leave any item blank." |
 | BOC04.QF.001 | 2 / 85 | none | "Middle Name (if applicable)" is a label, not an N/A instruction |
 | BOC04.QF.002 | 2 / 109 | none | as above |
 | CCS-A-CDR-2016 | 1 / 16 | **yes**: middle name, aliases | "Write N/A if not applicable." |
-| CCS-A-NTSP-2016 | 1 / 16 | none | no instruction text in this form: see decision 1 |
+| CCS-A-NTSP-2016 | 1 / 16 | none | no N/A instruction in its own text: blanks preserved |
 | CGAF-002-Rev3 | 2 / 109 | none (no instruction) | |
 | CGAF-003-Rev 2 | 2 / 85 | none (no instruction) | |
 | IRD04.QF.004 | 1 / 59 | none (no instruction) | evaluator line is a staff field |
@@ -283,29 +288,19 @@ owner's release approval.
   sideways page scroll).
 - **Classic fallback:** journeys 1, 8–16 pass with the real originals.
 
-**Not done, and why:**
-- **Staff editing of repeatable rows and yes/no answers:** no audited
-  staff route edits them. The editor says so and points to "request
-  revision". Adding a route is a design decision, not a rollout task.
-- **Real-device testing** (see §8).
-
-**Owner decisions needed** (current behaviour is preserved meanwhile):
-1. **CCS-A-NTSP-2016:** its sister form CDR says "Write N/A if not
-   applicable", but NTSP's own PDF text contains no such instruction. Add
-   the same rule, or keep blanks?
-2. **ARD04.QF.003 N/A list:** `otherNameAlias`, `ssrn`, `spouseName`,
-   `parentGuardianName`, `landlineNumber`, `emailAddress` (FIS's reading
-   of "if not applicable"). Confirm or adjust.
-3. **2021-03-001 ACR/ICR section** ("IF APPLICABLE"): these fields are
-   required in the existing questionnaire, so applicants without an ACR
-   must type something. Make them optional, add an N/A rule, or keep?
-   There is no explicit N/A instruction.
-4. **`applicationNumber` inside BI's "DO NOT FILL OUT THIS PORTION" box**
-   (BOC04.QF.001/002, CGAF-002, CGAF-003) is configured as an FIS staff
-   field. Confirm FIS should fill it, or make it government-only.
-5. **Customer crops of the two-page forms** show the page-2 "DO NOT FILL"
-   box (the approved December crop). Keep, or re-crop?
-6. **Native-speaker review** of the vocabulary and hints (six languages).
+**Owner decisions (resolved 15 Dec 2026, implemented in §10):**
+1. **CCS-A-NTSP-2016:** blanks are preserved. Its own instructions
+   contain no N/A requirement.
+2. **ARD04.QF.003:** the six N/A-eligible fields are accepted. Each needs
+   explicit confirmation; a blank is never treated as N/A.
+3. **2021-03-001:** ACR/ICR is conditional on two non-printed
+   applicability questions.
+4. **`applicationNumber` in BI's restricted box, and the IRD04 evaluator
+   line:** government-only, enforced in the backend.
+5. **Customer backgrounds:** government-only portions are painted out of
+   customer assets. Staff keep full pages.
+6. **Linguistic review:** consolidated review done; native-speaker review
+   recorded as pending.
 
 ## 8. Effort, infrastructure, maintenance
 
@@ -315,7 +310,7 @@ owner's release approval.
   - Per-keystroke work now runs in the browser, so the Worker does less
     work per customer than the classic live preview.
 - **Maintenance:**
-  - One renderer of about 1,900 lines, with no build step.
+  - One renderer of about 2,300 lines, with no build step.
   - The geometry comes from the existing coordinate maps, so a corrected
     map fixes the PDF and the editor together.
   - Translations live in the presentation file and need native review.
@@ -352,3 +347,79 @@ Locally:
 
 On staging, after an approved staging deploy and background upload,
 follow the same steps with a fictional applicant.
+
+## 10. Final corrections after acceptance (15 Dec 2026)
+
+### Completeness and N/A (server-side, shared by every approval path)
+
+`engine/lib/completeness.js` is called by `approveBiForm`. Both the classic
+staff view and the interactive editor post to that route. Approval is
+refused (422, nothing generated) until:
+- mandatory applicant answers are present,
+- no help request is still open, and
+- on "write N/A" forms, every listed field is answered or confirmed N/A.
+
+Customers can still submit with help requests. The interactive form asks
+for an answer, "Not applicable" or a help request on those fields, and
+never asks the customer to type N/A. Nothing is filled in automatically.
+
+### Conditional answers
+
+`dropInapplicableAnswers` keeps answers whose controlling yes/no is
+"no" out of every generated document and the live preview. The stored
+answers are kept as history. In the editor such fields are blank and
+disabled.
+
+### Staff corrections
+
+The audited customer-fields route now also accepts:
+- yes/no answers
+- whole repeatable groups (`__group.<key>`, validated against the
+  group's columns and size), plus the answers they govern
+
+Further changes:
+- The customer's own submission is snapshotted once
+  (`__originalSubmission`) and shown to staff.
+- An enumerated correction basis (customer correspondence, document
+  verified, FIS record) goes into the audit row. Staff can therefore
+  resolve a form from verified correspondence without a resubmission.
+- The editor gains in-place row editing and an "answers not printed on
+  the form" block.
+
+### Government-only fields
+
+`applicationNumber` (in BI's "DO NOT FILL OUT THIS PORTION" box on 4
+forms) and IRD04's evaluator/assessor line now have role `bi_staff`.
+No route accepts them, approval doesn't require them, and they're never
+drawn.
+
+### Customer asset restriction
+
+`customerRestrictedRects` together with `raster/redact_regions.py` paint
+government-only outlines out of the customer background where they fall
+inside an approved region. That one asset feeds:
+- the interactive form
+- the live preview
+- the generated customer copy
+- the public catalogue preview, which no longer reads the original
+
+Customers can't reach staff backgrounds or originals; this is tested
+against another customer's id, encoded traversal, alternate paths and
+staff routes.
+
+### Mobile and multilingual
+
+- Translated labels never sit on the form: there is a rail beside the
+  document on desktop and a strip above the section on phones.
+- Panning keeps the start of the row in view unless the caret needs it,
+  and the crop is pinned to its section.
+- The section sits directly above the sheet.
+- The sheet has a head, a scrolling body and a fixed foot, so its
+  controls are always reachable.
+- Long choices become full-width cards.
+- The editor card no longer covers the guidance indicators.
+- Language selectors show language names.
+- An interface scan found no untranslated strings.
+
+Mobile checks are Chromium emulation only. Real devices and WebKit/Safari
+are not verified.
