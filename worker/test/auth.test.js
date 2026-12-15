@@ -90,6 +90,14 @@ describe("customer authentication (magic link + session)", () => {
     expect(respMe.status).toBe(401);
   });
 
+  it("the session cookie is scoped to the site's parent domain, or host-only when SESSION_COOKIE_HOST_ONLY is set (staging)", async () => {
+    const { sessionCookieHeader } = await import("../src/lib/session.js");
+    expect(sessionCookieHeader({ PUBLIC_SITE_URL: "https://foreignimmigration.ph" }, "t")).toContain("Domain=.foreignimmigration.ph;");
+    const staging = sessionCookieHeader({ PUBLIC_SITE_URL: "https://staging.foreignimmigration.ph", SESSION_COOKIE_HOST_ONLY: "true" }, "t");
+    expect(staging).not.toMatch(/Domain=/i);
+    expect(staging).toMatch(/HttpOnly; Secure; SameSite=Lax/);
+  });
+
   it("an unauthenticated request to /api/auth/me is rejected, not defaulted to any identity", async () => {
     const req = new Request(`${SITE_ORIGIN}/api/auth/me`);
     const resp = await worker.fetch(req, env);

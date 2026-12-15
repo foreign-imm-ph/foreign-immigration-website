@@ -160,6 +160,12 @@ binding = "AI"
 # production, and what CORS (worker/src/lib/http.js) and the CSRF
 # same-site-origin check (session.js's isSameSiteOrigin) key off of.
 PUBLIC_SITE_URL = "https://staging.foreignimmigration.ph"
+# Correction (Dec 2026): the reasoning above does not hold for the cookie --
+# staging-api.foreignimmigration.ph is not under staging.foreignimmigration.ph,
+# so Domain=.staging.foreignimmigration.ph was rejected by browsers and no
+# customer could sign in on staging. Host-only cookie on the staging API
+# instead (worker/src/lib/session.js cookieDomain); production is unaffected.
+SESSION_COOKIE_HOST_ONLY = "true"
 EMAIL_FROM = "Foreign Immigration Services STAGING (not real) <portal@foreignimmigration.ph>"
 EMAIL_REPLY_TO = "info@foreignimmigration.ph"
 STAFF_NOTIFICATION_EMAIL = "info@foreignimmigration.ph"

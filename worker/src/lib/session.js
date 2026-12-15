@@ -3,7 +3,15 @@ import { newId, newToken, sha256Hex } from "./crypto.js";
 const SESSION_COOKIE = "fis_session";
 const SESSION_TTL_DAYS = 30;
 
+// Production: Domain=.foreignimmigration.ph (api.foreignimmigration.ph sits
+// under the site's own domain). Staging's API host
+// (staging-api.foreignimmigration.ph) is NOT under its site host
+// (staging.foreignimmigration.ph), so a Domain=.staging.foreignimmigration.ph
+// cookie is rejected by every browser; SESSION_COOKIE_HOST_ONLY="true" makes
+// it a host-only cookie on the API host instead -- still sent on the site's
+// credentialed same-site fetches, and never shared with production's API.
 function cookieDomain(env) {
+  if (String(env.SESSION_COOKIE_HOST_ONLY || "").toLowerCase() === "true") return null;
   try {
     return new URL(env.PUBLIC_SITE_URL).hostname;
   } catch {
