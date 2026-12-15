@@ -349,4 +349,37 @@ describe("staff interactive editor", () => {
     expect(JSON.parse(row.staff_answers_json || "{}").applicationNumber).toBeUndefined();
     expect(JSON.parse(row.customer_answers_json || "{}").applicationNumber).toBeUndefined();
   });
+
+  it("staff correct travel rows and yes/no answers through the audited route; the original submission is kept", async () => {
+    const { submission, staff, client } = await setup("2014-13-006");
+    const original = { lastName: "TANAKA", courtLegalApplies: true, courtName: "RTC MANILA", trips: [{ arrivalDay: "14", arrivalMonth: "FEB", arrivalYear: "2025", arrivalFlight: "PR0431" }], __unsureFields: ["trips"] };
+    await env.DB.prepare("UPDATE bi_form_submissions SET customer_answers_json = ? WHERE id = ?").bind(JSON.stringify(original), submission.id).run();
+    await transitionStatus(env.DB, await getSubmissionById(env.DB, submission.id), "submitted", { clientId: client.id });
+    await transitionStatus(env.DB, await getSubmissionById(env.DB, submission.id), "under_review", { staffEmail: staff.email });
+    const rows = [{ arrivalDay: "14", arrivalMonth: "FEB", arrivalYear: "2025", arrivalFlight: "PR0431", departureDay: "28", departureMonth: "FEB", departureYear: "2025", departureFlight: "PR0432" }, { arrivalDay: "", arrivalMonth: "" }];
+    const resp = await staffRequest(`/staff/bi-forms/${submission.id}/customer-fields`, {
+      method: "POST", staffEmail: staff.email,
+      body: { "__group.trips": JSON.stringify(rows), courtLegalApplies: "false", __correctionBasis: "customer_correspondence" },
+    });
+    expect(resp.status).toBe(303);
+    const saved = JSON.parse((await getSubmissionById(env.DB, submission.id)).customer_answers_json);
+    expect(saved.trips).toEqual([rows[0]]); // trailing empty row dropped
+    expect(saved.courtLegalApplies).toBe(false);
+    expect(saved.courtName).toBe("RTC MANILA"); // kept as history; never printed while the gate is "no"
+    expect(saved.__unsureFields).toEqual([]);
+    expect(saved.__originalSubmission.trips).toEqual(original.trips);
+    expect(saved.__originalSubmission.courtLegalApplies).toBe(true);
+    const audit = await env.DB.prepare("SELECT metadata FROM audit_log WHERE target_id = ? AND action = 'completed_or_corrected_bi_form_customer_answers'").bind(submission.id).first();
+    expect(JSON.parse(audit.metadata)).toEqual({ fields: ["courtLegalApplies", "trips"], resolvedAssistanceRequests: ["trips"], basis: "customer_correspondence" });
+
+    // a second correction never overwrites the original snapshot
+    await staffRequest(`/staff/bi-forms/${submission.id}/customer-fields`, { method: "POST", staffEmail: staff.email, body: { lastName: "TANAKA-SATO" } });
+    expect(JSON.parse((await getSubmissionById(env.DB, submission.id)).customer_answers_json).__originalSubmission.lastName).toBe("TANAKA");
+
+    // malformed rows are refused
+    for (const bad of [JSON.stringify([{ notAColumn: "x" }]), JSON.stringify(new Array(5).fill({})), "not json"]) {
+      const r = await staffRequest(`/staff/bi-forms/${submission.id}/customer-fields`, { method: "POST", staffEmail: staff.email, body: { "__group.trips": bad } });
+      expect(r.status).toBe(400);
+    }
+  });
 });

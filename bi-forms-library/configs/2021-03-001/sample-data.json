@@ -25,6 +25,8 @@
   "reasonForLeaving": "To return home for a family medical emergency.",
   "dateOfIntendedReturn": "10-NOV-2026",
   "estimatedLengthOfStay": "16 DAYS",
+  "acrApplies": false,
+  "icrApplies": false,
   "acrNo": "N/A",
   "acrPlaceOfIssuance": "N/A",
   "acrDateOfIssuance": "N/A",

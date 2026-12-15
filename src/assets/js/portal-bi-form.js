@@ -25,6 +25,8 @@
 // convention the Worker already validates (relaxRequiredForUnsureFields),
 // is reused unchanged -- no parallel validation system was invented.
 (function () {
+  // Each language shown in its own name (never a technical locale code).
+  var LANGUAGE_SELF_NAMES = { en: "English", "zh-CN": "简体中文", "zh-Hant": "繁體中文", ko: "한국어", ja: "日本語", vi: "Tiếng Việt" };
   "use strict";
 
   var CANONICAL_LANGUAGES = ["en", "zh-CN", "zh-Hant", "ko", "ja", "vi"];
@@ -746,7 +748,7 @@
 
     var langOptions = availableLangs
       .map(function (code) {
-        return '<option value="' + code + '"' + (code === lang ? " selected" : "") + '>' + code + '</option>';
+        return '<option value="' + code + '"' + (code === lang ? " selected" : "") + ' lang="' + code + '">' + escapeHtml(LANGUAGE_SELF_NAMES[code] || code) + '</option>';
       })
       .join("");
 

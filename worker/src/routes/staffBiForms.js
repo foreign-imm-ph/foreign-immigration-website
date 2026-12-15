@@ -483,6 +483,12 @@ export async function saveStaffFields(request, env, staff, submissionId) {
 // change at all to pick up a staff correction. Every change is written to
 // the audit log by field name -- "do not silently change customer
 // declarations" means never doing this invisibly, not never doing it.
+// What staff relied on for a correction -- enumerated (audit metadata
+// stays free of personal data): the customer's own correspondence, a
+// verified document, or FIS's own record. Lets staff resolve a form from
+// verified correspondence without sending it back to the customer.
+const CORRECTION_BASES = ["customer_correspondence", "document_verified", "fis_record"];
+
 export async function saveCustomerFields(request, env, staff, submissionId) {
   const submission = await requireSubmission(env, submissionId);
   if (!["under_review", "revision_requested", "approved"].includes(submission.status)) {
@@ -492,9 +498,52 @@ export async function saveCustomerFields(request, env, staff, submissionId) {
   const allowedKeys = new Set(customerScalarQuestions(questionnaire).map((q) => q.dataKey));
   const form = await request.formData();
   const existing = submission.customer_answers_json ? JSON.parse(submission.customer_answers_json) : {};
+  // The customer's own submission is kept, once, before the first staff
+  // change (same JSON column, never printed: reserved "__" key).
+  if (!existing.__originalSubmission) {
+    const snapshot = {};
+    for (const [k, v] of Object.entries(existing)) if (!k.startsWith("__") || k === "__unsureFields" || k === "__notApplicableFields") snapshot[k] = v;
+    existing.__originalSubmission = snapshot;
+  }
   const unsure = unsureFieldSet(existing);
   const originallyUnsure = new Set(unsure);
   const changed = [];
+  // Yes/no answers (e.g. the supplementary "does this apply?" questions
+  // that govern conditional fields).
+  for (const q of (questionnaire.questions || []).filter((x) => x.type === "yesno")) {
+    if (!form.has(q.dataKey)) continue;
+    const raw = String(form.get(q.dataKey) || "");
+    if (raw !== "true" && raw !== "false") continue; // blank = unchanged
+    const value = raw === "true";
+    if (existing[q.dataKey] !== value) changed.push(q.dataKey);
+    existing[q.dataKey] = value;
+    unsure.delete(q.dataKey);
+  }
+  // Repeatable groups (e.g. travel-record rows): the whole group, as JSON,
+  // validated against the group's own sub-questions and maximum size.
+  for (const q of (questionnaire.questions || []).filter((x) => x.type === "repeatable-group")) {
+    const field = `__group.${q.groupDataKey}`;
+    if (!form.has(field)) continue;
+    let items;
+    try { items = JSON.parse(String(form.get(field) || "[]")); } catch { throw new HttpError(400, `${q.labels.en}: rows must be valid JSON`); }
+    const subKeys = new Set((q.subQuestions || []).map((x) => x.dataKey));
+    if (!Array.isArray(items) || items.length > (q.maxCount || 0)) throw new HttpError(400, `${q.labels.en}: at most ${q.maxCount} rows`);
+    const clean = items.map((it) => {
+      if (!it || typeof it !== "object" || Array.isArray(it)) throw new HttpError(400, `${q.labels.en}: each row must be an object`);
+      const row = {};
+      for (const [k, v] of Object.entries(it)) {
+        if (!subKeys.has(k)) throw new HttpError(400, `${q.labels.en}: unknown column "${k}"`);
+        if (v !== null && typeof v !== "string") throw new HttpError(400, `${q.labels.en}: values must be text`);
+        if (v && v.length > 200) throw new HttpError(400, `${q.labels.en}: value too long`);
+        row[k] = v || "";
+      }
+      return row;
+    });
+    while (clean.length && Object.values(clean[clean.length - 1]).every((v) => !v)) clean.pop();
+    if (JSON.stringify(existing[q.groupDataKey] || []) !== JSON.stringify(clean)) changed.push(q.groupDataKey);
+    existing[q.groupDataKey] = clean;
+    if (clean.length) unsure.delete(q.groupDataKey);
+  }
   for (const key of allowedKeys) {
     if (!form.has(key)) continue;
     const value = String(form.get(key) || "");
@@ -533,6 +582,8 @@ export async function saveCustomerFields(request, env, staff, submissionId) {
     // 0003): which answers staff changed, which of the customer's
     // assistance requests this resolved, and N/A confirmations.
     const metadata = { fields: changed };
+    const basis = String(form.get("__correctionBasis") || "");
+    if (CORRECTION_BASES.includes(basis)) metadata.basis = basis;
     if (resolvedAssistanceRequests.length) metadata.resolvedAssistanceRequests = resolvedAssistanceRequests;
     if (notApplicable) metadata.notApplicable = notApplicable;
     await logAudit(env.DB, {

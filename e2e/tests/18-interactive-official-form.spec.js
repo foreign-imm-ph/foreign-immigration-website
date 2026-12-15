@@ -65,6 +65,7 @@ const ANSWERS = {
   provinceZip: "Metro Manila 1203",
   passportNumber: "PAB998877",
 };
+const BASE_ANSWERS = ANSWERS;
 const STAFF_VALUES = { landline: "0288881234", mobile: "09281234567", purposeLine1: "Employment visa renewal (fictional test data)" };
 
 function r2Put(key, file, type) {
@@ -179,11 +180,14 @@ test.describe("Journey 18: interactive official application form", () => {
     expect(Math.abs(placement.top - pass.rect.yPt * placement.s)).toBeLessThan(1.5);
     expect(Math.abs(placement.width - pass.rect.wPt * placement.s)).toBeLessThan(1.5);
 
-    // Section 1: required check, optional middle name/aliases stay blank.
+    // Section 1: required check. This form says "do not leave any space
+    // blank -- write N/A if not applicable", so the optional middle name is
+    // flagged too (answer, "Not applicable" or a help request -- the
+    // customer never has to type N/A).
     await page.click("[data-fif-next]");
     await expect(page.locator("[data-fif-section-alert] .fif-alert")).toBeVisible();
     await expect(page.locator('.fif-field[data-field-key="lastName"]')).toHaveAttribute("data-missing", "true");
-    await expect(page.locator('.fif-field[data-field-key="middleName"]')).toHaveAttribute("data-missing", "false");
+    await expect(page.locator('.fif-field[data-field-key="middleName"]')).toHaveAttribute("data-missing", "true");
     // ...and the first missing field is selected, with its contextual editor.
     await expect(page.locator('[data-fif-input="lastName"]')).toBeFocused();
     await expect(page.locator('[data-fif-pop="q:lastName"] [data-fif-missing]')).toBeVisible();
@@ -216,6 +220,17 @@ test.describe("Journey 18: interactive official application form", () => {
     await expect.poll(() => charsOf(page, "middleName")).toBe("N/A");
     await expect(page.locator('.fif-field[data-field-key="middleName"]')).toHaveAttribute("data-na", "true");
     await expect(page.locator('[data-fif-pop="q:middleName"]')).toContainText("FIS staff review it");
+    // The form says not to leave anything blank: the aliases also need an
+    // answer, "Not applicable" or a help request before the section is done.
+    await page.click("[data-fif-next]");
+    await expect(page.locator('.fif-field[data-field-key="otherName1"]')).toHaveAttribute("data-missing", "true");
+    await expect(page.locator('[data-fif-pop="q:otherName1"] [data-fif-missing]')).toContainText("not to leave this blank");
+    for (const k of ["otherName1", "otherName2"]) {
+      await page.click(`[data-fif-input="${k}"]`);
+      await page.click(`[data-fif-na="${k}"]`);
+      await expect.poll(() => charsOf(page, k)).toBe("N/A");
+    }
+    await expect(page.locator("[data-fif-progress]")).toContainText("Section 1 of 4");
 
     // Guidance indicator: keyboard focus shows it, Escape dismisses it.
     const tr0 = page.locator('[data-fif-tr="0"]');
@@ -268,7 +283,7 @@ test.describe("Journey 18: interactive official application form", () => {
     await expect(page.locator("[data-fif-save]")).toHaveText("All changes saved", { timeout: 10_000 });
     const saved = JSON.parse(submissionRow(submissionId).customer_answers_json);
     expect(saved.passportNumber).toBe(ANSWERS.passportNumber);
-    expect(saved.__notApplicableFields).toEqual(["middleName"]);
+    expect(saved.__notApplicableFields).toEqual(["middleName", "otherName1", "otherName2"]);
     await page.reload();
     await expect(page.locator("[data-fif-root]")).toBeVisible({ timeout: 15_000 });
     await expect.poll(() => charsOf(page, "passportNumber")).toBe("PAB998877");
@@ -280,16 +295,16 @@ test.describe("Journey 18: interactive official application form", () => {
     await expect(page.locator("[data-fif-submit]")).toBeVisible();
     await expect(page.locator('[data-fif-step="0"]')).toBeEnabled();
     await expect(page.locator(".fif-alert--ok")).toBeVisible();
-    await expect(page.locator("[data-fif-review-na]")).toHaveAttribute("data-fif-review-na", "1");
+    await expect(page.locator("[data-fif-review-na]")).toHaveAttribute("data-fif-review-na", "3");
     await expect(page.locator(".fif-dim").first()).toHaveCSS("height", "0px");
     await shot(page, "06-customer-final-review", { fullPage: true });
     await page.click("[data-fif-submit]");
     await expect.poll(() => submissionRow(submissionId).status, { timeout: 15_000 }).toBe("submitted");
     const final = JSON.parse(submissionRow(submissionId).customer_answers_json);
-    const { __unsureFields, __notApplicableFields, middleName, ...rest } = final;
+    const { __unsureFields, __notApplicableFields, middleName, otherName1, otherName2, ...rest } = final;
     expect(__unsureFields).toEqual([]);
-    expect(__notApplicableFields).toEqual(["middleName"]);
-    expect(middleName || "").toBe(""); // never typed: N/A is applied only to the final documents, after staff review
+    expect(__notApplicableFields).toEqual(["middleName", "otherName1", "otherName2"]);
+    expect((middleName || "") + (otherName1 || "") + (otherName2 || "")).toBe(""); // never typed: N/A is applied only to the final documents, after staff review
     expect(rest).toEqual(ANSWERS);
   });
 
@@ -342,6 +357,15 @@ test.describe("Journey 18: interactive official application form", () => {
     await page.locator("[data-fif-sheet-close]").tap();
     await expect(sheet).toBeHidden();
     await expect(page.locator("[data-fif-tag]")).toHaveCount(0);
+    // middle name and aliases: "Not applicable" from the sheet (never typed)
+    await page.locator('[data-fif-hit="middleName"]').tap();
+    for (const k of ["middleName", "otherName1", "otherName2"]) {
+      await page.locator(`[data-fif-sheet] [data-fif-na="${k}"]`).tap();
+      await expect.poll(() => charsOf(page, k)).toBe("N/A");
+      if (k !== "otherName2") await page.locator("[data-fif-sheet-next]").tap();
+    }
+    await page.locator("[data-fif-sheet-close]").tap();
+    await expect(sheet).toBeHidden();
     await noHorizontalScroll(page);
     await shot(page, "03-mobile-name-section-zh", { fullPage: true });
 
@@ -387,7 +411,7 @@ test.describe("Journey 18: interactive official application form", () => {
     await expect(sheet).toBeHidden();
     // closing the editor brings the form view back to the start of the rows
     await expect.poll(() => page.evaluate(() => document.querySelector('.fif-field[data-field-key="address1"]').getBoundingClientRect().left - document.querySelector("[data-fif-viewport]").getBoundingClientRect().left)).toBeGreaterThanOrEqual(0);
-    expect(await vp.evaluate((v) => v.scrollTop)).toBe(0); // the crop always starts at the section's heading
+    await expect.poll(() => vp.evaluate((v) => v.scrollTop)).toBe(0); // the crop always starts at the section's heading
     await noHorizontalScroll(page);
     await shot(page, "04-mobile-address-section-zh", { fullPage: true });
 
@@ -471,9 +495,10 @@ test.describe("Journey 18: interactive official application form", () => {
     await expect(page.locator('.fif-field[data-field-key="placeOfBirth"] .fif-badge')).toHaveText("Help requested");
     await expect(page.locator('.fif-field[data-field-key="mobile"]')).toHaveAttribute("data-owner", "staff");
     const issues = page.locator("[data-fif-issues]");
-    await expect(issues).toHaveAttribute("data-fif-issues", "4"); // help request + 3 required staff fields
+    // help request + 3 required staff fields + 3 names the form says must not be left blank
+    await expect(issues).toHaveAttribute("data-fif-issues", "7");
     await expect(page.locator('[data-fif-issue="q:placeOfBirth"]')).toContainText("Customer asked FIS for help");
-    await expect(page.locator('[data-fif-issue="q:middleName"]')).toContainText("confirm N/A or leave blank");
+    await expect(page.locator('[data-fif-issue="q:middleName"]')).toContainText("enter it or confirm N/A");
     await expect(page.locator("[data-fif-approve]")).toBeDisabled();
     await expect(page.locator("[data-fif-approve-why]")).toContainText("Needs attention");
 
@@ -513,6 +538,13 @@ test.describe("Journey 18: interactive official application form", () => {
     await page.click('[data-fif-pop="q:middleName"] [data-fif-na="middleName"]');
     await expect.poll(() => charsOf(page, "middleName")).toBe("N/A");
     await expect(page.locator('[data-fif-pop="q:middleName"] [data-fif-na-state="confirmed"]')).toBeVisible();
+    // no "leave blank" escape on a form that says not to leave it blank
+    await expect(page.locator('[data-fif-pop="q:middleName"] [data-fif-na="middleName"]')).toContainText("Withdraw N/A");
+    for (const k of ["otherName1", "otherName2"]) {
+      await page.click(`[data-fif-input="${k}"]`);
+      await page.click(`[data-fif-pop="q:${k}"] [data-fif-na="${k}"]`);
+      await expect.poll(() => charsOf(page, k)).toBe("N/A");
+    }
     await expect(page.locator("[data-fif-approve]")).toBeDisabled(); // unsaved
     await shot(page, "07-staff-simplified-editing");
 
@@ -523,13 +555,14 @@ test.describe("Journey 18: interactive official application form", () => {
     expect(cust.lastName).toBe("Reyes");
     expect(cust.placeOfBirth).toBe("Madrid Spain");
     expect(cust.__unsureFields).toEqual([]);
-    expect(cust.__notApplicableFields).toEqual(["middleName"]);
+    expect(cust.__notApplicableFields).toEqual(["middleName", "otherName1", "otherName2"]);
+    expect(cust.__originalSubmission.lastName).toBe("Reyez"); // the customer's own submission is kept
     expect(JSON.parse(row.staff_answers_json)).toEqual(STAFF_VALUES);
     const audit = d1Json(`SELECT metadata FROM audit_log WHERE target_id = '${submissionId}' AND action = 'completed_or_corrected_bi_form_customer_answers'`);
     const meta = JSON.parse(audit[0].metadata);
     expect(meta.fields.sort()).toEqual(["lastName", "placeOfBirth"]);
     expect(meta.resolvedAssistanceRequests).toEqual(["placeOfBirth"]);
-    expect(meta.notApplicable).toEqual({ confirmed: ["middleName"], withdrawn: [] });
+    expect(meta.notApplicable).toEqual({ confirmed: ["middleName", "otherName1", "otherName2"], withdrawn: [] });
     await expect(issues).toHaveAttribute("data-fif-issues", "0");
 
     // After a reload the resolved request stays on record in the editor.
@@ -558,10 +591,9 @@ test.describe("Journey 18: interactive official application form", () => {
       expect(text).toMatch(/R\s*E\s*Y\s*E\s*S/);
       expect(text).toContain("Employment visa renewal (fictional test data)");
       expect(text).toMatch(/M\s*A\s*D\s*R\s*I\s*D/);
-      // "N/A" twice: the form's own printed instruction ("Write N/A if not
-      // applicable") and the confirmed middle name; the unanswered aliases
-      // stay blank.
-      expect((text.match(/N\s*\/\s*A/g) || []).length).toBe(2);
+      // "N/A" four times: the form's own printed instruction ("Write N/A if
+      // not applicable") and the three confirmed names; nothing else.
+      expect((text.match(/N\s*\/\s*A/g) || []).length).toBe(4);
       if (ARTIFACTS) {
         fs.copyFileSync(tmpPdf, path.join(ARTIFACTS, "09-final-staff-pdf.pdf"));
         execFileSync("pdftoppm", ["-png", "-r", "110", "-singlefile", tmpPdf, path.join(ARTIFACTS, "09-final-staff-pdf")]);
@@ -577,6 +609,9 @@ test.describe("Journey 18: interactive official application form", () => {
   // resolved field values and -- when the real original is available --
   // the same staff PDF and customer copy (text and pixels).
   test("equivalence: classic questionnaire and interactive form produce identical answers, field values and documents", async ({ page }) => {
+    // Identical, complete answers on both paths (this form says not to
+    // leave names blank; the N/A flow itself is covered above).
+    const ANSWERS = { ...BASE_ANSWERS, middleName: "Luisa", otherName1: "Maria Reyes", otherName2: "Clara Reyes" };
     test.setTimeout(240_000);
     await page.setViewportSize({ width: 1366, height: 900 });
 
@@ -607,7 +642,7 @@ test.describe("Journey 18: interactive official application form", () => {
     // Path B: the interactive official form, typed in place.
     const interactive = await openInteractive(page, { label: "eq-interactive" });
     const sections = [
-      ["lastName", "firstName"],
+      ["lastName", "firstName", "middleName", "otherName1", "otherName2"],
       ["dobDay", "dobMonth", "dobYear", "gender", "placeOfBirth", "citizenship"],
       ["address1", "barangay", "provinceZip"],
       ["passportNumber"],
@@ -626,6 +661,7 @@ test.describe("Journey 18: interactive official application form", () => {
     // 1. Normalised stored answers.
     const norm = (json) => {
       const o = JSON.parse(json || "{}");
+      delete o.__originalSubmission;
       if (Array.isArray(o.__unsureFields) && !o.__unsureFields.length) delete o.__unsureFields;
       for (const k of Object.keys(o)) if (o[k] === "" || o[k] == null) delete o[k];
       return Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));

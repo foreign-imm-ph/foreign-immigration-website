@@ -183,7 +183,14 @@
       "forFields": ["estimatedLengthOfStay"]
     },
     {
+      "id": "acrApplies",
+      "type": "yesno",
+      "dataKey": "acrApplies",
+      "labels": { "en": "Do you have an ACR I-Card (Alien Certificate of Registration)?", "zh-CN": "您是否持有 ACR I-Card（外国人登记证）？", "zh-Hant": "您是否持有 ACR I-Card（外國人登記證）？", "ko": "ACR I-Card(외국인 등록증)를 보유하고 있습니까?", "ja": "ACR I-Card（外国人登録証）をお持ちですか？", "vi": "Bạn có thẻ ACR I-Card (Giấy chứng nhận đăng ký người nước ngoài) không?" }
+    },
+    {
       "id": "acrNo",
+      "showIf": { "questionId": "acrApplies", "equals": true },
       "type": "text",
       "dataKey": "acrNo",
       "labels": { "en": "ACR No. (if applicable)", "zh-CN": "ACR编号（如适用）", "zh-Hant": "ACR編號（如適用）", "ko": "ACR 번호 (해당하는 경우)", "ja": "ACR番号（該当する場合）", "vi": "Số ACR (nếu có)" },
@@ -191,6 +198,7 @@
     },
     {
       "id": "acrPlaceOfIssuance",
+      "showIf": { "questionId": "acrApplies", "equals": true },
       "type": "text",
       "dataKey": "acrPlaceOfIssuance",
       "labels": { "en": "ACR Place of Issuance", "zh-CN": "ACR签发地", "zh-Hant": "ACR簽發地", "ko": "ACR 발급 장소", "ja": "ACR発行場所", "vi": "Nơi cấp ACR" },
@@ -198,13 +206,21 @@
     },
     {
       "id": "acrDateOfIssuance",
+      "showIf": { "questionId": "acrApplies", "equals": true },
       "type": "text",
       "dataKey": "acrDateOfIssuance",
       "labels": { "en": "ACR Date of Issuance", "zh-CN": "ACR签发日期", "zh-Hant": "ACR簽發日期", "ko": "ACR 발급일", "ja": "ACR発行日", "vi": "Ngày cấp ACR" },
       "forFields": ["acrDateOfIssuance"]
     },
     {
+      "id": "icrApplies",
+      "type": "yesno",
+      "dataKey": "icrApplies",
+      "labels": { "en": "Do you have an Immigrant Certificate of Registration (ICR)?", "zh-CN": "您是否持有移民登记证（ICR）？", "zh-Hant": "您是否持有移民登記證（ICR）？", "ko": "이민자 등록증(ICR)을 보유하고 있습니까?", "ja": "移民登録証（ICR）をお持ちですか？", "vi": "Bạn có Giấy chứng nhận đăng ký nhập cư (ICR) không?" }
+    },
+    {
       "id": "icrNo",
+      "showIf": { "questionId": "icrApplies", "equals": true },
       "type": "text",
       "dataKey": "icrNo",
       "labels": { "en": "ICR No. (if applicable)", "zh-CN": "ICR编号（如适用）", "zh-Hant": "ICR編號（如適用）", "ko": "ICR 번호 (해당하는 경우)", "ja": "ICR番号（該当する場合）", "vi": "Số ICR (nếu có)" },
@@ -212,6 +228,7 @@
     },
     {
       "id": "icrPlaceOfIssuance",
+      "showIf": { "questionId": "icrApplies", "equals": true },
       "type": "text",
       "dataKey": "icrPlaceOfIssuance",
       "labels": { "en": "ICR Place of Issuance", "zh-CN": "ICR签发地", "zh-Hant": "ICR簽發地", "ko": "ICR 발급 장소", "ja": "ICR発行場所", "vi": "Nơi cấp ICR" },
@@ -219,6 +236,7 @@
     },
     {
       "id": "icrDateOfIssuance",
+      "showIf": { "questionId": "icrApplies", "equals": true },
       "type": "text",
       "dataKey": "icrDateOfIssuance",
       "labels": { "en": "ICR Date of Issuance", "zh-CN": "ICR签发日期", "zh-Hant": "ICR簽發日期", "ko": "ICR 발급일", "ja": "ICR発行日", "vi": "Ngày cấp ICR" },

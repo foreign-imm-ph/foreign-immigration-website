@@ -88,7 +88,8 @@
       reviewIntro: "This is your completed form. Select any field to change it, then submit.",
       keyboardHint: "Tab or Enter: next field · Shift+Tab: previous · Esc: close",
       naCount: "{n} field(s) marked not applicable",
-      guidanceFor: "Guidance"
+      guidanceFor: "Guidance",
+      naRequired: "The official form says not to leave this blank: enter it, choose “Not applicable”, or tick “I'm not sure”."
     },
     "zh-CN": {
       sectionOf: "第 {n} 部分，共 {total} 部分",
@@ -146,7 +147,8 @@
       reviewIntro: "这是您填写完成的表格。点击任一栏位即可修改，然后提交。",
       keyboardHint: "Tab 或 Enter：下一栏 · Shift+Tab：上一栏 · Esc：关闭",
       naCount: "{n} 个栏位标记为不适用",
-      guidanceFor: "说明"
+      guidanceFor: "说明",
+      naRequired: "官方表格要求此项不得留空：请填写、选择“不适用”，或勾选“我不确定”。"
     },
     "zh-Hant": {
       sectionOf: "第 {n} 部分，共 {total} 部分",
@@ -204,7 +206,8 @@
       reviewIntro: "這是您填寫完成的表格。點擊任一欄位即可修改，然後提交。",
       keyboardHint: "Tab 或 Enter：下一欄 · Shift+Tab：上一欄 · Esc：關閉",
       naCount: "{n} 個欄位標記為不適用",
-      guidanceFor: "說明"
+      guidanceFor: "說明",
+      naRequired: "官方表格要求此項不得留空：請填寫、選擇「不適用」，或勾選「我不確定」。"
     },
     ko: {
       sectionOf: "{total}개 중 {n}번째 섹션",
@@ -262,7 +265,8 @@
       reviewIntro: "작성이 완료된 양식입니다. 수정할 항목을 선택한 후 제출하십시오.",
       keyboardHint: "Tab 또는 Enter: 다음 항목 · Shift+Tab: 이전 항목 · Esc: 닫기",
       naCount: "해당 없음으로 표시된 항목 {n}개",
-      guidanceFor: "안내"
+      guidanceFor: "안내",
+      naRequired: "공식 양식은 이 항목을 비워 두지 말라고 합니다. 입력하거나 “해당 없음”을 선택하거나 “확실하지 않음”에 체크하세요."
     },
     ja: {
       sectionOf: "セクション {n} / {total}",
@@ -320,7 +324,8 @@
       reviewIntro: "記入済みの様式です。変更する項目を選択してから送信してください。",
       keyboardHint: "Tab または Enter：次の項目 · Shift+Tab：前の項目 · Esc：閉じる",
       naCount: "該当なしの項目：{n} 件",
-      guidanceFor: "案内"
+      guidanceFor: "案内",
+      naRequired: "公式様式では空欄にしないよう求められています。入力するか、「該当なし」を選ぶか、「よくわからない」にチェックしてください。"
     },
     vi: {
       sectionOf: "Phần {n} / {total}",
@@ -378,7 +383,8 @@
       reviewIntro: "Đây là mẫu đơn bạn đã điền. Chọn bất kỳ mục nào để sửa, sau đó gửi.",
       keyboardHint: "Tab hoặc Enter: mục tiếp theo · Shift+Tab: mục trước · Esc: đóng",
       naCount: "{n} mục được đánh dấu không áp dụng",
-      guidanceFor: "Hướng dẫn"
+      guidanceFor: "Hướng dẫn",
+      naRequired: "Mẫu đơn chính thức yêu cầu không để trống mục này: hãy điền, chọn “Không áp dụng”, hoặc đánh dấu “Tôi không chắc”."
     }
   };
 
@@ -413,12 +419,22 @@
     issueStaffMissing: "staff field required",
     issueOverflow: "too long for the boxes (+{n})",
     issueError: "invalid date",
-    issueNaUnanswered: "blank — confirm N/A or leave blank",
+    issueNaUnanswered: "blank — enter it or confirm N/A (the form says not to leave it blank)",
     issueNa: "prints N/A",
     naConfirmed: "Confirmed not applicable — prints “{v}” on the final documents.",
     naUnanswered: "Unanswered. {instruction}",
     naMark: "Mark not applicable",
-    naUnmark: "Leave blank instead",
+    naUnmark: "Withdraw N/A (must then be answered)",
+    customerSubmitted: "Customer's original answer: {v}",
+    suppTitle: "Answers not printed on the form",
+    suppNotApplicable: "Not applicable (controlling answer is “No”) — a stored answer is kept as history and never printed.",
+    yes: "Yes",
+    no: "No",
+    basisLabel: "Basis for these corrections",
+    basisNone: "— choose —",
+    basisCorrespondence: "Customer correspondence (verified)",
+    basisDocument: "Document verified",
+    basisRecord: "FIS record",
     historyAssistance: "Earlier help request resolved by {by} ({at})",
     historyCorrected: "Corrected by {by} ({at})",
     historyNa: "N/A confirmed by {by} ({at})",
@@ -618,7 +634,19 @@
     ".fif-supp input[type=text],.fif-supp select{width:100%;font-size:16px;padding:8px 10px;border:1px solid #c9c1b1;border-radius:4px;min-height:44px}",
     ".fif-divider{position:absolute;left:0;right:0;background:#ece7dc;display:flex;align-items:center;justify-content:center;font-size:11px;color:#626862}",
     /* bottom sheet (touch / narrow customer layouts) */
-    ".fif-sheet{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:#fff;border-top:3px solid var(--fif-gold);border-radius:14px 14px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.22);padding:10px 14px calc(10px + env(safe-area-inset-bottom));max-height:70vh;overflow:auto}",
+    ".fif-sheet{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:#fff;border-top:3px solid var(--fif-gold);border-radius:14px 14px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.22);padding:10px 14px calc(8px + env(safe-area-inset-bottom));max-height:70vh;display:flex;flex-direction:column;overflow:hidden}",
+    ".fif-sheet-body{overflow-y:auto;flex:1 1 auto;min-height:0;-webkit-overflow-scrolling:touch}",
+    ".fif-sheet-foot{flex:none;border-top:1px solid #eee8dc;margin-top:6px;padding-top:6px}",
+    ".fif-sheet-body .fif-g-hint{font-size:.84rem;color:#3b403b;margin-top:6px}",
+    ".fif-docrow{display:flex;gap:12px;align-items:flex-start}",
+    ".fif-docrow>.fif-viewport{flex:1 1 auto;min-width:0}",
+    ".fif-rail{display:none;position:relative;flex:0 0 190px;align-self:stretch}",
+    ".fif[data-rail=true] .fif-rail{display:block}",
+    ".fif-rail-item{position:absolute;left:0;right:0;font-size:.78rem;line-height:1.25;color:#3b2f12;background:var(--fif-cream);border-left:3px solid var(--fif-gold);border-radius:3px;padding:1px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".fif-trstrip{display:flex;flex-wrap:wrap;gap:4px 6px;margin:0 0 6px}",
+    ".fif-trstrip:empty{display:none}",
+    ".fif-strip-item{font-size:.82rem;color:#3b2f12;background:var(--fif-cream);border:1px solid rgba(195,150,59,.6);border-left:3px solid var(--fif-gold);border-radius:3px;padding:1px 6px}",
+    ".fif-strip-item[data-active=true]{background:var(--fif-green);color:#fff;border-color:var(--fif-green)}",
     ".fif-sheet[hidden]{display:none}",
     ".fif-sheet-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}",
     ".fif-sheet-close{width:36px;height:36px;border:0;background:var(--fif-cream);border-radius:50%;font-size:20px;cursor:pointer;color:var(--fif-green);flex:none}",
@@ -627,7 +655,10 @@
     ".fif-sheet-ctrl input[type=text],.fif-sheet-ctrl select{width:100%;font-size:18px;padding:8px 12px;border:2px solid #c9c1b1;border-radius:6px;min-height:46px;background:#fff;font-family:inherit}",
     ".fif-sheet-ctrl input[type=text]:focus,.fif-sheet-ctrl select:focus{outline:none;border-color:var(--fif-gold);box-shadow:0 0 0 3px rgba(195,150,59,.3)}",
     ".fif-radios{display:flex;gap:8px;flex-wrap:wrap}",
-    ".fif-radios label{flex:1 1 110px;display:flex;gap:8px;align-items:center;border:2px solid #c9c1b1;border-radius:6px;padding:8px 12px;min-height:46px;cursor:pointer}",
+    ".fif-radios label{flex:1 1 130px;display:flex;gap:10px;align-items:center;border:2px solid #c9c1b1;border-radius:6px;padding:8px 12px;min-height:48px;cursor:pointer;line-height:1.25}",
+    ".fif-radios--stack label{flex-basis:100%}",
+    ".fif-radios label:has(input:checked){border-color:var(--fif-green);background:rgba(13,61,37,.05)}",
+    ".fif-radios input{flex:none}",
     ".fif-radios input{width:20px;height:20px}",
     ".fif-sheet-nav{display:flex;gap:8px;margin-top:10px}",
     ".fif-sheet-nav .fif-btn{flex:1;padding:8px}",
@@ -653,6 +684,12 @@
     ".fif-issue:focus-visible{outline:3px solid var(--fif-gold);outline-offset:1px}",
     ".fif-sticky{position:sticky;bottom:0;z-index:8;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:#fff;border-top:1px solid #e3ddd0;box-shadow:0 -4px 12px rgba(0,0,0,.06);padding:10px 4px;margin-top:10px}",
     ".fif-sticky form{margin:0}",
+    ".fif-staff-supp{margin-top:12px;border:1px solid #e3ddd0;border-radius:6px;padding:10px 12px;background:#fff;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 16px;font-size:.88rem}",
+    ".fif-staff-supp:empty{display:none}",
+    ".fif-staff-supp>strong{grid-column:1/-1;color:var(--fif-green)}",
+    ".fif-supp-row{display:flex;flex-direction:column;gap:3px}",
+    ".fif-supp-row[data-error=true] .fif-supp-ctrl{border-color:var(--fif-red)}",
+    ".fif-supp-ctrl{font:inherit;font-size:.9rem;padding:5px 8px;border:1px solid #c9c1b1;border-radius:4px;min-height:34px;background:#fff}",
     /* host pages (e.g. the Staff Portal) style bare button:hover; keep ours legible */
     ".fif .fif-mini:hover,.fif .fif-link:hover,.fif .fif-step:hover:not(:disabled):not([aria-current=step]),.fif .fif-btn--ghost:hover{background:#f2efe6;color:var(--fif-green)}",
     ".fif .fif-mini--solid:hover,.fif .fif-btn:not(.fif-btn--ghost):hover{background:#145a37;color:#fff}",
@@ -720,6 +757,9 @@
     var NA = L.notApplicable || null;
     var history = opts.history || {};
     var originalAnswers = Object.assign({}, opts.answers || {});
+    // the customer's own submission, preserved by the server before the
+    // first staff correction (or the current answers if none yet)
+    var submittedAnswers = (opts.answers && opts.answers.__originalSubmission) || Object.assign({}, opts.answers || {});
 
     var state = {
       answers: Object.assign({}, opts.answers || {}),
@@ -734,6 +774,8 @@
       saveTimer: null,
       dirtyCustomer: {},
       dirtyStaff: {},
+      dirtyGroups: {},
+      basis: "",
       naDirty: false,
       resolvePending: {},
       staffNotice: null,
@@ -800,12 +842,21 @@
     function allEntries() { var out = []; sections.forEach(function (s) { out = out.concat(s.entries); }); return out; }
     var supplementary = (L.supplementaryQuestionIds || []).map(function (id) { return questionsById[id]; }).filter(Boolean);
 
+    // When a supplementary yes/no governs fields printed on the form (e.g.
+    // "Do you have an ACR I-Card?"), it is asked FIRST, so the answer is
+    // known before the customer reaches those fields.
+    var gatesOnForm = supplementary.some(function (q) {
+      return L.questions.some(function (x) { return x.showIf && x.showIf.questionId === q.id && fieldsByQuestion[x.id]; });
+    });
     var steps = [];
     if (mode === "customer") {
+      if (supplementary.length && gatesOnForm) steps.push({ kind: "supplementary", title: S.supplementary });
       sections.forEach(function (s, i) { steps.push({ kind: "section", index: i, title: s.title }); });
-      if (supplementary.length) steps.push({ kind: "supplementary", title: S.supplementary });
+      if (supplementary.length && !gatesOnForm) steps.push({ kind: "supplementary", title: S.supplementary });
       steps.push({ kind: "review", title: S.review });
     }
+    function stepOfSection(si) { for (var i = 0; i < steps.length; i++) if (steps[i].kind === "section" && steps[i].index === si) return i; return 0; }
+    function stepOfKind(kind) { for (var i = 0; i < steps.length; i++) if (steps[i].kind === kind) return i; return -1; }
     function currentStep() { return steps[state.step] || { kind: "staff" }; }
 
     // ---- answer model helpers ----
@@ -849,7 +900,8 @@
       if (f.owner === "staff") {
         return !!opts.canEditStaff && (f.source.type === "direct" || (f.source.type === "conditionalFallback" && !!data()[f.source.gateDataKey]) || (f.source.type === "wrappedLine" && data()[f.source.dataKey] == null));
       }
-      if (!opts.canEditCustomer || !e.question || e.repeat) return false;
+      if (!opts.canEditCustomer || !e.question) return false;
+      if (e.repeat) return true;
       if (["text", "date", "select"].indexOf(e.question.type) === -1) return false;
       return f.source.type === "direct" || f.source.type === "checkboxOption";
     }
@@ -884,7 +936,7 @@
 
     function setValue(e, value) {
       var key = writeKey(e);
-      if (mode === "staff" && e.question && isBlank(value) && !isBlank(originalAnswers[key])) {
+      if (mode === "staff" && e.question && !e.repeat && isBlank(value) && !isBlank(originalAnswers[key])) {
         state.staffNotice = { entry: e.id, text: T.blankNotAllowed };
         renderEditor();
         return false;
@@ -894,6 +946,7 @@
         while (items.length <= e.repeat.index) items.push({});
         items[e.repeat.index][e.repeat.subKey] = value;
         state.answers[e.repeat.dataKey] = items;
+        if (mode === "staff") state.dirtyGroups[e.repeat.dataKey] = true;
       } else if (e.question) {
         state.answers[key] = value;
         if (!isBlank(value) && naEligible(e) && listHas("__notApplicableFields", key)) { listSet("__notApplicableFields", key, false); state.naDirty = true; }
@@ -973,7 +1026,11 @@
         if (rowHasValue(item)) return true;
         return !!e.group.required && e.repeat.index === 0 && !items.some(rowHasValue);
       }
-      if (!e.question || !entryApplicable(e) || !e.question.required || isUnsureQ(e.question) || isNA(e)) return false;
+      if (!e.question || !entryApplicable(e) || isUnsureQ(e.question) || isNA(e)) return false;
+      // the form says "write N/A / do not leave blank": an eligible field
+      // needs a value, an explicit "Not applicable", or a help request
+      if (naEligible(e)) return isBlank(state.answers[e.question.dataKey]);
+      if (!e.question.required) return false;
       return !hasValue(e.question, state.answers);
     }
     function entryOverflow(e) {
@@ -1044,7 +1101,13 @@
     paper.appendChild(img);
     paper.appendChild(layer);
     viewport.appendChild(paper);
-    rootEl.appendChild(viewport);
+    var trStrip = el("div", { class: "fif-trstrip", "data-fif-trstrip": "", "aria-live": "polite" });
+    var docRow = el("div", { class: "fif-docrow" });
+    var rail = el("div", { class: "fif-rail", "data-fif-rail": "", "aria-hidden": "true" });
+    docRow.appendChild(viewport);
+    docRow.appendChild(rail);
+    rootEl.appendChild(trStrip);
+    rootEl.appendChild(docRow);
 
     var footEl = el("div", { class: "fif-foot" });
     var summaryEl = el("div", { class: "fif-summary" });
@@ -1054,6 +1117,8 @@
       if (opts.onUseClassic) rootEl.appendChild(el("button", { type: "button", class: "fif-classic", "data-fif-classic": "", text: S.useClassic, onclick: function () { flushSave().then(function () { opts.onUseClassic(); }); } }));
     }
     var staffBar = null;
+    var staffSuppEl = el("div", { class: "fif-staff-supp", "data-fif-staff-supp": "" });
+    if (mode === "staff") rootEl.appendChild(staffSuppEl);
     if (mode === "staff") {
       staffBar = el("div", { class: "fif-sticky", "data-fif-staffbar": "" });
       rootEl.appendChild(staffBar);
@@ -1167,7 +1232,10 @@
       var rec = fieldEls[f.key];
       if (!rec) return;
       var e = rec.entry;
-      var v = valueForField(f, data());
+      var applicable = !e || entryApplicable(e);
+      // a field whose controlling answer is "no" shows nothing (a stored
+      // answer is kept as history but never displayed or printed)
+      var v = applicable ? valueForField(f, data()) : null;
       var na = e && isNA(e);
       var ink = rec.ink;
       ink.innerHTML = "";
@@ -1196,6 +1264,9 @@
       }
       // control value sync (never while the user is typing in it)
       var ctrl = rec.box.querySelector("[data-fif-input]");
+      if (ctrl) ctrl.disabled = !applicable;
+      var hitBtn = rec.box.querySelector(".fif-hit");
+      if (hitBtn) hitBtn.disabled = !applicable;
       if (ctrl && ctrl.tagName !== "BUTTON" && document.activeElement !== ctrl && e) {
         var cur = String(readValue(e));
         if (ctrl.tagName === "SELECT" && e.question && e.question.datePart === "month") cur = normalizeMonth(cur);
@@ -1215,7 +1286,7 @@
         else if (na && mode === "staff") box.appendChild(el("span", { class: "fif-badge", "data-kind": "na", text: T.issueNa }));
       }
       if (mode === "staff") {
-        var dirty = e && (e.question ? state.dirtyCustomer[e.question.dataKey] : state.dirtyStaff[f.key]);
+        var dirty = e && (e.repeat ? state.dirtyGroups[e.repeat.dataKey] : e.question ? state.dirtyCustomer[e.question.dataKey] : state.dirtyStaff[f.key]);
         box.setAttribute("data-dirty", dirty ? "true" : "false");
         box.setAttribute("data-review", e && issuesFor(e).some(function (x) { return x.severity !== "info"; }) ? "true" : "false");
       }
@@ -1313,35 +1384,52 @@
       showBubble(row, btn, pinned);
     }
 
-    // Where a translated label sits above a row: at the row's right end on
-    // the whole-document view (clear of the form's own label, which is
-    // printed at the left), and -- in a cropped mobile section, where the
-    // row end is off-screen -- just past the form's printed labels
-    // (~175pt on this form family; the longest, "Date of Birth
-    // [DD-MMM-YYYY e.g. 01 JAN 1990]", ends ~165pt from the margin).
-    function tagPosition(row) {
-      if (isCrop()) return "left:" + pct(row.left + 175, CW);
-      return "right:" + pct(CW - row.right, CW);
-    }
-    // Translated row labels on the form (persistent "show translations"
-    // toggle): guidance styling, beside the official English label, never
-    // printed. Names and ID numbers are never translated -- only labels.
+    // Translated labels never sit ON the official form (where they could
+    // cover its own labels, boxes or controls): on pointer layouts they go
+    // in a rail beside the document, each aligned with its row; on touch /
+    // narrow layouts in a compact strip just above the section. Labels
+    // only -- names and ID numbers are never translated -- and never
+    // printed. The strip also shows the active field's label while the
+    // editor sheet is open.
     var rowTagEls = [];
     function renderRowTags() {
-      rowTagEls.forEach(function (t) { t.remove(); });
+      rail.innerHTML = "";
+      trStrip.innerHTML = "";
       rowTagEls = [];
-      if (mode !== "customer" || lang === "en" || !state.showTr) return;
+      rootEl.removeAttribute("data-rail");
+      if (mode !== "customer" || lang === "en") return;
       var st = currentStep();
-      // The whole form at phone width is too small for labels on top of it.
-      if (compact && st.kind !== "section") return;
+      var on = state.showTr && !(compact && st.kind !== "section");
+      var items = [];
       rows.forEach(function (row) {
         var entries = row.entries.filter(function (e) { return st.kind !== "section" || e.sectionIndex === st.index; });
         if (!entries.length) return;
         var seen = {}, names = [];
         entries.forEach(function (e) { var t = rowLabel(e); if (!seen[t]) { seen[t] = true; names.push(t); } });
-        var tag = el("div", { class: "fif-rowtag", "data-fif-rowtag": String(row.index), lang: lang, style: tagPosition(row) + ";top:" + pct(row.y - 0.5, CH), text: names.join(" · ") });
-        rowTagEls.push(tag);
-        layer.appendChild(tag);
+        items.push({ row: row, text: names.join(" · "), active: !!(sheetOpen && entries.indexOf(sheetOpen) !== -1) });
+      });
+      if (!compact) {
+        if (!on) return;
+        rootEl.setAttribute("data-rail", "true");
+        var s = paper.clientWidth / CW, lastBottom = -Infinity;
+        items.forEach(function (it) {
+          var t = el("div", { class: "fif-rail-item", "data-fif-rowtag": String(it.row.index), lang: lang, text: it.text });
+          rail.appendChild(t);
+          var h = t.offsetHeight || 16;
+          var top = Math.max((it.row.y + it.row.h / 2) * s - h / 2, lastBottom + 2);
+          t.style.top = top + "px";
+          lastBottom = top + h;
+          rowTagEls.push(t);
+        });
+        return;
+      }
+      var shown = on ? items : items.filter(function (it) { return it.active; });
+      if (!shown.length) return;
+      shown.forEach(function (it) {
+        var c = el("span", { class: "fif-strip-item", "data-fif-rowtag": String(it.row.index), lang: lang, text: it.text });
+        if (it.active) { c.setAttribute("data-active", "true"); c.setAttribute("data-fif-tag", ""); }
+        trStrip.appendChild(c);
+        rowTagEls.push(c);
       });
     }
 
@@ -1355,7 +1443,7 @@
       if (e) {
         e.fields.forEach(renderField);
         var st = currentStep();
-        if (mode === "customer" && st.kind === "section" && st.index !== e.sectionIndex) goToStep(e.sectionIndex, true);
+        if (mode === "customer" && st.kind === "section" && st.index !== e.sectionIndex) goToStep(stepOfSection(e.sectionIndex), true);
       }
       renderEditor();
     }
@@ -1433,23 +1521,28 @@
       var e = entryById[state.activeEntry];
       if (!e) return;
       var f = e.fields[0], z = state.zoom || 1;
-      var xPt;
-      if (f.kind === "charBox") {
-        var len = String(readValue(e)).length;
-        xPt = f.colsPt[Math.min(len, f.nBoxes - 1)];
-      } else xPt = f.rect.xPt + f.rect.wPt / 2;
       var b = cropBox(currentStep().index);
-      var visLeft = viewport.scrollLeft / z, visRight = (viewport.scrollLeft + viewport.clientWidth) / z;
-      var margin = 28 / z;
-      if (xPt > visLeft + margin && xPt < visRight - margin * 1.5) return;
-      var target = f.kind === "charBox" && xPt < b.left + (viewport.clientWidth / z) * 0.75 ? b.left : xPt - (viewport.clientWidth / z) * 0.6;
-      try { viewport.scrollTo({ left: Math.max(b.left, target) * z, behavior: "smooth" }); } catch (err) { viewport.scrollLeft = Math.max(b.left, target) * z; }
+      var vw = viewport.clientWidth / z;
+      var target;
+      if (f.kind === "charBox") {
+        // the box after the last character typed
+        var len = String(readValue(e)).length;
+        var i = Math.min(len, f.nBoxes - 1);
+        var caretRight = f.colsPt[i + 1];
+        target = caretRight <= b.left + vw - 12 / z ? b.left : caretRight - vw + 36 / z;
+      } else {
+        var right = f.rect.xPt + f.rect.wPt;
+        target = right <= b.left + vw - 8 / z ? b.left : Math.max(b.left, f.rect.xPt - 24 / z);
+      }
+      target = Math.max(0, target) * z;
+      if (Math.abs(viewport.scrollLeft - target) < 3) return;
+      try { viewport.scrollTo({ left: target, behavior: "smooth" }); } catch (err) { viewport.scrollLeft = target; }
     }
     // overflow-y is hidden, but focusing / scrolling an element into view
     // can still scroll the crop vertically; it must always show exactly the
     // section band (its heading and labels included).
     viewport.addEventListener("scroll", function () { if (viewport.scrollTop !== 0) viewport.scrollTop = 0; });
-    var ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(function () { layoutPaper(); renderEditor(); }) : null;
+    var ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(function () { layoutPaper(); renderEditor(); renderRowTags(); }) : null;
     if (ro) ro.observe(viewport); else window.addEventListener("resize", layoutPaper);
 
     // ---- progress / steps ----
@@ -1508,7 +1601,14 @@
         footEl.appendChild(el("button", { type: "button", class: "fif-btn", "data-fif-next": "", text: S.next, onclick: function () { nextFromSection(st.index); } }));
       } else if (st.kind === "supplementary") {
         renderSupplementary();
-        footEl.appendChild(el("button", { type: "button", class: "fif-btn", "data-fif-next": "", text: S.next, onclick: function () { goToStep(state.step + 1); } }));
+        footEl.appendChild(el("button", { type: "button", class: "fif-btn", "data-fif-next": "", text: S.next, onclick: function () {
+          if (missingSupplementary().length) {
+            footMsgEl.innerHTML = "";
+            footMsgEl.appendChild(el("div", { class: "fif-alert fif-alert--err", role: "alert", text: S.sectionIncomplete }));
+            return;
+          }
+          goToStep(state.step + 1);
+        } }));
       } else {
         renderReview();
       }
@@ -1614,14 +1714,14 @@
       footEl.appendChild(submitBtn);
     }
 
-    function refreshAllFields() { L.fields.forEach(renderField); renderProgress(); renderEditor(); if (mode === "staff") { renderIssues(); renderStaffBar(); } else if (currentStep().kind === "review") renderFoot(); }
+    function refreshAllFields() { L.fields.forEach(renderField); renderProgress(); renderEditor(); if (mode === "staff") { renderIssues(); renderStaffSupplementary(); renderStaffBar(); } else if (currentStep().kind === "review") renderFoot(); }
 
     // ---- staff: issues summary + save bar ----
     function issuesFor(e) {
       var out = [];
       var key = e.question ? questionKey(e.question) : e.fields[0].key;
       if (e.question && listHas("__unsureFields", key)) out.push({ severity: state.resolvePending[key] ? "info" : "assist", text: state.resolvePending[key] ? T.resolvePending : T.assistance });
-      if (e.question && entryMissing(e)) out.push({ severity: "warn", text: T.issueMissing });
+      if (e.question && entryMissing(e) && !naEligible(e)) out.push({ severity: "warn", text: T.issueMissing });
       if (staffMissing(e)) out.push({ severity: "warn", text: T.issueStaffMissing });
       var err = entryError(e);
       if (err) out.push({ severity: "warn", text: T.issueError });
@@ -1629,24 +1729,93 @@
       if (over) out.push({ severity: "warn", text: fmt(T.issueOverflow, { n: over }) });
       if (naEligible(e)) {
         if (isNA(e)) out.push({ severity: "info", text: T.issueNa });
-        else if (isBlank(state.answers[e.question.dataKey]) && !listHas("__unsureFields", key)) out.push({ severity: "info", text: T.issueNaUnanswered });
+        else if (isBlank(state.answers[e.question.dataKey]) && !listHas("__unsureFields", key)) out.push({ severity: "warn", text: T.issueNaUnanswered });
       }
       return out;
     }
+    // Staff: answers the customer gave that are not printed on the form
+    // (supplementary yes/no applicability questions and the answers they
+    // govern) -- correctable here, through the same audited route.
+    function suppIssues(q) {
+      var out = [];
+      if (!isGateSatisfied(q.showIf, state.answers)) return out;
+      var key = questionKey(q);
+      if (listHas("__unsureFields", key)) out.push({ severity: state.resolvePending[key] ? "info" : "assist", text: state.resolvePending[key] ? T.resolvePending : T.assistance });
+      else if (q.required !== false && !hasValue(q, state.answers)) out.push({ severity: "warn", text: T.issueMissing });
+      return out;
+    }
+    function renderStaffSupplementary() {
+      if (mode !== "staff") return;
+      staffSuppEl.innerHTML = "";
+      if (!supplementary.length) return;
+      staffSuppEl.appendChild(el("strong", { text: T.suppTitle }));
+      supplementary.forEach(function (q) {
+        var key = q.dataKey;
+        if (!key) return;
+        var row = el("div", { class: "fif-supp-row", "data-fif-supp-q": q.id, "data-error": suppIssues(q).some(function (x) { return x.severity !== "info"; }) ? "true" : "false" });
+        var id = "fif-ssupp-" + q.id;
+        row.appendChild(el("label", { for: id, text: q.labels.en + (q.required === false ? " (" + S.optional.toLowerCase() + ")" : "") }));
+        if (!isGateSatisfied(q.showIf, state.answers)) {
+          row.appendChild(el("div", { class: "fif-msg fif-msg--info", text: T.suppNotApplicable }));
+          staffSuppEl.appendChild(row);
+          return;
+        }
+        var cur = state.answers[key];
+        var ctrl;
+        if (q.type === "yesno") {
+          ctrl = el("select", { id: id, class: "fif-supp-ctrl", "data-fif-supp-input": key });
+          [["", "—"], ["true", T.yes], ["false", T.no]].forEach(function (o) { ctrl.appendChild(el("option", { value: o[0], text: o[1] })); });
+          ctrl.value = cur === true ? "true" : cur === false ? "false" : "";
+        } else if (q.type === "select") {
+          ctrl = el("select", { id: id, class: "fif-supp-ctrl", "data-fif-supp-input": key });
+          ctrl.appendChild(el("option", { value: "", text: "—" }));
+          (q.options || []).forEach(function (o) { ctrl.appendChild(el("option", { value: o, text: o })); });
+          ctrl.value = cur || "";
+        } else {
+          ctrl = el("input", { id: id, type: "text", class: "fif-supp-ctrl", "data-fif-supp-input": key, autocomplete: "off" });
+          ctrl.value = cur == null ? "" : String(cur);
+        }
+        if (!opts.canEditCustomer) ctrl.disabled = true;
+        ctrl.addEventListener("change", function () {
+          var v = ctrl.value;
+          if (v === "" && !isBlank(cur)) { ctrl.value = cur === true ? "true" : cur === false ? "false" : String(cur); alertStaffNotice(T.blankNotAllowed); return; }
+          state.answers[key] = q.type === "yesno" ? v === "true" : v;
+          state.dirtyCustomer[key] = true;
+          renderStaffSupplementary();
+          refreshAllFields();
+        });
+        row.appendChild(ctrl);
+        suppIssues(q).forEach(function (x) { row.appendChild(el("div", { class: "fif-msg " + (x.severity === "info" ? "fif-msg--info" : "fif-msg--err"), text: x.text })); });
+        if (listHas("__unsureFields", key) && !state.resolvePending[key] && opts.canEditCustomer) {
+          row.appendChild(el("button", { type: "button", class: "fif-mini", "data-fif-resolve": key, text: T.resolve, onclick: function () { state.resolvePending[key] = true; renderStaffSupplementary(); refreshAllFields(); } }));
+        }
+        staffSuppEl.appendChild(row);
+      });
+    }
+    function alertStaffNotice(msg) { staffAlertEl = el("div", { class: "fif-alert fif-alert--err", role: "alert", text: msg }); renderStaffBar(); }
     function renderIssues() {
       if (mode !== "staff") return;
       issuesEl.innerHTML = "";
       var items = [];
       allEntries().forEach(function (e) { issuesFor(e).forEach(function (x) { items.push({ e: e, x: x }); }); });
+      supplementary.forEach(function (q) {
+        suppIssues(q).forEach(function (x) { items.push({ e: { id: "s:" + q.id, supp: q }, x: x }); });
+      });
       var attention = items.filter(function (it) { return it.x.severity !== "info"; }).length;
       issuesEl.setAttribute("data-fif-issues", String(attention));
       issuesEl.appendChild(el("strong", { text: attention ? T.issues + " (" + attention + "):" : T.noIssues }));
       items.sort(function (a, b) { var r = { assist: 0, warn: 1, info: 2 }; return r[a.x.severity] - r[b.x.severity]; });
       items.forEach(function (it) {
-        issuesEl.appendChild(el("button", { type: "button", class: "fif-issue", "data-severity": it.x.severity, "data-fif-issue": it.e.id, text: entryOfficial(it.e) + " — " + it.x.text, onclick: function () { focusEntry(it.e); } }));
+        var name = it.e.supp ? it.e.supp.labels.en : entryOfficial(it.e);
+        issuesEl.appendChild(el("button", { type: "button", class: "fif-issue", "data-severity": it.x.severity, "data-fif-issue": it.e.id, text: name + " — " + it.x.text, onclick: function () {
+          if (!it.e.supp) { focusEntry(it.e); return; }
+          var input = staffSuppEl.querySelector('[data-fif-supp-input="' + it.e.supp.dataKey + '"]');
+          staffSuppEl.scrollIntoView({ block: "center", behavior: "smooth" });
+          if (input) input.focus({ preventScroll: true });
+        } }));
       });
     }
-    function dirtyCount() { return Object.keys(state.dirtyCustomer).length + Object.keys(state.dirtyStaff).length + (state.naDirty ? 1 : 0) + Object.keys(state.resolvePending).length; }
+    function dirtyCount() { return Object.keys(state.dirtyCustomer).length + Object.keys(state.dirtyStaff).length + Object.keys(state.dirtyGroups).length + (state.naDirty ? 1 : 0) + Object.keys(state.resolvePending).length; }
     var staffAlertEl = null;
     function renderStaffBar() {
       if (!staffBar) return;
@@ -1660,16 +1829,22 @@
         btn.textContent = T.saving;
         var customer = {}, staff = {};
         Object.keys(state.dirtyCustomer).forEach(function (k) { customer[k] = state.answers[k]; });
+        Object.keys(state.dirtyGroups).forEach(function (k) {
+          var rows = (state.answers[k] || []).slice();
+          while (rows.length && !rowHasValue(rows[rows.length - 1])) rows.pop();
+          customer["__group." + k] = JSON.stringify(rows);
+        });
+        if (state.basis) customer.__correctionBasis = state.basis;
         Object.keys(state.dirtyStaff).forEach(function (k) { staff[k] = state.staffAnswers[k]; });
         var resolve = Object.keys(state.resolvePending);
         var naList = state.naDirty ? (state.answers.__notApplicableFields || []).slice() : null;
         Promise.resolve(opts.onStaffSave({ customer: customer, staff: staff, resolveAssistance: resolve, notApplicable: naList })).then(function () {
           // Mirror what the server just did: supplied values and explicit
           // resolutions close the customer's assistance requests.
-          var closed = resolve.concat(Object.keys(state.dirtyCustomer));
+          var closed = resolve.concat(Object.keys(state.dirtyCustomer)).concat(Object.keys(state.dirtyGroups));
           state.answers.__unsureFields = (state.answers.__unsureFields || []).filter(function (k) { return closed.indexOf(k) === -1; });
           Object.keys(state.dirtyCustomer).forEach(function (k) { originalAnswers[k] = state.answers[k]; });
-          state.dirtyCustomer = {}; state.dirtyStaff = {}; state.naDirty = false; state.resolvePending = {};
+          state.dirtyCustomer = {}; state.dirtyStaff = {}; state.dirtyGroups = {}; state.naDirty = false; state.resolvePending = {};
           staffAlertEl = null;
           refreshAllFields();
         }, function (err) {
@@ -1678,6 +1853,13 @@
         });
       });
       staffBar.appendChild(btn);
+      if (n) {
+        var basis = el("select", { class: "fif-mini", "data-fif-basis": "", "aria-label": T.basisLabel, title: T.basisLabel });
+        [["", T.basisNone], ["customer_correspondence", T.basisCorrespondence], ["document_verified", T.basisDocument], ["fis_record", T.basisRecord]].forEach(function (o) { basis.appendChild(el("option", { value: o[0], text: o[1] })); });
+        basis.value = state.basis || "";
+        basis.addEventListener("change", function () { state.basis = basis.value; });
+        staffBar.appendChild(el("label", { class: "fif-msg", style: "display:inline-flex;gap:6px;align-items:center;margin:0" }, [T.basisLabel + ":", basis]));
+      }
       var attention = Number(issuesEl.getAttribute("data-fif-issues") || 0);
       if (opts.staffActionsEl) staffBar.appendChild(opts.staffActionsEl(n, attention));
     }
@@ -1687,7 +1869,7 @@
     var popEl = null;
     function editorMessages(e) {
       var out = [];
-      if (showMissingFor(e)) out.push(el("div", { class: "fif-msg fif-msg--err", "data-fif-missing": e.id, text: mode === "staff" ? T.issueMissing : S.fieldMissing }));
+      if (showMissingFor(e)) out.push(el("div", { class: "fif-msg fif-msg--err", "data-fif-missing": e.id, text: mode === "staff" ? (naEligible(e) ? T.issueNaUnanswered : T.issueMissing) : (naEligible(e) ? S.naRequired : S.fieldMissing) }));
       var err = entryError(e);
       if (err) out.push(el("div", { class: "fif-msg fif-msg--err", "data-fif-error": err, text: S[err] }));
       var over = entryOverflow(e);
@@ -1711,7 +1893,15 @@
     function staffDetails(e) {
       var nodes = [];
       var key = e.question ? questionKey(e.question) : e.fields[0].key;
-      if (e.question && state.dirtyCustomer[key]) nodes.push(el("div", { class: "fif-msg fif-msg--info", "data-fif-original": key, text: fmt(T.customerOriginal, { v: isBlank(originalAnswers[key]) ? "—" : String(originalAnswers[key]) }) }));
+      if (e.question && !e.repeat && state.dirtyCustomer[key]) nodes.push(el("div", { class: "fif-msg fif-msg--info", "data-fif-original": key, text: fmt(T.customerOriginal, { v: isBlank(originalAnswers[key]) ? "—" : String(originalAnswers[key]) }) }));
+      if (e.question && !e.repeat && !state.dirtyCustomer[key] && key in submittedAnswers && String(submittedAnswers[key] == null ? "" : submittedAnswers[key]) !== String(state.answers[key] == null ? "" : state.answers[key])) {
+        nodes.push(el("div", { class: "fif-msg fif-msg--info", "data-fif-submitted": key, text: fmt(T.customerSubmitted, { v: isBlank(submittedAnswers[key]) ? "—" : String(submittedAnswers[key]) }) }));
+      }
+      if (e.repeat) {
+        var sr = (submittedAnswers[e.repeat.dataKey] || [])[e.repeat.index] || {};
+        var sv = sr[e.repeat.subKey];
+        if (String(sv == null ? "" : sv) !== String(readValue(e))) nodes.push(el("div", { class: "fif-msg fif-msg--info", "data-fif-submitted": e.id, text: fmt(T.customerSubmitted, { v: isBlank(sv) ? "—" : String(sv) }) }));
+      }
       if (e.question && listHas("__unsureFields", key)) {
         if (state.resolvePending[key]) nodes.push(el("div", { class: "fif-msg fif-msg--info", text: T.resolvePending }));
         else {
@@ -1779,10 +1969,11 @@
       var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
       e.fields.forEach(function (f) { x0 = Math.min(x0, f.rect.xPt); x1 = Math.max(x1, f.rect.xPt + f.rect.wPt); y0 = Math.min(y0, f.rect.yPt); y1 = Math.max(y1, f.rect.yPt + f.rect.hPt); });
       var w = popEl.offsetWidth, h = popEl.offsetHeight, paperW = paper.clientWidth, paperH = paper.clientHeight;
-      // Docked at the document's right edge, just under the field: rows are
-      // typed from the left, so the card only ever covers the (usually
-      // empty) right end of the rows below and never their start.
-      var left = Math.max(0, paperW - w - 4);
+      // Docked at the right end of the form's rows, just under the field:
+      // rows are typed from the left, so the card only covers the (usually
+      // empty) right end of the rows below -- never their start, and never
+      // the guidance indicators in the margin beside them.
+      var left = Math.max(0, Math.min(paperW - w - 4, maxRowRight * s - w));
       var top = y1 * s + 6;
       if (top + h > paperH && y0 * s - 6 - h >= 0) top = y0 * s - 6 - h;
       popEl.style.left = left + "px";
@@ -1795,7 +1986,8 @@
     }
     function focusEntry(e) {
       var st = currentStep();
-      if (mode === "customer" && st.kind === "section" && st.index !== e.sectionIndex) goToStep(e.sectionIndex, true);
+      if (mode === "customer" && st.kind === "section" && st.index !== e.sectionIndex) goToStep(stepOfSection(e.sectionIndex), true);
+      if (mode === "customer" && st.kind === "supplementary") goToStep(stepOfSection(e.sectionIndex), true);
       if (mode === "customer" && compact) { openSheet(e); return; }
       setActive(e);
       var rec = fieldEls[e.fields[0].key];
@@ -1813,7 +2005,6 @@
     var sheet = el("div", { class: "fif-sheet", role: "dialog", "aria-modal": "false", hidden: true, "data-fif-sheet": "" });
     rootEl.appendChild(sheet);
     var sheetOpen = null;
-    var tagEl = null;
     function openSheet(e) {
       sheetOpen = e;
       state.activeEntry = e.id;
@@ -1824,14 +2015,22 @@
       sheet.setAttribute("aria-label", lab.text);
       var list = navEntries();
       var idx = list.indexOf(e);
-      var headText = el("div", null, [el("div", { class: "fif-counter", text: sections[e.sectionIndex].title + " · " + (idx + 1) + "/" + list.length })].concat(guidanceNodes(e)));
+      // head (what this field is) / body (control, messages, guidance;
+      // scrolls on small screens) / foot (help + N/A + previous/next,
+      // always reachable)
+      var gn = guidanceNodes(e);
+      var hintNodes = gn.filter(function (n) { return n.classList.contains("fif-g-hint"); });
+      var headText = el("div", null, [el("div", { class: "fif-counter", text: sections[e.sectionIndex].title + " · " + (idx + 1) + "/" + list.length })].concat(gn.filter(function (n) { return hintNodes.indexOf(n) === -1; })));
       headText.setAttribute("data-fif-sheet-guide", "");
       sheet.appendChild(el("div", { class: "fif-sheet-head" }, [headText, el("button", { type: "button", class: "fif-sheet-close", "aria-label": S.close, "data-fif-sheet-close": "", text: "×", onclick: function () { closeSheet(); } })]));
+      var body = el("div", { class: "fif-sheet-body" });
+      sheet.appendChild(body);
       var ctrlWrap = el("div", { class: "fif-sheet-ctrl" });
       var q = e.question, f = e.fields[0];
       var ctrl;
       if (f.kind === "checkbox" || q.type === "select") {
-        ctrl = el("div", { class: "fif-radios", role: "radiogroup", "aria-label": lab.text });
+        var longest = (q.options || []).reduce(function (m, o) { return Math.max(m, String(optionLabel(q, o)).length); }, 0);
+        ctrl = el("div", { class: "fif-radios" + (longest > 14 ? " fif-radios--stack" : ""), role: "radiogroup", "aria-label": lab.text });
         (q.options || []).forEach(function (o) {
           var r = el("input", { type: "radio", name: "fif-sheet-radio", value: o, "data-fif-sheet-option": o });
           r.checked = state.answers[q.dataKey] === o;
@@ -1862,15 +2061,18 @@
         ctrl.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); padDay(e, ctrl); var nx = list[idx + 1]; if (nx) openSheet(nx); else closeSheet(); } });
       }
       ctrlWrap.appendChild(ctrl);
-      sheet.appendChild(ctrlWrap);
-      sheet.appendChild(el("div", { "data-fif-sheet-msgs": "" }));
-      sheet.appendChild(el("div", { "data-fif-sheet-choices": "" }));
+      body.appendChild(ctrlWrap);
+      body.appendChild(el("div", { "data-fif-sheet-msgs": "" }));
+      hintNodes.forEach(function (n) { body.appendChild(n); });
+      var foot = el("div", { class: "fif-sheet-foot" });
+      sheet.appendChild(foot);
+      foot.appendChild(el("div", { "data-fif-sheet-choices": "" }));
       var nav = el("div", { class: "fif-sheet-nav" });
       nav.appendChild(el("button", { type: "button", class: "fif-btn fif-btn--ghost", "data-fif-sheet-prev": "", text: S.prevField, disabled: idx <= 0 ? true : null, onclick: function () { openSheet(list[idx - 1]); } }));
       nav.appendChild(el("button", { type: "button", class: "fif-btn", "data-fif-sheet-next": "", text: idx < list.length - 1 ? S.nextField : S.done, onclick: function () { var nx = list[idx + 1]; if (nx) openSheet(nx); else closeSheet(); } }));
-      sheet.appendChild(nav);
+      foot.appendChild(nav);
       refreshSheet(e);
-      showTag(e);
+      renderRowTags();
       rootEl.style.paddingBottom = sheet.offsetHeight + "px";
       placeSheet();
       panToActive();
@@ -1900,8 +2102,8 @@
       sheet.hidden = true;
       sheet.innerHTML = "";
       rootEl.style.paddingBottom = "";
-      hideTag();
       state.activeEntry = null;
+      renderRowTags();
       e.fields.forEach(renderField);
       // back to the start of the rows, where the form's labels are
       if (isCrop()) {
@@ -1931,26 +2133,23 @@
       if (!rec) return;
       var r = rec.box.getBoundingClientRect();
       var top = (vv ? vv.offsetTop : 0) + 12;
-      var bottom = (vv ? vv.offsetTop + vv.height : window.innerHeight) - sheet.offsetHeight - 12;
+      var bottom = (vv ? vv.offsetTop + vv.height : window.innerHeight) - sheet.offsetHeight - 8;
+      // The whole section fits above the sheet: sit it right on top of the
+      // sheet -- no empty band between the form and the editor.
+      var vr = viewport.getBoundingClientRect();
+      var strip = trStrip.getBoundingClientRect();
+      var blockTop = strip.height ? Math.min(strip.top, vr.top) : vr.top;
+      if (isCrop() && vr.bottom - blockTop <= bottom - top) {
+        var delta = vr.bottom - bottom;
+        if (Math.abs(delta) > 4) window.scrollBy({ top: delta, behavior: "smooth" });
+        return;
+      }
       // a little of the form's own label above the field stays visible
       var want = top + Math.min(36, Math.max(0, (bottom - top - r.height) / 3));
       if (r.top < top || r.bottom > bottom) window.scrollBy({ top: r.top - want, behavior: "smooth" });
     }
     function onViewport() { placeSheet(); keepActiveVisible(); }
     if (vv) { vv.addEventListener("resize", onViewport); vv.addEventListener("scroll", placeSheet); }
-
-    // A translated tag pinned just above the tapped field (mobile
-    // "guidance near the field"), dismissable on its own.
-    function showTag(e) {
-      hideTag();
-      // Not needed when the persistent translated labels are already shown.
-      if (lang === "en" || (state.showTr && isCrop())) return;
-      var f = e.fields[0];
-      var row = rows.filter(function (r) { return r.entries.indexOf(e) !== -1; })[0] || { left: f.rect.xPt, right: f.rect.xPt + f.rect.wPt };
-      tagEl = el("div", { class: "fif-tag", "data-fif-tag": "", lang: lang, style: tagPosition(row) + ";bottom:" + pct(CH - f.rect.yPt + 0.5, CH) }, [rowLabel(e), el("button", { type: "button", "aria-label": S.close, text: "×", onclick: function (ev) { ev.stopPropagation(); hideTag(); } })]);
-      layer.appendChild(tagEl);
-    }
-    function hideTag() { if (tagEl) { tagEl.remove(); tagEl = null; } }
 
     // ---- document-level listeners ----
     function onDocDown(ev) {
@@ -2023,8 +2222,8 @@
       var hasAnswers = Object.keys(state.answers).some(function (k) { return k.slice(0, 2) !== "__" && state.answers[k] !== "" && state.answers[k] != null; });
       if (hasAnswers) {
         var resumeAt = steps.length - 1;
-        for (var si = 0; si < sections.length; si++) { if (!sectionComplete(si)) { resumeAt = si; break; } }
-        if (resumeAt === steps.length - 1 && supplementary.length && missingSupplementary().length) resumeAt = steps.length - 2;
+        for (var si = 0; si < sections.length; si++) { if (!sectionComplete(si)) { resumeAt = stepOfSection(si); break; } }
+        if (supplementary.length && missingSupplementary().length) resumeAt = Math.min(resumeAt, stepOfKind("supplementary"));
         for (var vi = 0; vi <= resumeAt; vi++) state.visited[vi] = true;
         state.step = resumeAt;
       }
@@ -2037,6 +2236,7 @@
       if (opts.editable) setSaveState("saved", "");
     } else {
       renderIssues();
+      renderStaffSupplementary();
       renderStaffBar();
     }
     layoutPaper();

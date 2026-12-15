@@ -78,6 +78,7 @@ for (const formId of FORMS) {
         const q = questions[f.questionId] || {};
         const input = page.locator(`[data-fif-input="${f.key}"]`);
         if (!(await input.count())) return;
+        if (await input.isDisabled()) return; // not applicable (controlling answer is "no")
         if (f.kind === "checkbox") { if (value === true) await input.evaluate((el) => el.click()); return; }
         if (blank(value)) return;
         const tag = await input.evaluate((el) => el.tagName);
@@ -97,8 +98,24 @@ for (const formId of FORMS) {
         return part === "day" ? "01" : part === "month" ? "JAN" : part === "year" ? "2000" : "TEST";
       };
 
-      // Sections: fill, then Next (supplementary step, if any, follows).
-      for (let si = 0; si < layout.sections.length; si++) {
+      // Steps in the order the form presents them: the supplementary step
+      // comes first when its yes/no answers govern fields on the form.
+      const fillSupplementary = async () => {
+        for (const id of layout.supplementaryQuestionIds) {
+          const q = questions[id];
+          const ctrl = page.locator(`#fif-supp-${id}`);
+          if (!(await ctrl.count())) continue; // gated and not applicable
+          const v = model.sample[q.dataKey];
+          if (q.type === "yesno") { if (typeof v === "boolean") await page.locator(`#fif-supp-${id}`).selectOption(v ? "true" : "false"); }
+          else if (q.type === "select") { if (!blank(v)) await ctrl.selectOption(String(v)); }
+          else if (!blank(v)) await ctrl.fill(String(v));
+        }
+        await page.locator("[data-fif-next]").click();
+      };
+      const stepCount = await page.locator("[data-fif-step]").count();
+      let si = 0;
+      for (let step = 0; step < stepCount - 1; step++) {
+        if (await page.locator(".fif-supp").count()) { await fillSupplementary(); continue; }
         await expect(page.locator("[data-fif-progress]")).toContainText(`${si + 1} of ${layout.sections.length}`);
         for (const key of layout.sections[si].fieldKeys) {
           const f = fieldsByKey[key];
@@ -114,18 +131,7 @@ for (const formId of FORMS) {
           await page.locator("[data-fif-next]").click();
         }
         await expect(page.locator("[data-fif-section-alert] .fif-alert")).toHaveCount(0);
-      }
-      if (layout.supplementaryQuestionIds.length) {
-        for (const id of layout.supplementaryQuestionIds) {
-          const q = questions[id];
-          const ctrl = page.locator(`#fif-supp-${id}`);
-          if (!(await ctrl.count())) continue; // gated and not applicable
-          const v = model.sample[q.dataKey];
-          if (q.type === "yesno") { if (typeof v === "boolean") await ctrl.selectOption(v ? "true" : "false"); }
-          else if (q.type === "select") { if (!blank(v)) await ctrl.selectOption(String(v)); }
-          else if (!blank(v)) await ctrl.fill(String(v));
-        }
-        await page.locator("[data-fif-next]").click();
+        si++;
       }
       if (placeholders.length) test.info().annotations.push({ type: "sample-gap", description: `placeholder values for: ${placeholders.join(", ")}` });
 
@@ -143,6 +149,7 @@ for (const formId of FORMS) {
         const v = sampleFor(model, f);
         const q = questions[f.questionId];
         if (!q || f.source.type === "none" || placeholders.includes(f.key)) continue;
+        if (q.showIf && model.sample[q.showIf.questionId] !== q.showIf.equals) continue; // not applicable: never entered
         if (f.source.type === "checkboxOption") { if (v === true && stored[f.source.dataKey] !== f.source.value) mismatches.push(f.key); continue; }
         if (blank(v)) continue;
         let got;
