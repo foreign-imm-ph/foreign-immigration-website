@@ -28,7 +28,11 @@ function loadFormConfig(formId) {
   const questionnaire = readJson(path.join(configDir, "questionnaire.json"), `questionnaire.json for "${formId}"`);
   const sampleDataPath = path.join(configDir, "sample-data.json");
   const sampleData = fs.existsSync(sampleDataPath) ? readJson(sampleDataPath, `sample-data.json for "${formId}"`) : null;
-  return { configDir, coordinateMap, questionnaire, sampleData };
+  // Optional, presentation-only metadata for the interactive official-form
+  // editor (see lib/interactive-layout.js); absent for most forms.
+  const presentationPath = path.join(configDir, "interactive-presentation.json");
+  const presentation = fs.existsSync(presentationPath) ? readJson(presentationPath, `interactive-presentation.json for "${formId}"`) : null;
+  return { configDir, coordinateMap, questionnaire, sampleData, presentation };
 }
 
 function listFormIds() {

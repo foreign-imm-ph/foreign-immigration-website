@@ -12,6 +12,8 @@ import {
   getRequiredStaffFields,
 } from "../lib/biFormEngine.js";
 import { composeAndFinalizeCustomerPreview } from "../lib/biFormRaster.js";
+import { isInteractiveEnabled, interactiveLayout, staffBackgroundKey } from "../lib/biFormInteractive.js";
+import interactiveFormSource from "../../../src/assets/js/interactive-form.js";
 import {
   createSubmission,
   getSubmissionById,
@@ -304,6 +306,7 @@ export async function viewBiForm(env, staff, submissionId) {
        <p><strong>${escapeHtml(client ? client.full_name : "")}</strong> &lt;${escapeHtml(client ? client.email : "")}&gt;</p>
        <p><strong>Status:</strong> <span class="status">${escapeHtml(submission.status)}</span>${assistanceBadge}</p>
      </div>
+     ${isInteractiveEnabled(submission.bi_form_id) ? `<div class="card"><p><a href="/staff/bi-forms/${submissionId}/interactive"><strong>Open the interactive official-form editor</strong></a> <span class="muted">(prototype — the same official form the customer filled in, with staff fields and protected sections; saves through the same audited actions below)</span></p></div>` : ""}
      <div class="card"><h2>Customer answers</h2>${renderAnswers(questionnaire, submission.customer_answers_json)}</div>
      <div class="card"><h2>Staff-controlled fields</h2>${staffFieldsFormHtml ? "" : '<p class="muted">This form has no staff-controlled fields.</p>'}</div>
      <div class="card"><h2>Actions</h2>${actions.join("") || '<p class="muted">No actions available in this status.</p>'}</div>
@@ -311,6 +314,112 @@ export async function viewBiForm(env, staff, submissionId) {
      <div class="card"><h2>History</h2>${historyHtml}</div>`,
     staff.email
   );
+}
+
+// ---------------------------------------------------------------------
+// Interactive official-form editor, staff mode (prototype). The SAME
+// renderer the customer used (src/assets/js/interactive-form.js), on the
+// FULL official page, with staff fields, customer-field corrections and
+// protected government/wet-ink areas. It saves only through the existing
+// audited routes (customer-fields / staff-fields) and approves through the
+// existing approveBiForm -- no new write path, no new answer shape.
+// ---------------------------------------------------------------------
+const STAFF_EDITABLE_STATUSES = ["under_review", "revision_requested", "approved"];
+
+function jsonForScript(value) {
+  return JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+}
+
+export async function viewInteractiveBiForm(env, staff, submissionId) {
+  const submission = await requireSubmission(env, submissionId);
+  if (!isInteractiveEnabled(submission.bi_form_id)) return notFound();
+  const friendly = await getFriendlyFormInfo(env.DB, submission.bi_form_id, submission.id, "en");
+  const client = await env.DB.prepare("SELECT full_name, email FROM clients WHERE id = ?").bind(submission.client_id).first();
+  const backgroundAvailable = !!(await env.BI_FORMS_LIBRARY.head(staffBackgroundKey(submission.bi_form_id)));
+  const back = `<p><a href="/staff/bi-forms/${submissionId}">← Back to the standard staff view</a></p>`;
+  const header = `<h1>${escapeHtml(friendly.title)} — interactive editor</h1>
+     <p class="muted">Bureau of Immigration Form No. ${escapeHtml(submission.bi_form_id)} · ${escapeHtml(client ? client.full_name : "")} · Status: <span class="status">${escapeHtml(submission.status)}</span></p>`;
+  if (!backgroundAvailable) {
+    return staffPage(
+      `${friendly.title} (interactive)`,
+      `${back}${header}<div class="card"><p>The full-page staff background for this form is not installed (expected at <code>${escapeHtml(staffBackgroundKey(submission.bi_form_id))}</code> in the forms library bucket). Generate it with <code>generate-blank-backgrounds.js --staff-full-page</code>. Until then, use the standard staff view.</p></div>`,
+      staff.email
+    );
+  }
+  const canEdit = STAFF_EDITABLE_STATUSES.includes(submission.status);
+  const data = {
+    layout: interactiveLayout(submission.bi_form_id, "staff"),
+    customerAnswers: submission.customer_answers_json ? JSON.parse(submission.customer_answers_json) : {},
+    staffAnswers: submission.staff_answers_json ? JSON.parse(submission.staff_answers_json) : {},
+    canEdit,
+    status: submission.status,
+    title: friendly.title,
+    base: `/staff/bi-forms/${submissionId}`,
+  };
+  return staffPage(
+    `${friendly.title} (interactive)`,
+    `${back}${header}
+     <div id="fif-root"></div>
+     <script type="application/json" id="fif-data">${jsonForScript(data)}</script>
+     <script src="/staff/assets/interactive-form.js"></script>
+     <script>
+     (function () {
+       var d = JSON.parse(document.getElementById("fif-data").textContent);
+       function post(url, values) {
+         var keys = Object.keys(values);
+         if (!keys.length) return Promise.resolve();
+         var body = new URLSearchParams();
+         keys.forEach(function (k) { body.append(k, values[k] == null ? "" : String(values[k])); });
+         return fetch(url, { method: "POST", body: body, credentials: "same-origin", redirect: "manual" }).then(function (r) {
+           if (r.type === "opaqueredirect" || r.ok || r.status === 303) return;
+           return r.text().then(function (t) { throw new Error((t || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim().slice(0, 300) || ("HTTP " + r.status)); });
+         });
+       }
+       function actions(unsaved) {
+         var wrap = document.createElement("div");
+         wrap.style.marginTop = "10px";
+         if (["under_review", "approved"].indexOf(d.status) !== -1) {
+           var f = document.createElement("form");
+           f.method = "POST"; f.action = d.base + "/approve";
+           var b = document.createElement("button");
+           b.type = "submit"; b.className = "fif-btn"; b.setAttribute("data-fif-approve", "");
+           b.textContent = d.status === "approved" ? "Regenerate documents" : "Approve and generate documents";
+           if (unsaved) { b.disabled = true; b.title = "Save your changes first"; }
+           f.appendChild(b); wrap.appendChild(f);
+         }
+         return wrap;
+       }
+       FisInteractiveForm.mount(document.getElementById("fif-root"), {
+         mode: "staff",
+         layout: d.layout,
+         backgroundUrl: d.base + "/interactive-background",
+         answers: d.customerAnswers,
+         staffAnswers: d.staffAnswers,
+         canEditCustomer: d.canEdit,
+         canEditStaff: d.canEdit,
+         title: d.title,
+         hideTitle: true,
+         onStaffSave: function (changes) {
+           return post(d.base + "/customer-fields", changes.customer).then(function () { return post(d.base + "/staff-fields", changes.staff); });
+         },
+         staffActionsEl: actions
+       });
+     })();
+     </script>`,
+    staff.email
+  );
+}
+
+export async function interactiveStaffBackground(env, staff, submissionId) {
+  const submission = await requireSubmission(env, submissionId);
+  if (!isInteractiveEnabled(submission.bi_form_id)) return notFound();
+  const object = await env.BI_FORMS_LIBRARY.get(staffBackgroundKey(submission.bi_form_id));
+  if (!object) return notFound();
+  return new Response(object.body, { headers: { "Content-Type": "image/png", "Cache-Control": "private, max-age=600", "X-Content-Type-Options": "nosniff" } });
+}
+
+export function interactiveFormScript() {
+  return new Response(interactiveFormSource, { headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "private, max-age=300" } });
 }
 
 function redirectToSubmission(request, submissionId) {

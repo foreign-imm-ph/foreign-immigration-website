@@ -1,0 +1,175 @@
+// Fast, self-contained checks for the interactive official-form layout
+// (engine/lib/interactive-layout.js) and the browser renderer's own copy
+// of the value logic (src/assets/js/interactive-form.js). No originals or
+// backgrounds needed. Run: node --test bi-forms-library/tests/interactive-layout.test.js
+const test = require("node:test");
+const assert = require("node:assert");
+const path = require("path");
+const fs = require("fs");
+
+const ENGINE = path.join(__dirname, "..", "engine", "lib");
+const { loadFormConfig, listFormIds } = require(path.join(ENGINE, "config-loader"));
+const { buildInteractiveLayout, valueForField, staffRegions } = require(path.join(ENGINE, "interactive-layout"));
+const { highlightRectForField, SCALE } = require(path.join(ENGINE, "svg-compose"));
+const { resolveFieldValues } = require(path.join(ENGINE, "field-bindings"));
+const { fieldsForAudience } = require(path.join(ENGINE, "field-permissions"));
+const browser = require(path.join(__dirname, "..", "..", "src", "assets", "js", "interactive-form.js"));
+
+const FORM_IDS = listFormIds();
+
+// The draw-relevant view of resolveFieldValues(): what each field would
+// actually show, accounting for the wrapped-pair rule drawFields() applies.
+function expectedDrawn(coordinateMap, bindings, data, audienceFields) {
+  const resolved = resolveFieldValues(bindings, data);
+  const out = {};
+  const wrapped = {};
+  for (const pair of resolved.values.__wrappedPairs || []) {
+    wrapped[pair.line1] = { wrapped: pair.text, line: 1 };
+    wrapped[pair.line2] = { wrapped: pair.text, line: 2 };
+  }
+  for (const key of Object.keys(audienceFields.charBoxFields)) {
+    out[key] = key in resolved.values ? String(resolved.values[key]) : null;
+  }
+  for (const key of Object.keys(audienceFields.checkboxFields)) out[key] = !!resolved.checkboxMarks[key];
+  for (const key of Object.keys(audienceFields.freeTextFields)) {
+    if (wrapped[key]) out[key] = `wrapped:${wrapped[key].line}:${wrapped[key].wrapped}`;
+    else out[key] = key in resolved.values ? String(resolved.values[key] ?? "") : null;
+  }
+  return out;
+}
+
+function actualDrawn(layout, data, evaluate) {
+  const out = {};
+  for (const f of layout.fields) {
+    const v = evaluate(f, data);
+    if (f.kind === "checkbox") out[f.key] = !!(v && v.marked);
+    else if (v && v.wrapped !== undefined) out[f.key] = `wrapped:${v.line}:${v.wrapped}`;
+    else out[f.key] = v && v.text !== undefined ? String(v.text) : null;
+  }
+  return out;
+}
+
+for (const formId of FORM_IDS) {
+  const { coordinateMap, questionnaire, sampleData, presentation } = loadFormConfig(formId);
+
+  test(`${formId}: customer layout rects equal svg-compose highlightRectForField (same canvas mapping as the final preview)`, () => {
+    const layout = buildInteractiveLayout(coordinateMap, questionnaire, { audience: "customer", presentation });
+    assert.ok(layout.fields.length > 0);
+    for (const f of layout.fields) {
+      const h = highlightRectForField(coordinateMap, f.key);
+      assert.ok(h, `${f.key} has a highlight rect`);
+      assert.ok(Math.abs(f.rect.xPt * SCALE - h.xPx) < 1e-6, `${f.key} x`);
+      assert.ok(Math.abs(f.rect.yPt * SCALE - h.yPx) < 1e-6, `${f.key} y`);
+      assert.ok(Math.abs(f.rect.wPt * SCALE - h.widthPx) < 1e-6, `${f.key} w`);
+      assert.ok(Math.abs(f.rect.hPt * SCALE - h.heightPx) < 1e-6, `${f.key} h`);
+      assert.ok(f.rect.yPt >= 0 && f.rect.yPt + f.rect.hPt <= layout.canvas.heightPt + 0.2, `${f.key} inside canvas`);
+    }
+  });
+
+  test(`${formId}: customer layout never contains a staff-only/government field or restricted metadata`, () => {
+    const layout = buildInteractiveLayout(coordinateMap, questionnaire, { audience: "customer", presentation });
+    const customerVisible = fieldsForAudience(coordinateMap, "customer");
+    const allowed = new Set([
+      ...Object.keys(customerVisible.charBoxFields),
+      ...Object.keys(customerVisible.checkboxFields),
+      ...Object.keys(customerVisible.freeTextFields),
+    ]);
+    for (const f of layout.fields) assert.ok(allowed.has(f.key), `${f.key} must be customer-visible`);
+    assert.strictEqual(layout.restricted, undefined);
+    assert.strictEqual(layout.staffFieldRequirements, undefined);
+    const json = JSON.stringify(layout);
+    for (const s of coordinateMap.biOnlySections || []) assert.ok(!json.includes(s.label), "no government section label leaks");
+  });
+
+  test(`${formId}: staff layout covers every drawable field on full pages`, () => {
+    const layout = buildInteractiveLayout(coordinateMap, questionnaire, { audience: "staff", presentation });
+    const staffDrawable = fieldsForAudience(coordinateMap, "staff");
+    const expected = Object.keys(staffDrawable.charBoxFields).length + Object.keys(staffDrawable.checkboxFields).length + Object.keys(staffDrawable.freeTextFields).length;
+    assert.strictEqual(layout.fields.length, expected);
+    assert.strictEqual(layout.canvas.regions.length, staffRegions(coordinateMap, presentation).length);
+    for (const r of layout.canvas.regions) assert.strictEqual(r.heightPt, coordinateMap.pageHeightPt);
+    assert.ok(layout.restricted);
+  });
+
+  if (sampleData) {
+    for (const audience of ["customer", "staff"]) {
+      test(`${formId}: ${audience} field values (engine and browser copies) reproduce resolveFieldValues on sample-data.json`, () => {
+        const layout = buildInteractiveLayout(coordinateMap, questionnaire, { audience, presentation });
+        const bindings = questionnaire.fieldBindings || {};
+        const data = { ...sampleData };
+        delete data.note;
+        const expected = expectedDrawn(coordinateMap, bindings, data, fieldsForAudience(coordinateMap, audience));
+        assert.deepStrictEqual(actualDrawn(layout, data, valueForField), expected);
+        assert.deepStrictEqual(actualDrawn(layout, data, browser.valueForField), expected);
+      });
+    }
+  }
+}
+
+test("2014-13-002: presentation sections cover every customer field in the intended order", () => {
+  const { coordinateMap, questionnaire, presentation } = loadFormConfig("2014-13-002");
+  const layout = buildInteractiveLayout(coordinateMap, questionnaire, { audience: "customer", presentation });
+  assert.deepStrictEqual(layout.sections.map((s) => s.id), ["names", "birth", "address", "passport"]);
+  const covered = layout.sections.flatMap((s) => s.fieldKeys).sort();
+  assert.deepStrictEqual(covered, layout.fields.map((f) => f.key).sort());
+  assert.deepStrictEqual(layout.supplementaryQuestionIds, []);
+  const dob = layout.questions.filter((q) => q.datePart).map((q) => [q.id, q.datePart]);
+  assert.deepStrictEqual(dob, [["dobDay", "day"], ["dobMonth", "month"], ["dobYear", "year"]]);
+  for (const s of layout.sections) for (const lang of questionnaire.languages) assert.ok(s.labels[lang], `${s.id} ${lang}`);
+});
+
+test("2014-13-002: staff layout adds staff sections and protected areas inside the page", () => {
+  const { coordinateMap, questionnaire, presentation } = loadFormConfig("2014-13-002");
+  const layout = buildInteractiveLayout(coordinateMap, questionnaire, { audience: "staff", presentation });
+  assert.deepStrictEqual(layout.sections.map((s) => s.id), ["names", "birth", "address", "passport", "contact", "purpose"]);
+  assert.strictEqual(layout.restricted.areas.length, 3);
+  for (const a of layout.restricted.areas) assert.ok(a.rect.yPt >= 0 && a.rect.yPt + a.rect.hPt <= coordinateMap.pageHeightPt);
+  const owners = Object.fromEntries(layout.fields.map((f) => [f.key, f.owner]));
+  assert.strictEqual(owners.lastName, "customer");
+  assert.strictEqual(owners.mobile, "staff");
+  assert.strictEqual(owners.purposeLine1, "staff");
+});
+
+test("staff-entered wrapped-pair lines are drawn (no combined key) -- regression for the blank Purpose line", () => {
+  const { questionnaire } = loadFormConfig("2014-13-002");
+  const r = resolveFieldValues(questionnaire.fieldBindings, { purposeLine1: "EMPLOYMENT", purposeLine2: "" });
+  assert.strictEqual(r.values.__wrappedPairs, undefined);
+  assert.strictEqual(r.values.purposeLine1, "EMPLOYMENT");
+  const withCombined = resolveFieldValues(questionnaire.fieldBindings, { purpose: "VISA" });
+  assert.deepStrictEqual(withCombined.values.__wrappedPairs, [{ text: "VISA", line1: "purposeLine1", line2: "purposeLine2" }]);
+});
+
+test("BOC04.QF.001 (two-page form): customer and staff layouts span both pages without overlap", () => {
+  const { coordinateMap, questionnaire, presentation } = loadFormConfig("BOC04.QF.001");
+  const customer = buildInteractiveLayout(coordinateMap, questionnaire, { audience: "customer", presentation });
+  assert.deepStrictEqual([...new Set(customer.fields.map((f) => f.page))].sort(), [0, 1]);
+  assert.ok(customer.sections.length >= 4, "auto-derived sections");
+  const staff = buildInteractiveLayout(coordinateMap, questionnaire, { audience: "staff", presentation });
+  assert.strictEqual(staff.canvas.regions.length, 2);
+  assert.strictEqual(staff.canvas.heightPt, 2 * coordinateMap.pageHeightPt + staff.canvas.dividerPt);
+  for (const f of staff.fields) {
+    const region = staff.canvas.regions[f.page];
+    assert.ok(f.rect.yPt >= region.topPt && f.rect.yPt + f.rect.hPt <= region.topPt + region.heightPt + 0.2, `${f.key} on its own page`);
+  }
+});
+
+test("browser renderer validation helpers", () => {
+  assert.deepStrictEqual(browser.validateDate("31", "FEB", "1990"), "invalidDate");
+  assert.strictEqual(browser.validateDate("29", "FEB", "2000"), null);
+  assert.strictEqual(browser.validateDate("29", "FEB", "1900"), "invalidDate");
+  assert.strictEqual(browser.validateDate("15", "", ""), null, "incomplete dates are not yet judged");
+  assert.strictEqual(browser.validateDate("15", "JAN", "2999"), "dateInFuture");
+  assert.strictEqual(browser.normalizeMonth("11"), "NOV");
+  assert.strictEqual(browser.normalizeMonth("june"), "JUN");
+  assert.strictEqual(browser.overflowCount({ kind: "charBox", nBoxes: 3 }, "ABCDE"), 2);
+  assert.strictEqual(browser.overflowCount({ kind: "charBox", nBoxes: 3 }, "ABC"), 0);
+});
+
+test("presentation files reference only existing field keys", () => {
+  for (const formId of FORM_IDS) {
+    const p = path.join(__dirname, "..", "configs", formId, "interactive-presentation.json");
+    if (!fs.existsSync(p)) continue;
+    const { coordinateMap, questionnaire, presentation } = loadFormConfig(formId);
+    assert.doesNotThrow(() => buildInteractiveLayout(coordinateMap, questionnaire, { audience: "staff", presentation }));
+  }
+});

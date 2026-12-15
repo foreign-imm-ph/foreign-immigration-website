@@ -3,6 +3,7 @@ import { json, requireFields } from "../lib/http.js";
 import { readAndValidateUpload, documentKey, streamObject, HttpError } from "../lib/storage.js";
 import { newId } from "../lib/crypto.js";
 import { getFormConfig, validateAnswers } from "../lib/biFormEngine.js";
+import { isInteractiveEnabled, interactiveLayout, customerBackgroundKey } from "../lib/biFormInteractive.js";
 import {
   requireOwnedSubmission,
   listSubmissionsForClient,
@@ -185,6 +186,43 @@ export async function handleBiFormPreviewImage(request, env, submissionId) {
     // exists at Approve and a customer must never lose access to
     // checkout over a field they may still want staff's help with.
     overflowFields: result.overflowFields || [],
+  });
+}
+
+// Interactive official-form editor (prototype, see lib/biFormInteractive.js):
+// the layout JSON the browser renderer positions its controls from.
+// Customer audience only -- customer-visible fields on the approved crop,
+// never staff-only fields, government sections or full-page geometry.
+// Readable in every status (a submitted form is shown read-only);
+// `editable` tells the renderer whether the draft can still change.
+// `backgroundAvailable: false` (no approved background uploaded yet) makes
+// the portal fall back to the classic questionnaire automatically.
+export async function handleGetInteractiveLayout(request, env, submissionId) {
+  const client = await requireClient(request, env);
+  const submission = await requireOwnedSubmission(env.DB, client, submissionId);
+  if (!isInteractiveEnabled(submission.bi_form_id)) {
+    return json({ enabled: false }, { status: 404 });
+  }
+  const backgroundAvailable = !!(await env.BI_FORMS_LIBRARY.head(customerBackgroundKey(submission.bi_form_id)));
+  return json({
+    enabled: true,
+    backgroundAvailable,
+    editable: CUSTOMER_EDITABLE_STATUSES.has(submission.status),
+    layout: interactiveLayout(submission.bi_form_id, "customer"),
+  });
+}
+
+// Streams the approved, asset-level cropped customer background -- the
+// same R2 object the approved customer preview is composed from -- only
+// to the customer who owns the submission. Private, short browser cache.
+export async function handleGetInteractiveBackground(request, env, submissionId) {
+  const client = await requireClient(request, env);
+  const submission = await requireOwnedSubmission(env.DB, client, submissionId);
+  if (!isInteractiveEnabled(submission.bi_form_id)) throw new HttpError(404, "Not found");
+  const object = await env.BI_FORMS_LIBRARY.get(customerBackgroundKey(submission.bi_form_id));
+  if (!object) throw new HttpError(404, "Not found");
+  return new Response(object.body, {
+    headers: { "Content-Type": "image/png", "Cache-Control": "private, max-age=600", "X-Content-Type-Options": "nosniff" },
   });
 }
 

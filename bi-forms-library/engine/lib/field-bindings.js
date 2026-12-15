@@ -44,6 +44,16 @@ function resolveFieldValues(bindings, data) {
     // Handled specially by the caller (needs word-wrap logic, not a plain
     // value assignment) -- recorded here so the caller knows which raw
     // text maps to which line-1/line-2 field pair.
+    //
+    // Only when the combined text was actually supplied. The Staff Portal
+    // saves a staff-controlled pair line by line (staffOwnedFields() lists
+    // purposeLine1/purposeLine2, not "purpose"), so an absent combined key
+    // used to register an EMPTY pair -- and every caller skips both line
+    // fields of a registered pair, silently dropping the per-line values
+    // staff had entered (verified: the generated staff PDF's Purpose line
+    // came out blank). With no combined text, the line fields fall through
+    // to the ordinary direct-value path instead.
+    if (data[pair.dataKey] === undefined || data[pair.dataKey] === null) continue;
     values.__wrappedPairs = values.__wrappedPairs || [];
     values.__wrappedPairs.push({ text: String(data[pair.dataKey] ?? ""), line1: pair.line1, line2: pair.line2 });
   }

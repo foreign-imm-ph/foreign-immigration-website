@@ -1,0 +1,225 @@
+import { env } from "cloudflare:workers";
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import worker from "../src/index.js";
+import { createSubmission, transitionStatus, getSubmissionById } from "../src/lib/biForms.js";
+import { createTestClient, createSessionCookieFor, createTestApplication, createTestStaff, authedRequest, SITE_ORIGIN } from "./helpers.js";
+import { generateTestAccessKeypair, signTestAccessJwt, mockAccessJwksEndpoint } from "./access-jwt-helper.js";
+
+// Interactive official-form editor (prototype, form 2014-13-002): the
+// layout/background endpoints' access control and audience boundary, the
+// staff editor page, and that it adds no new write path.
+
+const FORM = "2014-13-002";
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+let keypair;
+let restoreFetch;
+beforeAll(async () => {
+  keypair = await generateTestAccessKeypair();
+  restoreFetch = mockAccessJwksEndpoint(env.CF_ACCESS_TEAM_DOMAIN, keypair.jwks);
+});
+afterAll(() => restoreFetch());
+
+async function staffRequest(path, { method = "GET", staffEmail, body, withJwt = true } = {}) {
+  const headers = { Origin: SITE_ORIGIN };
+  if (withJwt) {
+    headers["Cf-Access-Jwt-Assertion"] = await signTestAccessJwt(keypair.keyPair, keypair.kid, { email: staffEmail, aud: [env.CF_ACCESS_AUD], exp: Math.floor(Date.now() / 1000) + 300 });
+  }
+  let requestBody;
+  if (body !== undefined) {
+    requestBody = new URLSearchParams(body).toString();
+    headers["Content-Type"] = "application/x-www-form-urlencoded";
+  }
+  return worker.fetch(new Request(`${SITE_ORIGIN}${path}`, { method, headers, body: requestBody }), env);
+}
+
+async function setup(biFormId = FORM) {
+  const client = await createTestClient();
+  const cookie = await createSessionCookieFor(client);
+  const application = await createTestApplication(client);
+  const staff = await createTestStaff();
+  const submission = await createSubmission(env.DB, { applicationId: application.id, clientId: client.id, biFormId, assignedByStaffEmail: staff.email });
+  return { client, cookie, application, staff, submission };
+}
+
+async function clearBackgrounds() {
+  await env.BI_FORMS_LIBRARY.delete(`backgrounds/${FORM}.png`);
+  await env.BI_FORMS_LIBRARY.delete(`staff-backgrounds/${FORM}.png`);
+}
+
+describe("customer interactive layout and background", () => {
+  it("owner gets the customer layout: customer-visible fields only, no staff/government data", async () => {
+    await env.BI_FORMS_LIBRARY.put(`backgrounds/${FORM}.png`, PNG);
+    const { cookie, submission } = await setup();
+    const resp = await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/interactive-layout`, { cookie }), env);
+    expect(resp.status).toBe(200);
+    const body = await resp.json();
+    expect(body.enabled).toBe(true);
+    expect(body.backgroundAvailable).toBe(true);
+    expect(body.editable).toBe(true);
+    const keys = body.layout.fields.map((f) => f.key);
+    expect(keys).toContain("lastName");
+    expect(keys).toContain("genderF");
+    for (const staffOnly of ["landline", "mobile", "purposeLine1", "purposeLine2"]) expect(keys).not.toContain(staffOnly);
+    expect(body.layout.fields.every((f) => f.owner === "customer")).toBe(true);
+    expect(body.layout.audience).toBe("customer");
+    expect(body.layout.restricted).toBeUndefined();
+    const text = JSON.stringify(body);
+    expect(text).not.toMatch(/Claim Stub|CCS\) Window|staff-backgrounds|originals\//);
+    // the canvas is the approved crop, never the full page
+    expect(body.layout.canvas.heightPt).toBeCloseTo(936 - 480.4, 3);
+  });
+
+  it("another customer gets 404 for both layout and background", async () => {
+    await env.BI_FORMS_LIBRARY.put(`backgrounds/${FORM}.png`, PNG);
+    const { submission } = await setup();
+    const other = await createTestClient();
+    const otherCookie = await createSessionCookieFor(other);
+    for (const p of ["interactive-layout", "interactive-background"]) {
+      const resp = await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/${p}`, { cookie: otherCookie }), env);
+      expect(resp.status).toBe(404);
+    }
+  });
+
+  it("signed-out requests are refused", async () => {
+    const { submission } = await setup();
+    for (const p of ["interactive-layout", "interactive-background"]) {
+      const resp = await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/${p}`), env);
+      expect(resp.status).toBe(401);
+    }
+  });
+
+  it("owner can stream the cropped customer background as a private PNG", async () => {
+    await env.BI_FORMS_LIBRARY.put(`backgrounds/${FORM}.png`, PNG);
+    const { cookie, submission } = await setup();
+    const resp = await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/interactive-background`, { cookie }), env);
+    expect(resp.status).toBe(200);
+    expect(resp.headers.get("Content-Type")).toBe("image/png");
+    expect(resp.headers.get("Cache-Control")).toMatch(/private/);
+    expect(new Uint8Array(await resp.arrayBuffer())).toEqual(PNG);
+  });
+
+  it("the customer background route never serves the staff full-page background", async () => {
+    await clearBackgrounds();
+    await env.BI_FORMS_LIBRARY.put(`staff-backgrounds/${FORM}.png`, PNG);
+    const { cookie, submission } = await setup();
+    const resp = await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/interactive-background`, { cookie }), env);
+    expect(resp.status).toBe(404);
+  });
+
+  it("missing background is reported (portal falls back to the classic questionnaire), not an error", async () => {
+    await clearBackgrounds();
+    const { cookie, submission } = await setup();
+    const resp = await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/interactive-layout`, { cookie }), env);
+    expect(resp.status).toBe(200);
+    expect((await resp.json()).backgroundAvailable).toBe(false);
+  });
+
+  it("a form without the interactive editor answers 404 {enabled:false}", async () => {
+    const { cookie, submission } = await setup("CCS-A-CDR-2016");
+    const resp = await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/interactive-layout`, { cookie }), env);
+    expect(resp.status).toBe(404);
+    expect((await resp.json()).enabled).toBe(false);
+    const bg = await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/interactive-background`, { cookie }), env);
+    expect(bg.status).toBe(404);
+  });
+
+  it("layout of a submitted form is read-only (editable:false) and drafts stay locked server-side", async () => {
+    const { cookie, submission, client } = await setup();
+    await transitionStatus(env.DB, submission, "submitted", { clientId: client.id });
+    const resp = await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/interactive-layout`, { cookie }), env);
+    expect((await resp.json()).editable).toBe(false);
+    const save = await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/draft`, { method: "PATCH", cookie, body: { answers: { lastName: "X" } } }), env);
+    expect(save.status).toBe(409);
+  });
+});
+
+describe("staff interactive editor", () => {
+  it("requires Cloudflare Access (no JWT -> refused) for page, background and script", async () => {
+    const { submission } = await setup();
+    for (const p of [`/staff/bi-forms/${submission.id}/interactive`, `/staff/bi-forms/${submission.id}/interactive-background`, "/staff/assets/interactive-form.js"]) {
+      const resp = await staffRequest(p, { withJwt: false });
+      expect([401, 403]).toContain(resp.status);
+    }
+  });
+
+  it("serves the shared renderer script (the same file the public site serves)", async () => {
+    const staff = await createTestStaff();
+    const resp = await staffRequest("/staff/assets/interactive-form.js", { staffEmail: staff.email });
+    expect(resp.status).toBe(200);
+    expect(resp.headers.get("Content-Type")).toMatch(/javascript/);
+    const js = await resp.text();
+    expect(js).toContain("FisInteractiveForm");
+    expect(js).toContain("function mount(");
+  });
+
+  it("page embeds the staff layout (staff fields + protected areas) and current answers", async () => {
+    await env.BI_FORMS_LIBRARY.put(`staff-backgrounds/${FORM}.png`, PNG);
+    const { submission, staff, client } = await setup();
+    await env.DB.prepare("UPDATE bi_form_submissions SET customer_answers_json = ?, staff_answers_json = ? WHERE id = ?")
+      .bind(JSON.stringify({ lastName: "REYES</script><script>alert(1)</script>" }), JSON.stringify({ mobile: "09170000000" }), submission.id)
+      .run();
+    await transitionStatus(env.DB, await getSubmissionById(env.DB, submission.id), "submitted", { clientId: client.id });
+    const resp = await staffRequest(`/staff/bi-forms/${submission.id}/interactive`, { staffEmail: staff.email });
+    expect(resp.status).toBe(200);
+    const html = await resp.text();
+    const m = html.match(/<script type="application\/json" id="fif-data">([\s\S]*?)<\/script>/);
+    expect(m).toBeTruthy();
+    expect(m[1]).not.toContain("</script>");
+    const data = JSON.parse(m[1]);
+    expect(data.layout.audience).toBe("staff");
+    const keys = data.layout.fields.map((f) => f.key);
+    for (const k of ["lastName", "mobile", "landline", "purposeLine1"]) expect(keys).toContain(k);
+    expect(data.layout.restricted.areas.length).toBe(3);
+    expect(data.customerAnswers.lastName).toContain("REYES");
+    expect(data.staffAnswers.mobile).toBe("09170000000");
+    expect(data.canEdit).toBe(false); // submitted: staff must start review first
+  });
+
+  it("missing staff background shows guidance instead of a broken editor", async () => {
+    await clearBackgrounds();
+    const { submission, staff } = await setup();
+    const resp = await staffRequest(`/staff/bi-forms/${submission.id}/interactive`, { staffEmail: staff.email });
+    expect(resp.status).toBe(200);
+    const html = await resp.text();
+    expect(html).toContain("staff background for this form is not installed");
+    expect(html).not.toContain('id="fif-data"');
+  });
+
+  it("classic staff view links to the interactive editor only for enabled forms", async () => {
+    const enabled = await setup();
+    const disabled = await setup("CCS-A-CDR-2016");
+    const a = await (await staffRequest(`/staff/bi-forms/${enabled.submission.id}`, { staffEmail: enabled.staff.email })).text();
+    const b = await (await staffRequest(`/staff/bi-forms/${disabled.submission.id}`, { staffEmail: disabled.staff.email })).text();
+    expect(a).toContain(`/staff/bi-forms/${enabled.submission.id}/interactive`);
+    expect(b).not.toContain("/interactive");
+  });
+
+  it("the editor saves through the existing audited routes: corrections + staff fields land in the existing shapes", async () => {
+    const { submission, staff, client } = await setup();
+    await env.DB.prepare("UPDATE bi_form_submissions SET customer_answers_json = ? WHERE id = ?")
+      .bind(JSON.stringify({ lastName: "REYEZ", firstName: "MARIA", __unsureFields: ["middleName"] }), submission.id)
+      .run();
+    await transitionStatus(env.DB, await getSubmissionById(env.DB, submission.id), "submitted", { clientId: client.id });
+    await transitionStatus(env.DB, await getSubmissionById(env.DB, submission.id), "under_review", { staffEmail: staff.email });
+
+    const c = await staffRequest(`/staff/bi-forms/${submission.id}/customer-fields`, { method: "POST", staffEmail: staff.email, body: { lastName: "REYES", middleName: "SANTOS" } });
+    expect(c.status).toBe(303);
+    const s = await staffRequest(`/staff/bi-forms/${submission.id}/staff-fields`, { method: "POST", staffEmail: staff.email, body: { mobile: "09281234567", purposeLine1: "EMPLOYMENT VISA RENEWAL" } });
+    expect(s.status).toBe(303);
+
+    const after = await getSubmissionById(env.DB, submission.id);
+    const customer = JSON.parse(after.customer_answers_json);
+    expect(customer.lastName).toBe("REYES");
+    expect(customer.middleName).toBe("SANTOS");
+    expect(customer.__unsureFields).toEqual([]);
+    expect(JSON.parse(after.staff_answers_json)).toEqual({ mobile: "09281234567", purposeLine1: "EMPLOYMENT VISA RENEWAL" });
+    const audit = await env.DB.prepare("SELECT metadata FROM audit_log WHERE target_id = ? AND action = 'completed_or_corrected_bi_form_customer_answers'").bind(submission.id).first();
+    expect(JSON.parse(audit.metadata).fields.sort()).toEqual(["lastName", "middleName"]);
+
+    // a staff-only key can never be written through the customer-fields route
+    await staffRequest(`/staff/bi-forms/${submission.id}/customer-fields`, { method: "POST", staffEmail: staff.email, body: { mobile: "000" } });
+    const again = await getSubmissionById(env.DB, submission.id);
+    expect(JSON.parse(again.customer_answers_json).mobile).toBeUndefined();
+  });
+});

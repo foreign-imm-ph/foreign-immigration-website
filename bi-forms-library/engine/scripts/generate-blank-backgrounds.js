@@ -23,13 +23,22 @@
 //   wrangler r2 object put fis-bi-forms-library/backgrounds/CCS-A-CDR-2016.png --file=<output>/CCS-A-CDR-2016.png
 // only once that's explicitly authorized.
 //
-// Usage: FIS_BI_ORIGINALS_DIR=/path/to/originals node generate-blank-backgrounds.js [outDir]
+// Usage: FIS_BI_ORIGINALS_DIR=/path/to/originals node generate-blank-backgrounds.js [outDir] [--staff-full-page] [--form=<formId>]
 // (originals are confidential and never committed -- same convention tests/run-all.js uses)
+//
+// --staff-full-page renders the interactive Staff Portal editor's
+// background instead: every page of the form, uncropped, stacked with the
+// same divider (interactive-layout.js staffRegions()). It shows the WHOLE
+// official page, restricted government sections included, so it is staff-
+// only by construction: upload it (when authorized) to
+// staff-backgrounds/<formId>.png, which only the Access-protected /staff/*
+// routes read -- never to backgrounds/, which customers are served.
 const fs = require("fs");
 const path = require("path");
 
 const { loadFormConfig, listFormIds } = require("../lib/config-loader");
 const { getCanvasDims } = require("../lib/render-pipeline");
+const { staffRegions } = require("../lib/interactive-layout");
 const { composeCustomerCanvas } = require("../lib/raster-pipeline");
 
 const DPI = 144; // must match svg-compose.js's DPI constant exactly
@@ -40,16 +49,25 @@ async function main() {
     console.error("FIS_BI_ORIGINALS_DIR must be set to a local directory containing <formId>.pdf for each form.");
     process.exit(1);
   }
-  const outDir = process.argv[2] || path.join(__dirname, "..", "..", "generated-backgrounds");
+  const args = process.argv.slice(2);
+  const staffFullPage = args.includes("--staff-full-page");
+  const onlyForm = (args.find((a) => a.startsWith("--form=")) || "").slice("--form=".length);
+  const outDir = args.find((a) => !a.startsWith("--")) || path.join(__dirname, "..", "..", "generated-backgrounds");
   fs.mkdirSync(outDir, { recursive: true });
 
   for (const formId of listFormIds()) {
+    if (onlyForm && formId !== onlyForm) continue;
     const originalPath = path.join(originalsDir, `${formId}.pdf`);
     if (!fs.existsSync(originalPath)) {
       console.warn(`Skipping ${formId}: no original at ${originalPath}`);
       continue;
     }
-    const { coordinateMap } = loadFormConfig(formId);
+    const { coordinateMap: loadedMap } = loadFormConfig(formId);
+    // Full-page staff variant: the identical generator, fed full-page
+    // regions in place of the approved customer crop.
+    const coordinateMap = staffFullPage
+      ? { ...loadedMap, customerPreviewCropBox: undefined, customerVisibleRegions: { regions: staffRegions(loadedMap) } }
+      : loadedMap;
     const originalBytes = fs.readFileSync(originalPath);
 
     // The untouched original.pdf bytes, not run through pdf-lib/

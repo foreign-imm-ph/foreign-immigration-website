@@ -1,0 +1,44 @@
+{
+  "formId": "2014-13-002",
+  "note": "Presentation-only metadata for the interactive official-form editor (engine/lib/interactive-layout.js). Holds NO field geometry and NO answer keys of its own: sections and hints reference existing coordinate-map field keys only, and governmentAreas are approximate staff-view outlines of the printed restricted sections (measured from a 144 DPI full-page render), used only to mark them as protected in the Staff Portal. Never drawn on any generated PDF. Translations of section titles and hints were drafted by FIS engineering and still need native-speaker review.",
+  "sections": [
+    {
+      "id": "names",
+      "labels": { "en": "Name", "zh-CN": "姓名", "zh-Hant": "姓名", "ko": "성명", "ja": "氏名", "vi": "Họ tên" },
+      "fields": ["lastName", "firstName", "middleName", "otherName1", "otherName2"]
+    },
+    {
+      "id": "birth",
+      "labels": { "en": "Birth, gender and nationality", "zh-CN": "出生、性别与国籍", "zh-Hant": "出生、性別與國籍", "ko": "출생, 성별 및 국적", "ja": "出生・性別・国籍", "vi": "Ngày sinh, giới tính và quốc tịch" },
+      "fields": ["dobDay", "dobMonth", "dobYear", "genderM", "genderF", "placeOfBirth", "citizenship"]
+    },
+    {
+      "id": "address",
+      "labels": { "en": "Address in the Philippines", "zh-CN": "菲律宾地址", "zh-Hant": "菲律賓地址", "ko": "필리핀 내 주소", "ja": "フィリピンの住所", "vi": "Địa chỉ tại Philippines" },
+      "fields": ["address1", "barangay", "provinceZip"]
+    },
+    {
+      "id": "passport",
+      "labels": { "en": "Passport", "zh-CN": "护照", "zh-Hant": "護照", "ko": "여권", "ja": "パスポート", "vi": "Hộ chiếu" },
+      "fields": ["passportNumber"]
+    }
+  ],
+  "staffSections": [
+    { "id": "contact", "labels": { "en": "Contact numbers (staff)" }, "fields": ["landline", "mobile"] },
+    { "id": "purpose", "labels": { "en": "Purpose (staff)" }, "fields": ["purposeLine1", "purposeLine2"] }
+  ],
+  "hints": {
+    "lastName": { "en": "Exactly as printed in your passport, in Latin letters. Do not translate your name.", "zh-CN": "请与护照上的拉丁字母拼写完全一致，不要翻译您的姓名。", "zh-Hant": "請與護照上的拉丁字母拼寫完全一致，不要翻譯您的姓名。", "ko": "여권에 인쇄된 로마자 표기 그대로 입력하세요. 이름을 번역하지 마세요.", "ja": "パスポートに印字されたローマ字表記のとおりに入力してください。氏名を翻訳しないでください。", "vi": "Ghi đúng như trong hộ chiếu, bằng chữ Latinh. Không dịch tên của bạn." },
+    "firstName": { "en": "Exactly as printed in your passport, in Latin letters. Do not translate your name.", "zh-CN": "请与护照上的拉丁字母拼写完全一致，不要翻译您的姓名。", "zh-Hant": "請與護照上的拉丁字母拼寫完全一致，不要翻譯您的姓名。", "ko": "여권에 인쇄된 로마자 표기 그대로 입력하세요. 이름을 번역하지 마세요.", "ja": "パスポートに印字されたローマ字表記のとおりに入力してください。氏名を翻訳しないでください。", "vi": "Ghi đúng như trong hộ chiếu, bằng chữ Latinh. Không dịch tên của bạn." },
+    "middleName": { "en": "Only if your passport shows a middle name. Otherwise leave it blank.", "zh-CN": "仅当护照上有中间名时填写，否则请留空。", "zh-Hant": "僅當護照上有中間名時填寫，否則請留空。", "ko": "여권에 중간 이름이 있는 경우에만 입력하고, 없으면 비워 두세요.", "ja": "パスポートにミドルネームがある場合のみ入力し、ない場合は空欄のままにしてください。", "vi": "Chỉ điền nếu hộ chiếu có tên đệm. Nếu không, hãy để trống." },
+    "otherName1": { "en": "Only if you have used another name or alias. Leave blank if you have none.", "zh-CN": "仅当您曾使用其他姓名或别名时填写；如没有，请留空。", "zh-Hant": "僅當您曾使用其他姓名或別名時填寫；如沒有，請留空。", "ko": "다른 이름이나 별칭을 사용한 적이 있는 경우에만 입력하세요. 없으면 비워 두세요.", "ja": "別の氏名や通称を使用したことがある場合のみ入力してください。ない場合は空欄のままにしてください。", "vi": "Chỉ điền nếu bạn từng dùng tên khác hoặc biệt danh. Nếu không có, hãy để trống." },
+    "otherName2": { "en": "Only if you have used another name or alias. Leave blank if you have none.", "zh-CN": "仅当您曾使用其他姓名或别名时填写；如没有，请留空。", "zh-Hant": "僅當您曾使用其他姓名或別名時填寫；如沒有，請留空。", "ko": "다른 이름이나 별칭을 사용한 적이 있는 경우에만 입력하세요. 없으면 비워 두세요.", "ja": "別の氏名や通称を使用したことがある場合のみ入力してください。ない場合は空欄のままにしてください。", "vi": "Chỉ điền nếu bạn từng dùng tên khác hoặc biệt danh. Nếu không có, hãy để trống." },
+    "placeOfBirth": { "en": "City and country of birth, as shown in your passport.", "zh-CN": "护照上所示的出生城市和国家。", "zh-Hant": "護照上所示的出生城市和國家。", "ko": "여권에 표시된 출생 도시와 국가.", "ja": "パスポートに記載された出生地の都市と国。", "vi": "Thành phố và quốc gia nơi sinh, như trong hộ chiếu." },
+    "passportNumber": { "en": "Copy the number exactly from your passport. Do not translate it.", "zh-CN": "请按护照上的号码原样填写，不要翻译。", "zh-Hant": "請按護照上的號碼原樣填寫，不要翻譯。", "ko": "여권 번호를 그대로 입력하세요. 번역하지 마세요.", "ja": "パスポート番号をそのまま入力してください。翻訳しないでください。", "vi": "Chép chính xác số hộ chiếu. Không dịch." }
+  },
+  "governmentAreas": [
+    { "label": "Date and signature (wet ink, signed in person)", "kind": "signature", "page": 0, "xLeftPt": 34, "xRightPt": 576, "yBottomPt": 364, "yTopPt": 398 },
+    { "label": "Certification and Clearance Section (CCS) Window — BI use only", "kind": "government", "page": 0, "xLeftPt": 170, "xRightPt": 442, "yBottomPt": 243, "yTopPt": 356 },
+    { "label": "BI Clearance Certificate Claim Stub — Authorized BI Personnel only", "kind": "government", "page": 0, "xLeftPt": 25, "xRightPt": 592, "yBottomPt": 31, "yTopPt": 228 }
+  ]
+}

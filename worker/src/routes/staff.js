@@ -42,6 +42,9 @@ import {
   publishBiForm,
   cancelBiForm,
   downloadBiFormDocument,
+  viewInteractiveBiForm,
+  interactiveStaffBackground,
+  interactiveFormScript,
 } from "./staffBiForms.js";
 import {
   listOrders as listCheckoutOrders,
@@ -229,6 +232,12 @@ async function dispatch(request, env, url) {
   if (path === "/bi-forms/" && method === "GET") return listBiForms(env, staff, url);
   const biFormMatch = path.match(/^\/bi-forms\/([^/]+)\/?$/);
   if (biFormMatch && method === "GET") return viewBiForm(env, staff, biFormMatch[1]);
+
+  const interactiveMatch = path.match(/^\/bi-forms\/([^/]+)\/interactive$/);
+  if (interactiveMatch && method === "GET") return viewInteractiveBiForm(env, staff, interactiveMatch[1]);
+  const interactiveBgMatch = path.match(/^\/bi-forms\/([^/]+)\/interactive-background$/);
+  if (interactiveBgMatch && method === "GET") return interactiveStaffBackground(env, staff, interactiveBgMatch[1]);
+  if (path === "/assets/interactive-form.js" && method === "GET") return interactiveFormScript();
 
   const startReviewMatch = path.match(/^\/bi-forms\/([^/]+)\/start-review$/);
   if (startReviewMatch && method === "POST") return startReview(request, env, staff, startReviewMatch[1]);

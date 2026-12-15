@@ -48,7 +48,7 @@ const { fieldsForAudience } = require("./field-permissions");
 const { resolveFieldValues } = require("./field-bindings");
 const { fitCharFontSize, fitFreeTextSize } = require("./pdf-fields");
 const { computeWatermarkPlacement, WATERMARK_COLOR_RGB01 } = require("./watermark");
-const { getRegions, getCanvasDims } = require("./render-pipeline");
+const { getRegions, getCanvasDims, mapPointToCanvasTdPt } = require("./canvas-geometry");
 const { applyMetadataStandard } = require("./metadata");
 
 const DPI = 144; // must match the DPI the blank backgrounds were pre-rendered at (scripts/generate-blank-backgrounds.js)
@@ -88,47 +88,9 @@ function bytesToBase64(bytes) {
   return btoa(binary);
 }
 
-// Finds which approved customer-visible region a point (in the ORIGINAL
-// page's bottom-up PDF coordinate space) falls inside, then returns that
-// point's position (points, top-down) within the stacked canvas raster-
-// pipeline.js's compose_canvas.py physically crops/stacks into -- the
-// same mapping, kept consistent so SVG text lands exactly where the
-// pre-rendered background's regions were cropped to. `hintYBottom`/
-// `hintYTop` identify the field the point belongs to (its own box, or the
-// point itself for a single baseline) for the region lookup; every
-// customer-visible field is guaranteed to fall fully within exactly one
-// region by each form's own visibility design (see each coordinate-map.json's
-// visibilityDesignNote), so a point outside every region indicates a real
-// coordinate-map/region mismatch, not a value to guess at.
-//
-// `fieldPage` (0-indexed, default 0) is the field's OWN real PDF page.
-// Every page of a multi-page form reuses the same (0..pageHeightPt)
-// bottom-up coordinate space, so a y-range alone can match a region on the
-// WRONG page (e.g. two full-page regions, one per page, have identical
-// yBottomPt/yTopPt) -- the page must also agree, not just the y-range.
-function mapPointToCanvasTdPt(pageHeightPt, regions, dims, yPdf, hintYBottom, hintYTop, fieldPage = 0) {
-  // Tolerance of 0.1pt, not 0.01pt: a field's own yBottomPt/yTopPt and its
-  // region's are independently measured/rounded values (both to 2 decimal
-  // places), so a field sitting exactly on a region's own edge can differ
-  // from it by a couple of hundredths of a point (e.g. 2014-08-015's own
-  // passportNumber field at 401.88pt vs its region's yBottomPt at
-  // 401.9pt) without that being an actual coordinate-map mistake -- a real
-  // wrong-region mistake is off by many points, not a fraction of one (see
-  // the identical reasoning already used for this same comparison in
-  // tests/run-all.js's own canvas-height tolerance).
-  const idx = regions.findIndex(
-    (r) => (typeof r.page === "number" ? r.page : 0) === fieldPage && hintYBottom >= r.yBottomPt - 0.1 && hintYTop <= r.yTopPt + 0.1
-  );
-  if (idx === -1) {
-    throw new Error(`Field on page ${fieldPage} at [${hintYBottom},${hintYTop}] does not fall within any approved customerVisibleRegions -- refusing to draw it.`);
-  }
-  const region = regions[idx];
-  const regionTdTop = pageHeightPt - region.yTopPt;
-  const preceding =
-    dims.regionHeightsPt.slice(0, idx).reduce((s, h) => s + h, 0) + idx * (dims.regionCount > 1 ? dims.dividerPt : 0);
-  const pointTd = pageHeightPt - yPdf;
-  return preceding + (pointTd - regionTdTop);
-}
+// mapPointToCanvasTdPt (region lookup + stacked-canvas mapping) moved
+// verbatim to canvas-geometry.js; imported above and re-exported below
+// unchanged.
 
 // Builds the SVG <text> elements for every customer-visible field with a
 // resolved, non-empty value. Mirrors render-pipeline.js's drawFields()

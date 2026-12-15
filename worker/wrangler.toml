@@ -67,6 +67,14 @@ type = "Data"
 globs = ["**/*.ttf"]
 fallthrough = true
 
+# Interactive official-form editor: the Staff Portal serves the SAME
+# renderer file the public site serves (src/assets/js/interactive-form.js),
+# imported as text so there is exactly one copy of it.
+[[rules]]
+type = "Text"
+globs = ["**/assets/js/interactive-form.js"]
+fallthrough = true
+
 [ai]
 binding = "AI"
 # Workers AI, used only for the multilingual-communications translation

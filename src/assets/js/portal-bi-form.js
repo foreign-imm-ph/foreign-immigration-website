@@ -91,6 +91,7 @@
       saveDraft: "Save Draft", submit: "Submit", saving: "Saving...", saved: "Saved.",
       saveError: "There was a problem saving your form. Please try again.",
       submitError: "Please complete all required fields before submitting.",
+      useInteractiveForm: "Fill in directly on the official form instead",
       submitNotice: "Once submitted, you will not be able to change your answers unless our staff requests a revision.",
       submitted: "Your form has been submitted. Our staff will review it.",
       documentsLabel: "Supporting Documents", uploadLabel: "Upload a file",
@@ -147,6 +148,7 @@
       saveDraft: "保存草稿", submit: "提交", saving: "保存中...", saved: "已保存。",
       saveError: "保存表格时出现问题，请重试。",
       submitError: "请在提交前完成所有必填项。",
+      useInteractiveForm: "改为直接在官方表格上填写",
       submitNotice: "提交后，除非工作人员要求修改，否则您将无法更改答案。",
       submitted: "您的表格已提交，我们的工作人员将进行审核。",
       documentsLabel: "所需文件", uploadLabel: "上传文件",
@@ -203,6 +205,7 @@
       saveDraft: "儲存草稿", submit: "提交", saving: "儲存中...", saved: "已儲存。",
       saveError: "儲存表格時發生問題，請再試一次。",
       submitError: "請在提交前完成所有必填項目。",
+      useInteractiveForm: "改為直接在官方表格上填寫",
       submitNotice: "提交後，除非工作人員要求修改，否則您將無法更改答案。",
       submitted: "您的表格已提交，我們的工作人員將進行審核。",
       documentsLabel: "所需文件", uploadLabel: "上傳文件",
@@ -259,6 +262,7 @@
       saveDraft: "임시 저장", submit: "제출", saving: "저장 중...", saved: "저장되었습니다.",
       saveError: "양식을 저장하는 중 문제가 발생했습니다. 다시 시도해 주십시오.",
       submitError: "제출하기 전에 모든 필수 항목을 완료해 주십시오.",
+      useInteractiveForm: "공식 양식에 직접 작성하기",
       submitNotice: "제출 후에는 담당 직원이 수정을 요청하지 않는 한 답변을 변경할 수 없습니다.",
       submitted: "양식이 제출되었습니다. 담당 직원이 검토할 예정입니다.",
       documentsLabel: "필요 서류", uploadLabel: "파일 업로드",
@@ -315,6 +319,7 @@
       saveDraft: "下書きを保存", submit: "提出", saving: "保存中...", saved: "保存しました。",
       saveError: "フォームの保存中に問題が発生しました。もう一度お試しください。",
       submitError: "提出する前にすべての必須項目を入力してください。",
+      useInteractiveForm: "公式様式に直接記入する",
       submitNotice: "提出後は、担当者から修正の依頼がない限り回答を変更できません。",
       submitted: "フォームを提出しました。担当者が確認いたします。",
       documentsLabel: "必要書類", uploadLabel: "ファイルをアップロード",
@@ -371,6 +376,7 @@
       saveDraft: "Lưu bản nháp", submit: "Nộp", saving: "Đang lưu...", saved: "Đã lưu.",
       saveError: "Đã xảy ra lỗi khi lưu mẫu của bạn. Vui lòng thử lại.",
       submitError: "Vui lòng hoàn thành tất cả các mục bắt buộc trước khi nộp.",
+      useInteractiveForm: "Điền trực tiếp trên mẫu đơn chính thức",
       submitNotice: "Sau khi nộp, bạn sẽ không thể thay đổi câu trả lời trừ khi nhân viên của chúng tôi yêu cầu chỉnh sửa.",
       submitted: "Mẫu của bạn đã được nộp. Nhân viên của chúng tôi sẽ xem xét.",
       documentsLabel: "Hồ Sơ Cần Nộp", uploadLabel: "Tải lên một tệp",
@@ -781,6 +787,11 @@
         ? '<p class="muted">' + escapeHtml(t(lang, "assistanceRequestedNotice")) + '</p>'
         : '<p class="muted">' + escapeHtml(t(lang, "readOnlyNotice")) + '</p>';
       bodyHtml = revisionNote + '<form class="portal-bi-form-form">' + questionsHtml + '</form>' + actionsHtml + uploadsBlockHtml + previewHtml;
+    } else if (ui.mode === "interactive") {
+      // Interactive official-form editor (prototype): the actual BI form
+      // with controls placed over its own boxes -- mounted into this host
+      // by renderInto (see mountInteractive). Documents stay available.
+      bodyHtml = revisionNote + '<div class="portal-interactive-host"></div>' + uploadsBlockHtml + '<p class="portal-bi-form-status form-status" aria-live="polite"></p>';
     } else if (ui.mode === "choice") {
       // Directive section 5: the verbatim guided-application introduction,
       // shown once on this same one-time "before you begin" screen a
@@ -904,7 +915,10 @@
           '<p class="muted">' + escapeHtml(t(lang, "submitNotice")) + '</p>';
       }
 
-      bodyHtml = revisionNote + indicatorHtml + (livePreviewHtml
+      var useInteractiveHtml = data.interactive
+        ? '<p class="portal-use-interactive-wrap"><button type="button" class="btn btn-secondary portal-use-interactive">' + escapeHtml(t(lang, "useInteractiveForm")) + '</button></p>'
+        : "";
+      bodyHtml = revisionNote + useInteractiveHtml + indicatorHtml + (livePreviewHtml
         ? '<div class="portal-bi-form-wizard-layout"><div class="portal-bi-form-wizard-main">' + stepContentHtml + navHtml + '</div>' + livePreviewHtml + '</div>'
         : stepContentHtml + navHtml);
     }
@@ -953,15 +967,121 @@
         ? { mode: "choice" }
         : { mode: "wizard", step: 0 };
 
-      renderInto(data, docsData, lang, ui);
+      // Interactive official-form editor (prototype): offered only when
+      // this form has it, its approved customer background exists, the
+      // renderer script loaded, and the draft is still editable. Any
+      // failure here simply leaves the classic questionnaire in place.
+      return probeInteractive(data).then(function (interactive) {
+        data.interactive = interactive;
+        if (interactive && ui.mode === "wizard" && !prefersClassic(submissionId)) ui = { mode: "interactive" };
+        renderInto(data, docsData, lang, ui);
+      });
     });
 
+    var interactiveInstance = null;
+
+    function probeInteractive(data) {
+      if (!window.FisInteractiveForm || !CUSTOMER_EDITABLE_STATUSES[data.submission.status]) return Promise.resolve(null);
+      return window.portalFetch("/api/bi-forms/" + submissionId + "/interactive-layout")
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (info) {
+          if (!info || !info.enabled || !info.backgroundAvailable || !info.editable) return null;
+          return window.portalFetch("/api/bi-forms/" + submissionId + "/interactive-background")
+            .then(function (r) { return r.ok ? r.blob() : null; })
+            .then(function (blob) { return blob ? { layout: info.layout, backgroundUrl: URL.createObjectURL(blob) } : null; });
+        })
+        .catch(function () { return null; });
+    }
+
+    function prefersClassic(id) {
+      try { return window.sessionStorage.getItem("fis.biForm.classic." + id) === "1"; } catch (e) { return false; }
+    }
+    function setPrefersClassic(id, on) {
+      try {
+        if (on) window.sessionStorage.setItem("fis.biForm.classic." + id, "1");
+        else window.sessionStorage.removeItem("fis.biForm.classic." + id);
+      } catch (e) { /* storage unavailable: preference lasts for this view only */ }
+    }
+
+    function mountInteractive(host, data, lang, switchToClassic) {
+      var submission = data.submission;
+      interactiveInstance = window.FisInteractiveForm.mount(host, {
+        mode: "customer",
+        lang: lang,
+        layout: data.interactive.layout,
+        backgroundUrl: data.interactive.backgroundUrl,
+        answers: submission.answers || {},
+        editable: true,
+        title: submission.serviceName,
+        hideTitle: true, // the detail card above already shows the service and form number
+        onSaveDraft: function (answers) {
+          return window
+            .portalFetch("/api/bi-forms/" + submissionId + "/draft", { method: "PATCH", body: JSON.stringify({ answers: answers, preferredLanguage: lang }) })
+            .then(function (resp) {
+              if (!resp.ok) throw new Error(t(lang, "saveError"));
+              submission.answers = answers;
+            });
+        },
+        onSubmit: function (answers) {
+          return window
+            .portalFetch("/api/bi-forms/" + submissionId + "/draft", { method: "PATCH", body: JSON.stringify({ answers: answers, preferredLanguage: lang }) })
+            .then(function (draftResp) {
+              if (!draftResp.ok) throw new Error(t(lang, "saveError"));
+              submission.answers = answers;
+              return window.portalFetch("/api/bi-forms/" + submissionId + "/submit", { method: "POST" });
+            })
+            .then(function (resp) {
+              if (!resp.ok) throw new Error(t(lang, "submitError"));
+              destroyInteractive();
+              openBiFormDetail(containerEl, submissionId, onBack, lang);
+            });
+        },
+        onUseClassic: switchToClassic,
+      });
+    }
+
+    function destroyInteractive() {
+      if (!interactiveInstance) return;
+      // keep whatever is on screen (it is also autosaved)
+      try { interactiveInstance.flushSave(); } catch (e) { /* ignore */ }
+      interactiveInstance.destroy();
+      interactiveInstance = null;
+    }
+
     function renderInto(data, docsData, lang, ui) {
+      if (interactiveInstance) {
+        data.submission.answers = interactiveInstance.getAnswers();
+        destroyInteractive();
+      }
       containerEl.innerHTML = renderBiFormDetailHtml(lang, data, docsData, ui);
       var root = containerEl.querySelector(".portal-bi-form-detail");
       var statusEl = root.querySelector(".portal-bi-form-status");
 
-      root.querySelector(".portal-bi-form-back").addEventListener("click", onBack);
+      root.querySelector(".portal-bi-form-back").addEventListener("click", function () {
+        if (interactiveInstance) {
+          var inst = interactiveInstance;
+          inst.flushSave().then(function () { destroyInteractive(); onBack(); });
+          return;
+        }
+        onBack();
+      });
+
+      if (ui.mode === "interactive") {
+        mountInteractive(root.querySelector(".portal-interactive-host"), data, lang, function () {
+          setPrefersClassic(submissionId, true);
+          renderInto(data, docsData, lang, { mode: "wizard", step: 0 });
+        });
+      }
+      var useInteractiveBtn = root.querySelector(".portal-use-interactive");
+      if (useInteractiveBtn) {
+        useInteractiveBtn.addEventListener("click", function () {
+          if (formEl) mergeCollect();
+          // persist what the classic step had before switching views
+          window.portalFetch("/api/bi-forms/" + submissionId + "/draft", { method: "PATCH", body: JSON.stringify({ answers: data.submission.answers || {}, preferredLanguage: lang }) }).catch(function () {});
+          setPrefersClassic(submissionId, false);
+          renderInto(data, docsData, lang, { mode: "interactive" });
+        });
+      }
 
       root.querySelector(".portal-bi-form-lang").addEventListener("change", function (event) {
         renderInto(data, docsData, event.target.value, ui);
@@ -1265,7 +1385,7 @@
 
       // ---- Choice panel ----
       var choiceSelfBtn = root.querySelector(".portal-bi-form-choice-self");
-      if (choiceSelfBtn) choiceSelfBtn.addEventListener("click", function () { goTo({ mode: "wizard", step: 0 }); });
+      if (choiceSelfBtn) choiceSelfBtn.addEventListener("click", function () { goTo(data.interactive && !prefersClassic(submissionId) ? { mode: "interactive" } : { mode: "wizard", step: 0 }); });
       var choiceAssistBtn = root.querySelector(".portal-bi-form-choice-assist");
       if (choiceAssistBtn) choiceAssistBtn.addEventListener("click", function () { goTo({ mode: "assist-intake" }); });
 
