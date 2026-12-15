@@ -4,6 +4,40 @@ Autonomous session, 11–12 December 2026, on `claude/fis-website-planning-r52si
 Supersedes the "Exact next steps for Saturday" in `FIS_SMART_FORMS_HANDOVER.md`
 (October); the release plan is `FIS_PRODUCTION_INTEGRATION_AND_RELEASE.md` §15.
 
+## Update — 15 December 2026: interactive official-form prototype
+
+Status: **built, awaiting owner acceptance. Stopped here** as instructed.
+No rollout and no sixth release have been done. Nothing was deployed,
+uploaded, merged, migrated or activated. Only fictional data was used.
+The architecture, assessment, extension plan and owner test steps are in
+[`FIS_INTERACTIVE_FORM_ARCHITECTURE.md`](FIS_INTERACTIVE_FORM_ARCHITECTURE.md).
+
+- **Commits:**
+  - `f3b68d6`: renderer, layout builder, Worker routes, staff editor,
+    tests, and a fix for the blank Purpose line.
+  - `15f9a12`: equivalence test.
+  - Then this docs commit.
+- **Scope:** `svc-bi-clearance` / form 2014-13-002, customer (desktop and
+  mobile) and staff. Approval and the final PDF work through the existing
+  code path. The classic questionnaire stays as the fallback.
+- **Production-relevant fix:** staff-entered Purpose printed blank on the
+  staff PDF for 2014-13-002, CDR, NTSP and 2014-08-015 (`wrappedPairs`).
+  It is fixed on the dev branch and needs release approval.
+- **Tests (local):**
+  - Layout unit tests: 76/76.
+  - Worker vitest: 363 passed, 2 skipped, 4 todo (35 files).
+  - Journey 18 with the real original and backgrounds: 5/5, and 5/5 again
+    with synthetic assets (CI mode).
+  - Journeys 6, 8, 12, 14 and 16 pass; journey 15 skips without assets.
+  - Journey 12 failed once locally because a stale original was left in
+    the local R2 state from earlier real-asset runs. It passed once that
+    was removed. Journey 18 now clears its own stale copy.
+  - Equivalence, classic vs interactive: identical answers, field values,
+    PDF text, and 0 differing pixels.
+- **New confidential asset type:** `staff-backgrounds/<id>.png`, a full
+  official page for staff only. Generate it with
+  `generate-blank-backgrounds.js --staff-full-page`. Never commit it.
+
 ## State
 
 | | |
