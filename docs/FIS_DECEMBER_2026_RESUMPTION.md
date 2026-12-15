@@ -41,6 +41,7 @@ preserved and 6 owner decisions are recorded in
 | Journey 18 | passes |
 | Classic journeys 1, 8–16 | pass, including 9, 10, 12, 13, 15 with real originals |
 | CI on `4795ddd` | 1 failure (journey 16, a test-helper bug), fixed in `fbe525a` |
+| CI on `8e235d8` (all journeys incl. 19 on all 13 forms, synthetic mode) | **success** |
 
 - **Unrelated fix:** `airportVipBooking.test.js` hard-coded a departure
   that stopped being more than 120 hours away on 15 Dec, so the test
