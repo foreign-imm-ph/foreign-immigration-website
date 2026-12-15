@@ -560,7 +560,8 @@
     ".fif-input.fif-input--free{opacity:1;color:transparent;caret-color:var(--fif-green);background:transparent;outline:none;font-family:Helvetica,Arial,sans-serif;padding-left:calc(var(--s)*3px)}",
     "select.fif-input{cursor:pointer}",
     ".fif-hit{position:absolute;inset:-4px 0;width:100%;background:transparent;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:rgba(195,150,59,.25)}",
-    ".fif-hit:focus-visible,.fif-cb:focus-visible{outline:3px solid var(--fif-green);outline-offset:1px}",
+    ".fif-cb:focus-visible{outline:3px solid var(--fif-green);outline-offset:1px}",
+    ".fif-hit:focus-visible{outline:2px solid var(--fif-green);outline-offset:-2px}",
     ".fif-cb{position:absolute;inset:-3px;width:calc(100% + 6px);height:calc(100% + 6px);background:transparent;border:0;cursor:pointer;padding:0}",
     /* guidance indicators + bubble (pointer layouts) */
     ".fif-tr{--d:clamp(18px,calc(var(--s) * 13px),22px);position:absolute;width:var(--d);height:var(--d);margin-top:calc(var(--d) / -2);border-radius:50%;border:1px solid var(--fif-gold);background:var(--fif-cream);color:var(--fif-gold-text);font-size:calc(var(--d) * .55);font-weight:700;line-height:calc(var(--d) - 2px);text-align:center;cursor:pointer;padding:0;z-index:3;box-shadow:0 1px 2px rgba(0,0,0,.15)}",
@@ -651,6 +652,12 @@
     ".fif-issue:focus-visible{outline:3px solid var(--fif-gold);outline-offset:1px}",
     ".fif-sticky{position:sticky;bottom:0;z-index:8;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:#fff;border-top:1px solid #e3ddd0;box-shadow:0 -4px 12px rgba(0,0,0,.06);padding:10px 4px;margin-top:10px}",
     ".fif-sticky form{margin:0}",
+    /* host pages (e.g. the Staff Portal) style bare button:hover; keep ours legible */
+    ".fif .fif-mini:hover,.fif .fif-link:hover,.fif .fif-step:hover:not(:disabled):not([aria-current=step]),.fif .fif-btn--ghost:hover{background:#f2efe6;color:var(--fif-green)}",
+    ".fif .fif-mini--solid:hover,.fif .fif-btn:not(.fif-btn--ghost):hover{background:#145a37;color:#fff}",
+    ".fif .fif-issue:hover{filter:brightness(.96)}",
+    ".fif .fif-x:hover,.fif .fif-sheet-close:hover{background:var(--fif-cream);color:var(--fif-green)}",
+    ".fif .fif-hit:hover,.fif .fif-cb:hover{background:transparent}",
     "@media (prefers-reduced-motion:reduce){.fif *{transition:none!important;scroll-behavior:auto!important}}"
   ].join("\n");
 
@@ -1375,6 +1382,10 @@
       var target = f.kind === "charBox" && xPt < b.left + (viewport.clientWidth / z) * 0.75 ? b.left : xPt - (viewport.clientWidth / z) * 0.6;
       try { viewport.scrollTo({ left: Math.max(b.left, target) * z, behavior: "smooth" }); } catch (err) { viewport.scrollLeft = Math.max(b.left, target) * z; }
     }
+    // overflow-y is hidden, but focusing / scrolling an element into view
+    // can still scroll the crop vertically; it must always show exactly the
+    // section band (its heading and labels included).
+    viewport.addEventListener("scroll", function () { if (viewport.scrollTop !== 0) viewport.scrollTop = 0; });
     var ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(function () { layoutPaper(); renderEditor(); }) : null;
     if (ro) ro.observe(viewport); else window.addEventListener("resize", layoutPaper);
 
@@ -1829,6 +1840,11 @@
       hideTag();
       state.activeEntry = null;
       e.fields.forEach(renderField);
+      // back to the start of the rows, where the form's labels are
+      if (isCrop()) {
+        var start = sectionBox(currentStep().index).left * (state.zoom || 1);
+        try { viewport.scrollTo({ left: start, behavior: "smooth" }); } catch (err) { viewport.scrollLeft = start; }
+      }
       if (!silent) {
         var hit = fieldEls[e.fields[0].key] && fieldEls[e.fields[0].key].box.querySelector(".fif-hit");
         if (hit) hit.focus({ preventScroll: true });

@@ -385,6 +385,9 @@ test.describe("Journey 18: interactive official application form", () => {
     await page.locator("[data-fif-sheet-input]").fill("45 Kamagong Street");
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
+    // closing the editor brings the form view back to the start of the rows
+    await expect.poll(() => page.evaluate(() => document.querySelector('.fif-field[data-field-key="address1"]').getBoundingClientRect().left - document.querySelector("[data-fif-viewport]").getBoundingClientRect().left)).toBeGreaterThanOrEqual(0);
+    expect(await vp.evaluate((v) => v.scrollTop)).toBe(0); // the crop always starts at the section's heading
     await noHorizontalScroll(page);
     await shot(page, "04-mobile-address-section-zh", { fullPage: true });
 
