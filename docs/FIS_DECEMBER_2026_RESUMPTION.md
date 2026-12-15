@@ -4,6 +4,76 @@ Autonomous session, 11–12 December 2026, on `claude/fis-website-planning-r52si
 Supersedes the "Exact next steps for Saturday" in `FIS_SMART_FORMS_HANDOVER.md`
 (October); the release plan is `FIS_PRODUCTION_INTEGRATION_AND_RELEASE.md` §15.
 
+## Update 2 — 15 December 2026: design refinement (awaiting acceptance)
+
+**Owner decision (15 Dec).**
+
+- Accepted: the architecture, shared renderer, answer model,
+  browser-side rendering and PDF equivalence for 2014-13-002. Also
+  approved: keeping the Purpose-line fix on the dev branch.
+- Not yet accepted: the visual implementation, or any rollout to the
+  other 13 forms.
+
+**Done.** Refined on `claude/fis-website-planning-r52sii`:
+
+| Commit | Content |
+|---|---|
+| `81a9861` | Document-first editing, mobile section crops, staff issue summary, confirmed N/A |
+| `8b5aa22` | Polish |
+
+Then this docs commit. Details are in
+[`FIS_INTERACTIVE_FORM_ARCHITECTURE.md`](FIS_INTERACTIVE_FORM_ARCHITECTURE.md)
+§3, §4 and §4a.
+
+- **Customer:**
+  - No permanent question list.
+  - Typing goes into the official boxes, with a compact contextual
+    editor for the selected field.
+  - The form is integrated into the checkout card at document width;
+    "Application Form" wording in six languages.
+- **Mobile:**
+  - Only the active section of the actual form, at a readable zoom.
+  - The form view follows the caret; the page never scrolls sideways.
+  - The bottom sheet stays above the keyboard.
+  - The whole form at review.
+- **Translations:** the customer's language first, the English label
+  once.
+- **Staff:**
+  - Click-to-edit on the form, with a sticky issue summary.
+  - Assistance requests can be resolved without changing the value; the
+    resolution is audited (keys only) and stays visible as history.
+  - Approve is gated on unsaved changes and outstanding issues.
+- **N/A (2014-13-002 only):** printed only for a blank field explicitly
+  confirmed not applicable (by the customer or staff), at approval.
+  Unanswered fields stay blank.
+
+**Tests (local, actual):**
+
+| Suite | Result |
+|---|---|
+| Engine unit (layout + N/A) | 79/79 |
+| Engine suite (real originals) | 274 tests, 246 pass, 0 fail, 28 skipped (unchanged) |
+| Worker vitest | 365 passed, 2 skipped, 4 todo |
+| Journey 18 (6 tests incl. 320 px phone and equivalence) | 6/6 with real assets; 6/6 synthetic |
+| Journeys 1, 6, 8, 12, 14, 16 | pass; 9 and 10 skip without originals |
+| CI on `81a9861` | success |
+
+- **Equivalence after refinement:** identical answers and field values,
+  PDF text identical, 0 differing pixels.
+
+**Blockers and limits:**
+
+- No WebKit/Safari build here, and no real devices. Mobile was checked by
+  Chromium emulation only (Pixel 7; iPhone SE-class at 320 px), so
+  on-screen-keyboard behaviour is unverified.
+- Translated hints still need native review.
+- The government-area outlines are approximate.
+- Repeatable groups (2014-13-006) still cannot be edited in place.
+- Staging and production deploys, and R2 uploads, are still not
+  authorised. The `staff-backgrounds/` asset is not yet in any bucket.
+
+Stopped here for acceptance.
+
 ## Update — 15 December 2026: interactive official-form prototype
 
 Status: **built, awaiting owner acceptance. Stopped here** as instructed.

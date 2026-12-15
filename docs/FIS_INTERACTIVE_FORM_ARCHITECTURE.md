@@ -1,9 +1,13 @@
 # FIS Interactive Official Application Form: Architecture (Prototype)
 
-Status: **prototype, awaiting owner acceptance** (15 December 2026). It is
-enabled for one form only, `2014-13-002` (`svc-bi-clearance`). Nothing has
-been deployed or uploaded, and nothing has been merged. The classic
-questionnaire and its live preview remain the fallback.
+Status: **prototype, design refinement awaiting owner acceptance** (15
+December 2026). The owner accepted the architecture, the shared renderer,
+the answer model, browser-side rendering and the PDF equivalence for this
+form. The refinement in §3–§4 and §4a make the official form itself the
+editor. It is enabled for one form only, `2014-13-002`
+(`svc-bi-clearance`). Nothing has been deployed or uploaded, and nothing
+has been merged. The classic questionnaire and its live preview remain the
+fallback.
 
 ## 1. Flow
 
@@ -44,56 +48,128 @@ Field rects equal the engine's own `highlightRectForField` for all 14
 forms. The browser's value logic equals `resolveFieldValues` for all 14
 forms, for both audiences, using sample data. Both are unit-tested.
 
-## 3. Customer experience
+## 3. Customer experience (refined: the document is the editor)
 
-- **Sections:** sections with a progress bar and a step list. The current
-  section is highlighted and the rest dimmed. A supplementary step holds
-  any FIS-only questions (none on 2014-13-002). The last step is review
-  and submit.
-- **Desktop:** you edit in place over the boxes. The month field is a
-  JAN–DEC list. Gender is a radio pair that marks the official checkbox.
-  A side panel shows the section's questions, "I'm not sure — let FIS
-  help me", and missing, error and overflow messages.
-- **Mobile** (≤760 px or touch): tapping a row of boxes opens a bottom
-  sheet with the native keyboard. The sheet holds guidance, the control,
-  messages, "not sure", and Prev/Next. Characters appear live in the
-  boxes. Escape or the close button dismisses it. The page never scrolls
-  horizontally and never needs pinch-zoom.
-- **Translated guidance:**
-  - Desktop shows a 文 indicator per row (hover, focus or click; Escape
-    closes it).
-  - Mobile shows a tag above the field.
-  - A per-section toggle, "Show translated guidance", is remembered.
-  - Guidance is styled differently from the official wording and is
+There is **no permanent list of questions** beside or below the form, on
+any screen size. Everything happens on the official form.
+
+- **Integrated into checkout:**
+  - While the form is open, the checkout column widens to a document
+    width (about 950 px of form at 1366 px, up from about 620 px).
+  - The step's outer card is flattened, leaving one card with a single
+    compact header: back, service, form number, language.
+  - One short hint line replaces the three instruction paragraphs.
+  - "Questionnaire" is now "Application Form" (申请表, 申請表, 신청서,
+    申請書, Đơn đăng ký) in all six checkout languages.
+- **Desktop:**
+  - Click any row of boxes (or Tab to it) and type: characters go
+    straight into the official boxes.
+  - A compact **contextual editor** appears for that field only:
+    - guidance in the customer's language
+    - validation messages
+    - "I'm not sure — let FIS help me"
+    - "Not applicable" where the form allows it
+    - previous/next
+  - The editor docks at the document's right edge, under the field, so
+    it never covers the start of the rows below.
+  - Keyboard: Tab/Shift+Tab, Enter for the next field, Escape to close.
+  - Month is a JAN–DEC list; gender marks the official checkbox.
+  - Section steps, progress and autosave status sit in one compact
+    toolbar above the form.
+- **Mobile** (≤760 px or touch):
+  - **Only the active section of the actual form** is shown, at a
+    readable zoom: about 300 pt of the form across the screen. Boxes are
+    about 16 px wide on a 390 px phone and about 12 px at 320 px, versus
+    about 8 px for the whole page.
+  - The crop comes from the coordinate metadata (the section's field
+    rects, plus room for the form's own heading and labels). Labels,
+    boxes and geometry are the original ones.
+  - Rows longer than the screen **pan sideways inside the form view**,
+    following the caret. The page itself never scrolls sideways.
+  - Tapping a row opens the bottom-sheet editor. Its position follows
+    the visual viewport, so it stays above the on-screen keyboard with
+    the active field visible above it.
+  - Previous/next move between fields; section navigation sits below.
+  - The review step shows the whole customer-accessible form.
+- **Multilingual guidance:**
+  - The contextual editor and sheet show the customer's language first,
+    with the official English label **once**, secondarily ("表格原文:
+    Last Name").
+  - Desktop row indicators (文, or ? in English) open guidance on hover,
+    focus or click.
+  - A remembered "Show translations on the form" toggle places
+    translated labels beside the official ones. These are styled as
+    guidance, labels only (names and IDs are never translated), and
     never printed.
-  - Hints say not to translate names or ID numbers.
-  - Missing translations fall back to English and are listed in
-    `missingTranslations`.
-- **Validation:** required fields are checked per section. Optional
-  names are never forced to "N/A". The date group is validated (invalid
-  dates, birth dates in the future). Day and year take digits only, and a
-  single-digit day gets a leading zero. **Overflow** is shown as "+n" on
-  the field plus a localized message. The value is kept, never truncated,
-  and the server guard is unchanged.
-- **Persistence:** autosave runs 0.9 s after typing ("Saving…" / "All
-  changes saved") and retries on error. A resumed draft opens at the
-  first incomplete section. The language is sent with every save, so it
-  carries through checkout and the portal.
+- **Validation** is unchanged:
+  - required fields per section
+  - optional names never forced
+  - date-group checks
+  - overflow shown and never truncated, with the server guard kept
+- **Persistence** is unchanged: autosave, resume at the first incomplete
+  section, and the language saved with the draft.
 
-## 4. Staff mode
+## 4. Staff mode (refined)
 
-- **Layout:** the same renderer on the full official page, with a sticky
-  save bar and a dirty counter. Approve is disabled while there are
-  unsaved changes.
-- **Markers:** customer fields, staff fields, "needs review" (customer
-  asked FIS) and protected areas are each drawn differently. These are
-  editor markers only and are never printed.
-- **Protected areas:** the government-only areas (CCS window, Claim Stub)
-  and the wet-ink signature are not editable, and they are listed by
-  name.
-- **Rules:** customer answers can be corrected but not blanked. Saving
-  goes through the existing audited routes. Answers stay separate:
-  customer keys go to `customer-fields`, staff keys to `staff-fields`.
+- **Layout:**
+  - The full official page, with no side questionnaire.
+  - Staff click a field and type into it on the form. Customer
+    corrections go to text, date and select fields; staff fields are
+    entered directly.
+  - The same contextual editor shows, for that field:
+    - the customer's original answer, when changed
+    - the assistance request, with **Mark resolved**
+    - the N/A state
+    - staff-required and validation messages
+    - per-field history (who resolved or corrected what, and when, from
+      the audit log)
+  - Keyboard: Tab/Shift+Tab/Enter.
+- **Issue summary:** a sticky bar above the form lists only what needs
+  attention, as buttons that select the field:
+  - customer help requests
+  - required staff fields
+  - overflow and invalid dates
+  - N/A decisions
+- **Approve:** disabled while there are unsaved changes or outstanding
+  issues, with the reason shown. The server-side checks are unchanged.
+- **Assistance requests:** the customer's request stays visible until
+  staff supply a value or mark it resolved. The resolution is recorded in
+  the audit row (`resolvedAssistanceRequests`, keys only), so it remains
+  visible afterwards.
+- **Protected areas:** the CCS window, Claim Stub and wet-ink signature
+  are shown as protected and never editable. Authorization (Cloudflare
+  Access), separate answer stores and audited routes are unchanged. A
+  customer answer cannot be blanked.
+
+## 4a. Official "Write N/A if not applicable" (2014-13-002 only)
+
+The form's own Instructions, item 1, say to write N/A if not applicable,
+while the December fix made middle name and aliases optional. Three
+states are now kept apart in the existing customer answers:
+
+| State | Stored as | Printed |
+|---|---|---|
+| Unanswered | blank | blank |
+| Needs FIS assistance | `__unsureFields` (existing) | blank until staff supply a value |
+| Confirmed not applicable | `__notApplicableFields` | **N/A**, only on the final documents |
+
+- **Customer:** one "Not applicable — I don't have one" choice in the
+  editor. They never type N/A. It shows as a grey pending N/A: "FIS staff
+  review it before N/A is printed".
+- **Staff:** see each eligible field as "prints N/A" or "blank — confirm
+  N/A or leave blank". They can confirm or withdraw it through the
+  existing audited customer-fields route (`notApplicable` in the audit
+  metadata, keys only).
+- **Engine:**
+  - `questionnaire.json` → `officialNotApplicable` (schema-validated)
+    lists `middleName`, `otherName1` and `otherName2` for this form only.
+  - `lib/not-applicable.js` applies it once, at approval, to blank and
+    confirmed fields.
+  - Unanswered fields, staff fields, government areas, continuation
+    lines and signatures are never touched. There is no rule for any
+    other form.
+- **Verified:** on the final staff PDF, a confirmed middle name prints
+  N/A and the unanswered aliases stay blank.
 
 ## 5. Assessment
 
@@ -120,7 +196,9 @@ forms, for both audiences, using sample data. Both are unit-tested.
   | Staff PDF | text identical; 0 of 1,105,016 pixels differ at 100 dpi |
   | Customer copy | text identical; 0 of 538,065 pixels differ |
 
-  The bytes differ only because of the PDF `ModDate`.
+  The bytes differ only because of the PDF `ModDate`. Re-measured after
+  the design refinement, with identical results (the refinement changes
+  no answer shapes).
 
 ## 6. Defect fixed along the way (affects production)
 
@@ -143,6 +221,13 @@ Per form:
 3. Generate and upload `staff-backgrounds/<id>.png` with
    `--staff-full-page`. This is an R2 write and needs approval.
 4. Add one e2e smoke test.
+5. Decide, from the form's own instructions, whether it needs an
+   `officialNotApplicable` rule, and for which optional fields. This is
+   an owner or FIS decision per form; nothing is applied by default.
+6. Check the mobile section crops. The translated row labels in a crop
+   sit about 175 pt from the margin, past this form's printed labels.
+   Forms with longer printed labels need a per-form offset in the
+   presentation file. This is a small change, not yet made.
 
 Readiness from the layout builder:
 
@@ -164,15 +249,19 @@ staff editing of conditional questions, makes up the larger share.
   - Per-keystroke work now runs in the browser, so the Worker does less
     work per customer than the classic live preview.
 - **Maintenance:**
-  - One renderer of about 1,700 lines, with no build step.
+  - One renderer of about 1,900 lines, with no build step.
   - The geometry comes from the existing coordinate maps, so a corrected
     map fixes the PDF and the editor together.
   - Translations live in the presentation file and need native review.
 - **Risks:**
   - The government-area rectangles are approximate (editor markers only,
     never printed).
-  - The interactive form has not been tested on real iOS or Android
-    devices; only Playwright emulation of a Pixel 7.
+  - The interactive form has **not** been tested on real iOS or Android
+    devices, nor in WebKit/Safari: no WebKit build is installed in this
+    environment. Mobile checks are Chromium emulation of a Pixel 7
+    (412 px) and an iPhone SE-class profile (320 px, touch). The
+    keyboard-avoidance code (visualViewport) is therefore unverified on
+    a real on-screen keyboard.
   - Hints are machine-quality and await native review.
 
 ## 9. How the owner can test
