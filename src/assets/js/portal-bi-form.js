@@ -923,6 +923,21 @@
         : stepContentHtml + navHtml);
     }
 
+    if (ui.mode === "interactive") {
+      // The official form is the page's working surface: one compact
+      // header (back, service, form number, language) and no further
+      // instructions -- the form view carries its own one-line hint.
+      return '<div class="card portal-detail-card portal-bi-form-detail portal-bi-form-detail--interactive" data-submission-id="' + submission.id + '" data-lang="' + lang + '">' +
+        '<div class="portal-fif-head">' +
+        '<button type="button" class="btn btn-secondary portal-bi-form-back">' + escapeHtml(t(lang, "backToApplication")) + '</button>' +
+        '<div class="portal-fif-titles"><h2>' + escapeHtml(submission.serviceName || questionnaire.formId) + '</h2>' +
+        '<span class="muted">' + escapeHtml(t(lang, "technicalReferenceLabel")) + ' ' + escapeHtml(submission.technicalReference || questionnaire.formId) + '</span></div>' +
+        '<label class="portal-fif-lang">' + escapeHtml(t(lang, "languageLabel")) + ' <select class="portal-bi-form-lang">' + langOptions + '</select></label>' +
+        '</div>' +
+        bodyHtml +
+        previewHtml +
+        '</div>';
+    }
     return '<div class="card portal-detail-card portal-bi-form-detail" data-submission-id="' + submission.id + '" data-lang="' + lang + '">' +
       '<button type="button" class="btn btn-secondary portal-bi-form-back">' + escapeHtml(t(lang, "backToApplication")) + '</button>' +
       '<h2>' + escapeHtml(submission.serviceName || questionnaire.formId) + '</h2>' +
@@ -1005,6 +1020,8 @@
 
     function mountInteractive(host, data, lang, switchToClassic) {
       var submission = data.submission;
+      // Lets the host page give the form a working width (style.css).
+      document.documentElement.classList.add("fis-fif-active");
       interactiveInstance = window.FisInteractiveForm.mount(host, {
         mode: "customer",
         lang: lang,
@@ -1013,7 +1030,6 @@
         answers: submission.answers || {},
         editable: true,
         title: submission.serviceName,
-        hideTitle: true, // the detail card above already shows the service and form number
         onSaveDraft: function (answers) {
           return window
             .portalFetch("/api/bi-forms/" + submissionId + "/draft", { method: "PATCH", body: JSON.stringify({ answers: answers, preferredLanguage: lang }) })
@@ -1046,6 +1062,7 @@
       try { interactiveInstance.flushSave(); } catch (e) { /* ignore */ }
       interactiveInstance.destroy();
       interactiveInstance = null;
+      document.documentElement.classList.remove("fis-fif-active");
     }
 
     function renderInto(data, docsData, lang, ui) {

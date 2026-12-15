@@ -173,3 +173,40 @@ test("presentation files reference only existing field keys", () => {
     assert.doesNotThrow(() => buildInteractiveLayout(coordinateMap, questionnaire, { audience: "staff", presentation }));
   }
 });
+
+// ---- form-specific "Write N/A if not applicable" (lib/not-applicable.js) ----
+const { applyConfirmedNotApplicable, notApplicableRule } = require(path.join(ENGINE, "not-applicable"));
+
+test("N/A rule: only 2014-13-002 declares one, for its optional name fields", () => {
+  const withRule = FORM_IDS.filter((id) => notApplicableRule(loadFormConfig(id).questionnaire));
+  assert.deepStrictEqual(withRule, ["2014-13-002"]);
+  const { questionnaire } = loadFormConfig("2014-13-002");
+  const rule = notApplicableRule(questionnaire);
+  assert.deepStrictEqual(rule.dataKeys, ["middleName", "otherName1", "otherName2"]);
+  for (const k of rule.dataKeys) {
+    const q = questionnaire.questions.find((x) => x.dataKey === k);
+    assert.ok(q && q.required === false, `${k} must be an optional customer question`);
+  }
+});
+
+test("N/A rule: confirmed + blank prints N/A; unanswered, answered and unlisted fields are untouched", () => {
+  const { questionnaire } = loadFormConfig("2014-13-002");
+  const data = {
+    lastName: "REYES", middleName: "", otherName1: "MARY", otherName2: undefined, purposeLine2: "",
+    __notApplicableFields: ["middleName", "otherName1", "purposeLine2"],
+  };
+  const out = applyConfirmedNotApplicable(questionnaire, data);
+  assert.strictEqual(out.middleName, "N/A"); // confirmed + blank
+  assert.strictEqual(out.otherName1, "MARY"); // a real answer always wins
+  assert.strictEqual(out.otherName2, undefined); // unanswered stays blank
+  assert.strictEqual(out.purposeLine2, ""); // not a listed field (continuation line)
+  assert.strictEqual(data.middleName, ""); // input not mutated
+  const { questionnaire: cdr } = loadFormConfig("CCS-A-CDR-2016");
+  assert.strictEqual(applyConfirmedNotApplicable(cdr, { middleName: "", __notApplicableFields: ["middleName"] }).middleName, "");
+});
+
+test("N/A rule: resolved values reach the drawn field through the normal bindings", () => {
+  const { questionnaire } = loadFormConfig("2014-13-002");
+  const resolved = resolveFieldValues(questionnaire.fieldBindings, applyConfirmedNotApplicable(questionnaire, { middleName: "", __notApplicableFields: ["middleName"] }));
+  assert.strictEqual(resolved.values.middleName, "N/A");
+});

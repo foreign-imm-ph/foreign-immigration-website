@@ -27,6 +27,7 @@
 // Pure: no pdf-lib, no fs -- importable by the Worker and its test harness.
 const { getRegions, getCanvasDimsForRegions, mapPointToCanvasTdPt } = require("./canvas-geometry");
 const { fieldsForAudience } = require("./field-permissions");
+const { notApplicableRule } = require("./not-applicable");
 
 const LAYOUT_VERSION = 1;
 const FIELD_COLLECTIONS = [
@@ -275,6 +276,15 @@ function buildInteractiveLayout(coordinateMap, questionnaire, opts = {}) {
     sections,
     supplementaryQuestionIds,
   };
+
+  // Form-specific "Write N/A if not applicable" rule (lib/not-applicable.js),
+  // limited to the listed customer dataKeys that actually have a field here.
+  const naRule = notApplicableRule(questionnaire);
+  if (naRule) {
+    const onForm = new Set(fields.filter((f) => f.owner === "customer" && f.source.type === "direct").map((f) => f.source.dataKey));
+    const dataKeys = naRule.dataKeys.filter((k) => onForm.has(k));
+    if (dataKeys.length) layout.notApplicable = { value: naRule.value, dataKeys, officialInstruction: naRule.officialInstruction || "" };
+  }
 
   if (audience === "staff") {
     // Government-reserved / wet-ink areas: shown to staff as protected,

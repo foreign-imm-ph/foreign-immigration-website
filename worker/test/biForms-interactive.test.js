@@ -222,4 +222,54 @@ describe("staff interactive editor", () => {
     const again = await getSubmissionById(env.DB, submission.id);
     expect(JSON.parse(again.customer_answers_json).mobile).toBeUndefined();
   });
+
+  it("staff resolve assistance requests and confirm N/A through the same audited route; keys only in the audit row", async () => {
+    await env.BI_FORMS_LIBRARY.put(`staff-backgrounds/${FORM}.png`, PNG);
+    const { submission, staff, client } = await setup();
+    await env.DB.prepare("UPDATE bi_form_submissions SET customer_answers_json = ? WHERE id = ?")
+      .bind(JSON.stringify({ lastName: "REYES", firstName: "MARIA", otherName1: "MARY", __unsureFields: ["placeOfBirth", "citizenship"], __notApplicableFields: ["otherName2"] }), submission.id)
+      .run();
+    await transitionStatus(env.DB, await getSubmissionById(env.DB, submission.id), "submitted", { clientId: client.id });
+    await transitionStatus(env.DB, await getSubmissionById(env.DB, submission.id), "under_review", { staffEmail: staff.email });
+
+    const resp = await staffRequest(`/staff/bi-forms/${submission.id}/customer-fields`, {
+      method: "POST",
+      staffEmail: staff.email,
+      body: {
+        __resolveAssistance: "citizenship",
+        // middleName confirmed N/A; otherName2 withdrawn; otherName1 has a real
+        // answer (never N/A); lastName/passportNumber are not N/A fields on this form.
+        __notApplicableFields: "middleName,otherName1,lastName,passportNumber",
+      },
+    });
+    expect(resp.status).toBe(303);
+    const customer = JSON.parse((await getSubmissionById(env.DB, submission.id)).customer_answers_json);
+    expect(customer.__unsureFields).toEqual(["placeOfBirth"]);
+    expect(customer.__notApplicableFields).toEqual(["middleName"]);
+    expect(customer.otherName1).toBe("MARY");
+    expect(customer.middleName).toBeUndefined(); // nothing typed into the stored answers
+
+    const audit = await env.DB.prepare("SELECT metadata FROM audit_log WHERE target_id = ? AND action = 'completed_or_corrected_bi_form_customer_answers'").bind(submission.id).first();
+    const meta = JSON.parse(audit.metadata);
+    expect(meta).toEqual({ fields: [], resolvedAssistanceRequests: ["citizenship"], notApplicable: { confirmed: ["middleName"], withdrawn: ["otherName2"] } });
+    expect(audit.metadata).not.toContain("REYES");
+
+    // The editor shows that history (keys, staff email, time).
+    const html = await (await staffRequest(`/staff/bi-forms/${submission.id}/interactive`, { staffEmail: staff.email })).text();
+    const data = JSON.parse(html.match(/<script type="application\/json" id="fif-data">([\s\S]*?)<\/script>/)[1]);
+    expect(data.history.citizenship[0]).toMatchObject({ kind: "assistanceResolved", by: staff.email });
+    expect(data.history.middleName[0]).toMatchObject({ kind: "naConfirmed" });
+    expect(data.history.otherName2[0]).toMatchObject({ kind: "naWithdrawn" });
+    expect(data.layout.notApplicable).toMatchObject({ value: "N/A", dataKeys: ["middleName", "otherName1", "otherName2"] });
+  });
+
+  it("N/A confirmations are ignored for a form without an officialNotApplicable rule", async () => {
+    const { submission, staff, client } = await setup("CCS-A-CDR-2016");
+    await env.DB.prepare("UPDATE bi_form_submissions SET customer_answers_json = ? WHERE id = ?").bind(JSON.stringify({ lastName: "REYES" }), submission.id).run();
+    await transitionStatus(env.DB, await getSubmissionById(env.DB, submission.id), "submitted", { clientId: client.id });
+    await transitionStatus(env.DB, await getSubmissionById(env.DB, submission.id), "under_review", { staffEmail: staff.email });
+    await staffRequest(`/staff/bi-forms/${submission.id}/customer-fields`, { method: "POST", staffEmail: staff.email, body: { __notApplicableFields: "middleName" } });
+    const customer = JSON.parse((await getSubmissionById(env.DB, submission.id)).customer_answers_json);
+    expect(customer.__notApplicableFields).toBeUndefined();
+  });
 });

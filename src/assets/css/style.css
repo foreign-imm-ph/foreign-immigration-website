@@ -2599,3 +2599,40 @@ body.language-gateway-open {
     display: none !important;
   }
 }
+
+/* ------------------------------------------------------------------
+   Interactive official application form (src/assets/js/interactive-form.js)
+   While it is mounted (html.fis-fif-active) the official form is the
+   page's working surface: the checkout column widens to a document
+   width, the step's outer card is flattened so there is exactly one
+   container, and the detail card's header is a single compact row.
+   ------------------------------------------------------------------ */
+.fis-fif-active #instant-services-apply-content { max-width: none; }
+.fis-fif-active .wrap.prose { max-width: min(1040px, 100%); }
+.fis-fif-active #instant-services-apply-content > .card {
+  background: none;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.fis-fif-active #instant-services-apply-content > .card:hover { transform: none; }
+.fis-fif-active #instant-services-apply-content > .card > p:first-child { margin: 0 0 0.5rem; color: var(--color-muted, #626862); font-size: 0.95rem; }
+.portal-bi-form-detail--interactive { padding: 1rem 1.25rem 1.25rem; }
+.portal-bi-form-detail--interactive:hover { transform: none; }
+.portal-fif-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.portal-fif-head .portal-bi-form-back { padding: 0.35rem 0.8rem; min-height: 40px; }
+.portal-fif-titles { flex: 1 1 14rem; min-width: 0; }
+.portal-fif-titles h2 { margin: 0; font-size: 1.2rem; line-height: 1.25; }
+.portal-fif-titles .muted { font-size: 0.82rem; }
+.portal-fif-lang { font-size: 0.85rem; white-space: nowrap; }
+.portal-fif-lang select { margin-left: 0.25rem; }
+@media (max-width: 600px) {
+  .portal-bi-form-detail--interactive { padding: 0.75rem; border-left: 0; border-right: 0; border-radius: 0; margin-left: -1rem; margin-right: -1rem; }
+  .portal-fif-titles h2 { font-size: 1.05rem; }
+}

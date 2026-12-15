@@ -67,7 +67,7 @@ test.describe("Journey 10: 2021-03-001 Travel Pass (newly automated this session
     // Real multi-step wizard, real 2021-03-001 questionnaire -- including
     // its 3 select-type questions (visaType: 4 options, gender: 2,
     // maritalStatus: 6), all handled generically.
-    await expect(page.locator("text=Please complete the following questionnaire")).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("text=Please complete the application form below")).toBeVisible({ timeout: 15_000 });
     await fillGenericQuestionnaireAndSubmit(page);
 
     await page.waitForSelector("#instant-services-tier-form", { timeout: 15_000 });

@@ -3,11 +3,15 @@
 //
 // Customers and staff enter data directly on the official form, rendered in
 // the browser from the existing coordinate map (no server rasterization per
-// keystroke). Covers: desktop in-place entry, mobile bottom-sheet entry with
-// contextual translation (Chinese), keyboard-accessible guidance, section
-// validation, optional fields, invalid dates, overflow without truncation,
-// autosave + resume, submit, staff editing on the full page with protected
-// areas, approval, the generated PDF, and old-vs-new equivalence.
+// keystroke). The document itself is the editing surface: no permanent list
+// of questions beside or below it. Covers: desktop in-place entry with a
+// contextual editor for the selected field, keyboard navigation and
+// guidance, mobile section crops with a bottom-sheet editor and contextual
+// translation (Chinese), section validation, optional fields, confirmed
+// "not applicable", invalid dates, overflow without truncation, autosave +
+// resume, submit, staff editing on the full page (issue summary,
+// assistance-request resolution, N/A review, protected areas), approval,
+// the generated PDF, and old-vs-new equivalence.
 //
 // Confidential-asset policy (same as journeys 9/10/12/13/15): the real
 // background PNGs and the original PDF are derived from confidential BI
@@ -61,7 +65,7 @@ const ANSWERS = {
   provinceZip: "Metro Manila 1203",
   passportNumber: "PAB998877",
 };
-const STAFF_VALUES = { landline: "N/A", mobile: "09281234567", purposeLine1: "Employment visa renewal (fictional test data)" };
+const STAFF_VALUES = { landline: "0288881234", mobile: "09281234567", purposeLine1: "Employment visa renewal (fictional test data)" };
 
 function r2Put(key, file, type) {
   execFileSync("npx", ["wrangler", "r2", "object", "put", `fis-bi-forms-library/${key}`, "--local", "--file", file, "--content-type", type], { cwd: WORKER_DIR, encoding: "utf8", stdio: "pipe" });
@@ -147,11 +151,21 @@ test.describe("Journey 18: interactive official application form", () => {
     installBackgrounds();
   });
 
-  test("desktop: fill the official form in place, guidance by keyboard, validation, autosave + resume, submit", async ({ page }) => {
-    test.setTimeout(120_000);
+  test("desktop: the official form is the editor -- in place typing, contextual editor, keyboard, validation, N/A, autosave + resume, submit", async ({ page }) => {
+    test.setTimeout(150_000);
     await page.setViewportSize({ width: 1366, height: 900 });
     const { submissionId } = await openInteractive(page, { label: "desk" });
     await noHorizontalScroll(page);
+
+    // Integrated into the checkout page: one card, a document-width
+    // workspace, no permanent question list, "Application Form" wording.
+    await expect(page.locator("[data-fif-guide], [data-fif-entry-tr], [data-fif-staff-input]")).toHaveCount(0);
+    await expect(page.locator(".journey-progress, body")).toContainText("Application Form");
+    const widths = await page.evaluate(() => ({ paper: document.querySelector("[data-fif-paper]").getBoundingClientRect().width, card: document.querySelector(".portal-bi-form-detail").getBoundingClientRect() }));
+    expect(widths.paper).toBeGreaterThan(850); // was ~620px inside the 42em checkout column
+    const cardRight = widths.card.right;
+    expect(cardRight).toBeLessThanOrEqual(1366);
+    await shot(page, "01-desktop-integrated-workspace", { fullPage: true });
 
     // Controls sit exactly on the layout's rects (coordinate-map geometry).
     const placement = await page.evaluate(() => {
@@ -170,11 +184,38 @@ test.describe("Journey 18: interactive official application form", () => {
     await expect(page.locator("[data-fif-section-alert] .fif-alert")).toBeVisible();
     await expect(page.locator('.fif-field[data-field-key="lastName"]')).toHaveAttribute("data-missing", "true");
     await expect(page.locator('.fif-field[data-field-key="middleName"]')).toHaveAttribute("data-missing", "false");
+    // ...and the first missing field is selected, with its contextual editor.
+    await expect(page.locator('[data-fif-input="lastName"]')).toBeFocused();
+    await expect(page.locator('[data-fif-pop="q:lastName"] [data-fif-missing]')).toBeVisible();
 
-    await typeInPlace(page, "lastName", ANSWERS.lastName);
+    // Typed straight into the official boxes; the contextual editor shows
+    // guidance for THIS field only, the label once.
+    await page.keyboard.type(ANSWERS.lastName);
     await expect.poll(() => charsOf(page, "lastName")).toBe("REYES");
-    await typeInPlace(page, "firstName", ANSWERS.firstName);
-    await expect.poll(() => charsOf(page, "firstName")).toBe("MARIA CLARA".replace(" ", ""));
+    const pop = page.locator('[data-fif-pop="q:lastName"]');
+    await expect(pop).toContainText("Last Name");
+    await expect(pop).toContainText("Exactly as printed in your passport");
+    expect(await pop.locator(".fif-g-official").count()).toBe(0); // English UI: no duplicate official label
+    await expect(page.locator("[data-fif-pop]")).toHaveCount(1);
+    await shot(page, "02-desktop-contextual-editing");
+
+    // Keyboard: Enter moves to the next field on the form.
+    await page.keyboard.press("Enter");
+    await expect(page.locator('[data-fif-input="firstName"]')).toBeFocused();
+    await expect(page.locator('[data-fif-pop="q:firstName"]')).toBeVisible();
+    await page.keyboard.type(ANSWERS.firstName);
+    await expect.poll(() => charsOf(page, "firstName")).toBe("MARIACLARA");
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-fif-pop]")).toHaveCount(0);
+    await expect(page.locator('[data-fif-input="firstName"]')).toBeFocused();
+
+    // Optional field with the form's own "Write N/A if not applicable":
+    // one click, never typed by the customer, shown as a pending N/A.
+    await page.click('[data-fif-input="middleName"]');
+    await page.click('[data-fif-na="middleName"]');
+    await expect.poll(() => charsOf(page, "middleName")).toBe("N/A");
+    await expect(page.locator('.fif-field[data-field-key="middleName"]')).toHaveAttribute("data-na", "true");
+    await expect(page.locator('[data-fif-pop="q:middleName"]')).toContainText("FIS staff review it");
 
     // Guidance indicator: keyboard focus shows it, Escape dismisses it.
     const tr0 = page.locator('[data-fif-tr="0"]');
@@ -207,7 +248,6 @@ test.describe("Journey 18: interactive official application form", () => {
     await expect(page.locator('.fif-field[data-field-key="genderM"] .fif-check')).toHaveCount(0);
     await typeInPlace(page, "placeOfBirth", ANSWERS.placeOfBirth);
     await typeInPlace(page, "citizenship", ANSWERS.citizenship);
-    await shot(page, "01-desktop-customer-section2", { fullPage: true });
     await page.click("[data-fif-next]");
 
     // Section 3: overflow is warned, never truncated.
@@ -216,7 +256,7 @@ test.describe("Journey 18: interactive official application form", () => {
     await expect(page.locator('[data-fif-overflow="address1"]')).toBeVisible();
     await expect(page.locator('[data-fif-overflow-msg="q:address1"]')).toContainText("more character");
     await expect(page.locator('[data-fif-input="address1"]')).toHaveValue(longAddress);
-    await shot(page, "05-desktop-overflow-warning", { fullPage: true });
+    await shot(page, "11-desktop-overflow-warning");
     await typeInPlace(page, "address1", ANSWERS.address1);
     await expect(page.locator('[data-fif-overflow="address1"]')).toHaveCount(0);
     await typeInPlace(page, "barangay", ANSWERS.barangay);
@@ -228,43 +268,74 @@ test.describe("Journey 18: interactive official application form", () => {
     await expect(page.locator("[data-fif-save]")).toHaveText("All changes saved", { timeout: 10_000 });
     const saved = JSON.parse(submissionRow(submissionId).customer_answers_json);
     expect(saved.passportNumber).toBe(ANSWERS.passportNumber);
+    expect(saved.__notApplicableFields).toEqual(["middleName"]);
     await page.reload();
     await expect(page.locator("[data-fif-root]")).toBeVisible({ timeout: 15_000 });
     await expect.poll(() => charsOf(page, "passportNumber")).toBe("PAB998877");
     await expect.poll(() => charsOf(page, "lastName")).toBe("REYES");
+    await expect.poll(() => charsOf(page, "middleName")).toBe("N/A");
 
-    // Everything required is filled in, so the resumed draft opens at
-    // review, with every section still reachable from the step list.
+    // Everything required is filled in, so the resumed draft opens at the
+    // review: the whole customer-accessible form, a summary, submit.
     await expect(page.locator("[data-fif-submit]")).toBeVisible();
     await expect(page.locator('[data-fif-step="0"]')).toBeEnabled();
     await expect(page.locator(".fif-alert--ok")).toBeVisible();
-    await shot(page, "02-desktop-customer-review", { fullPage: true });
+    await expect(page.locator("[data-fif-review-na]")).toHaveAttribute("data-fif-review-na", "1");
+    await expect(page.locator(".fif-dim").first()).toHaveCSS("height", "0px");
+    await shot(page, "06-customer-final-review", { fullPage: true });
     await page.click("[data-fif-submit]");
     await expect.poll(() => submissionRow(submissionId).status, { timeout: 15_000 }).toBe("submitted");
     const final = JSON.parse(submissionRow(submissionId).customer_answers_json);
-    const { __unsureFields, ...rest } = final;
+    const { __unsureFields, __notApplicableFields, middleName, ...rest } = final;
     expect(__unsureFields).toEqual([]);
+    expect(__notApplicableFields).toEqual(["middleName"]);
+    expect(middleName || "").toBe(""); // never typed: N/A is applied only to the final documents, after staff review
     expect(rest).toEqual(ANSWERS);
   });
 
-  test("mobile (Chinese): bottom-sheet editor, live boxes, contextual translation, persistence of language", async ({ browser }) => {
-    test.setTimeout(120_000);
+  test("mobile (Chinese): only the active section of the form, readable; bottom-sheet editor; contextual translation; persistence of language", async ({ browser }) => {
+    test.setTimeout(150_000);
     const context = await browser.newContext({ ...devices["Pixel 7"] });
     const page = await context.newPage();
     const { submissionId } = await openInteractive(page, { lang: "zh-CN", label: "mob" });
     await expect(page.locator("[data-fif-root]")).toHaveAttribute("lang", "zh-CN");
     await noHorizontalScroll(page);
     await expect(page.locator("[data-fif-input]")).toHaveCount(0); // touch layout: no tiny in-place inputs
+    await expect(page.locator("[data-fif-guide], [data-fif-entry-tr]")).toHaveCount(0); // no list of questions under the form
+
+    // Only the Name section of the actual form, at a readable size: the
+    // form view is cropped from the same document to that section's rows.
+    const vp = page.locator("[data-fif-viewport]");
+    await expect(vp).toHaveAttribute("data-crop", "true");
+    await expect(vp).toHaveAttribute("data-section", "names");
+    const geo = await page.evaluate(() => {
+      const v = document.querySelector("[data-fif-viewport]").getBoundingClientRect();
+      const r = (k) => document.querySelector(`.fif-field[data-field-key="${k}"]`).getBoundingClientRect();
+      const ln = r("lastName");
+      return { vTop: v.top, vBottom: v.bottom, vHeight: v.height, lnTop: ln.top, alias2Bottom: r("otherName2").bottom, dobTop: r("dobDay").top, addrTop: r("address1").top, boxPx: ln.width / 39 };
+    });
+    expect(geo.lnTop).toBeGreaterThan(geo.vTop);
+    expect(geo.alias2Bottom).toBeLessThanOrEqual(geo.vBottom + 1);
+    expect(geo.dobTop).toBeGreaterThanOrEqual(geo.vBottom - 2); // the birth rows are outside the crop
+    expect(geo.addrTop).toBeGreaterThan(geo.vBottom);
+    expect(geo.boxPx).toBeGreaterThan(14); // ~16px boxes, vs ~8px for the whole page at this width
+    expect(geo.vHeight).toBeLessThan(260);
 
     await page.locator('[data-fif-hit="lastName"]').tap();
     const sheet = page.locator("[data-fif-sheet]");
     await expect(sheet).toBeVisible();
-    await expect(page.locator("[data-fif-sheet-guide]")).toContainText("姓");
-    await expect(page.locator("[data-fif-sheet-guide]")).toContainText("Last Name");
+    // Customer's language first, the official English label once, secondarily.
+    const guide = page.locator("[data-fif-sheet-guide]");
+    await expect(guide.locator(".fif-g-label")).toHaveText("姓");
+    await expect(guide.locator(".fif-g-official")).toHaveText("表格原文: Last Name");
+    expect(((await guide.textContent()) || "").split("Last Name").length - 1).toBe(1);
     await expect(page.locator("[data-fif-tag]")).toContainText("姓");
     await page.locator("[data-fif-sheet-input]").fill("Chen");
     await expect.poll(() => charsOf(page, "lastName")).toBe("CHEN");
-    await shot(page, "03-mobile-contextual-translation-zh");
+    // the active field stays visible above the sheet
+    const above = await page.evaluate(() => document.querySelector('.fif-field[data-field-key="lastName"]').getBoundingClientRect().bottom <= document.querySelector("[data-fif-sheet]").getBoundingClientRect().top);
+    expect(above).toBe(true);
+    await shot(page, "05-mobile-contextual-translation-zh");
 
     await page.locator("[data-fif-sheet-next]").tap();
     await page.locator("[data-fif-sheet-input]").fill("Wei");
@@ -272,41 +343,84 @@ test.describe("Journey 18: interactive official application form", () => {
     await expect(sheet).toBeHidden();
     await expect(page.locator("[data-fif-tag]")).toHaveCount(0);
     await noHorizontalScroll(page);
-    await shot(page, "04-mobile-customer-zh", { fullPage: true });
+    await shot(page, "03-mobile-name-section-zh", { fullPage: true });
 
-    // Section-wide translated guidance toggle.
+    // Persistent translated labels on the form (remembered), labels only.
     await page.locator("[data-fif-showtr]").check();
-    await expect(page.locator('[data-fif-entry-tr="q:lastName"]')).toContainText("姓");
-    await expect(page.locator('[data-fif-entry-tr="q:lastName"]')).toContainText("不要翻译");
+    await expect(page.locator('[data-fif-rowtag="0"]')).toHaveText("姓");
 
-    // Invalid date and overflow inside the sheet.
+    // Section 2 (birth): invalid date and gender through the sheet; one
+    // field left to FIS.
+    await page.locator("[data-fif-next]").tap();
+    await expect(vp).toHaveAttribute("data-section", "birth");
     await page.locator('[data-fif-hit="dobDay"]').tap();
     await page.locator("[data-fif-sheet-input]").fill("31");
-    await page.locator('[data-fif-hit="dobMonth"]').tap();
+    await page.locator("[data-fif-sheet-next]").tap();
     await page.locator("[data-fif-sheet-input]").selectOption("FEB");
-    await page.locator('[data-fif-hit="dobYear"]').tap();
+    await page.locator("[data-fif-sheet-next]").tap();
     await page.locator("[data-fif-sheet-input]").fill("1988");
     await expect(page.locator('[data-fif-sheet-msgs] [data-fif-error="invalidDate"]')).toContainText("此日期不存在");
+    await page.locator("[data-fif-sheet-prev]").tap();
+    await page.locator("[data-fif-sheet-prev]").tap();
+    await page.locator("[data-fif-sheet-input]").fill("28");
+    await page.locator("[data-fif-sheet-close]").tap();
+    await page.locator('[data-fif-hit="genderM"]').tap();
+    await page.locator('[data-fif-sheet-option="M"]').check();
+    await page.locator("[data-fif-sheet-next]").tap(); // -> place of birth
+    await page.locator("[data-fif-sheet-unsure]").check();
+    await page.locator("[data-fif-sheet-next]").tap(); // -> citizenship
+    await page.locator("[data-fif-sheet-input]").fill("Chinese");
+    await page.locator("[data-fif-sheet-close]").tap();
+    await expect.poll(() => charsOf(page, "dobDay")).toBe("28");
+
+    // Section 3 (address): overflow inside the sheet, value kept.
+    await page.locator("[data-fif-next]").tap();
+    await expect(vp).toHaveAttribute("data-section", "address");
     await page.locator('[data-fif-hit="address1"]').tap();
     const long = "Unit 1203 Tower Two The Residences at Greenbelt Esperanza Street";
     await page.locator("[data-fif-sheet-input]").fill(long);
-    await expect(page.locator('[data-fif-sheet-msgs] [data-fif-overflow-msg]')).toContainText("个字符");
+    await expect(page.locator("[data-fif-sheet-msgs] [data-fif-overflow-msg]")).toContainText("个字符");
     await expect(page.locator("[data-fif-sheet-input]")).toHaveValue(long);
-    await shot(page, "06-mobile-validation-overflow-zh");
+    await shot(page, "10-mobile-validation-overflow-zh");
+    await page.locator("[data-fif-sheet-input]").fill("45 Kamagong Street");
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
+    await noHorizontalScroll(page);
+    await shot(page, "04-mobile-address-section-zh", { fullPage: true });
 
-    // "I'm not sure" is stored as __unsureFields, never as an answer.
-    await page.locator('[data-fif-hit="placeOfBirth"]').tap();
-    await page.locator("[data-fif-sheet-unsure]").check();
-    await page.locator("[data-fif-sheet-close]").tap();
-    await expect.poll(() => JSON.parse(submissionRow(submissionId).customer_answers_json || "{}").__unsureFields, { timeout: 10_000 }).toEqual(["placeOfBirth"]);
+    // "I'm not sure" is stored as __unsureFields, never as an answer; the
+    // language is kept with the draft.
+    await expect.poll(() => JSON.parse(submissionRow(submissionId).customer_answers_json || "{}").address1, { timeout: 10_000 }).toBe("45 Kamagong Street");
     const row = submissionRow(submissionId);
     expect(row.preferred_language).toBe("zh-CN");
     const saved = JSON.parse(row.customer_answers_json);
     expect(saved.lastName).toBe("Chen");
-    expect(saved.address1).toBe(long);
+    expect(saved.gender).toBe("M");
+    expect(saved.__unsureFields).toEqual(["placeOfBirth"]);
     expect(saved.placeOfBirth).toBeUndefined();
+    await context.close();
+  });
+
+  test("narrow phone (320px, iPhone SE class, Chromium emulation): section crop, sheet, no sideways page scroll", async ({ browser }) => {
+    const { defaultBrowserType, ...iphoneSE } = devices["iPhone SE"]; // WebKit is not installed here: Chromium with the device profile
+    const context = await browser.newContext(iphoneSE);
+    const page = await context.newPage();
+    await openInteractive(page, { label: "narrow" });
+    await noHorizontalScroll(page);
+    await expect(page.locator("[data-fif-viewport]")).toHaveAttribute("data-crop", "true");
+    const boxPx = await page.evaluate(() => document.querySelector('.fif-field[data-field-key="lastName"]').getBoundingClientRect().width / 39);
+    expect(boxPx).toBeGreaterThan(11);
+    await page.locator('[data-fif-hit="firstName"]').tap();
+    await page.locator("[data-fif-sheet-input]").fill("Maria Clara Concepcion");
+    // (smooth scrolling: poll until it settles)
+    const state = () => page.evaluate(() => {
+      const f = document.querySelector('.fif-field[data-field-key="firstName"]').getBoundingClientRect();
+      const s = document.querySelector("[data-fif-sheet]").getBoundingClientRect();
+      const v = document.querySelector("[data-fif-viewport]");
+      return { above: f.bottom <= s.top, panned: v.scrollLeft > 0, pageScroll: document.documentElement.scrollWidth <= window.innerWidth };
+    });
+    await expect.poll(state).toEqual({ above: true, panned: true, pageScroll: true }); // the form view follows the caret along a long row
+    await shot(page, "12-narrow-320-name-section");
     await context.close();
   });
 
@@ -322,11 +436,11 @@ test.describe("Journey 18: interactive official application form", () => {
     await expect.poll(() => JSON.parse(submissionRow(submissionId).customer_answers_json || "{}").lastName, { timeout: 10_000 }).toBe("Santos");
   });
 
-  test("staff: same renderer on the full page, corrections + staff fields, protected areas, approve, final PDF", async ({ page }) => {
-    test.setTimeout(150_000);
+  test("staff: same renderer on the full page -- click a field to edit, issue summary, assistance resolution, N/A review, protected areas, approve, final PDF", async ({ page }) => {
+    test.setTimeout(180_000);
     await page.setViewportSize({ width: 1440, height: 1000 });
     const { submissionId } = await openInteractive(page, { label: "staff" });
-    // Customer submits with a typo and one field left to FIS.
+    // Customer submits with a typo, one field left to FIS, middle name blank.
     const customerAnswers = { ...ANSWERS, lastName: "Reyez", __unsureFields: ["placeOfBirth"] };
     delete customerAnswers.placeOfBirth;
     const submitted = await page.evaluate(async ({ id, answers }) => {
@@ -344,21 +458,60 @@ test.describe("Journey 18: interactive official application form", () => {
     await expect(page.locator(".fif--staff")).toBeVisible();
     await expect.poll(() => page.locator(".fif-bg").evaluate((img) => img.naturalWidth), { timeout: 15_000 }).toBeGreaterThan(1000);
 
-    // Customer data shows identically in staff mode; staff + restricted visible.
+    // No second questionnaire: the document plus a compact issue summary.
+    await expect(page.locator("[data-fif-guide], [data-fif-staff-input], .fif-entries")).toHaveCount(0);
     await expect.poll(() => charsOf(page, "lastName")).toBe("REYEZ");
     await expect.poll(() => charsOf(page, "passportNumber")).toBe("PAB998877");
     await expect(page.locator("[data-fif-protected]")).toHaveCount(3);
     await expect(page.locator("[data-fif-government]")).toContainText("Claim Stub");
     await expect(page.locator('.fif-field[data-field-key="placeOfBirth"]')).toHaveAttribute("data-review", "true");
+    await expect(page.locator('.fif-field[data-field-key="placeOfBirth"] .fif-badge')).toHaveText("Help requested");
     await expect(page.locator('.fif-field[data-field-key="mobile"]')).toHaveAttribute("data-owner", "staff");
-
-    await page.fill('[data-fif-staff-input="lastName"]', "Reyes");
-    await page.fill('[data-fif-staff-input="placeOfBirth"]', "Madrid Spain");
-    for (const [k, v] of Object.entries(STAFF_VALUES)) await page.fill(`[data-fif-staff-input="${k}"]`, v);
-    await expect.poll(() => charsOf(page, "lastName")).toBe("REYES");
-    await expect.poll(() => charsOf(page, "mobile")).toBe("09281234567");
+    const issues = page.locator("[data-fif-issues]");
+    await expect(issues).toHaveAttribute("data-fif-issues", "4"); // help request + 3 required staff fields
+    await expect(page.locator('[data-fif-issue="q:placeOfBirth"]')).toContainText("Customer asked FIS for help");
+    await expect(page.locator('[data-fif-issue="q:middleName"]')).toContainText("confirm N/A or leave blank");
     await expect(page.locator("[data-fif-approve]")).toBeDisabled();
-    await shot(page, "07-staff-editing-mode", { fullPage: true });
+    await expect(page.locator("[data-fif-approve-why]")).toContainText("Needs attention");
+
+    // Assistance request: the issue chip selects the field on the form.
+    await page.click('[data-fif-issue="q:placeOfBirth"]');
+    await expect(page.locator('[data-fif-input="placeOfBirth"]')).toBeFocused();
+    const pobPop = page.locator('[data-fif-pop="q:placeOfBirth"]');
+    await expect(pobPop.locator('[data-fif-assist="placeOfBirth"]')).toContainText("Customer asked FIS for help");
+    await expect(pobPop.locator('[data-fif-resolve="placeOfBirth"]')).toBeVisible();
+    await page.waitForTimeout(600); // let the smooth scroll settle for the screenshot
+    await shot(page, "08-staff-assistance-and-validation");
+    await page.keyboard.type("Madrid Spain");
+    await expect(pobPop).toContainText("resolves this request when you save");
+
+    // Correct the customer's typo directly in the official boxes; the
+    // original answer stays visible; a customer answer cannot be blanked.
+    await page.click('[data-fif-input="lastName"]');
+    await page.fill('[data-fif-input="lastName"]', "");
+    await expect(page.locator('[data-fif-pop="q:lastName"]')).toContainText("cannot be cleared");
+    await page.fill('[data-fif-input="lastName"]', "Reyes");
+    await expect.poll(() => charsOf(page, "lastName")).toBe("REYES");
+    await expect(page.locator('[data-fif-original="lastName"]')).toHaveText("Customer's answer: Reyez");
+
+    // Staff fields, typed on the form; Tab/Enter move between fields.
+    await page.click('[data-fif-input="landline"]');
+    await page.keyboard.type(STAFF_VALUES.landline);
+    await page.keyboard.press("Enter");
+    await expect(page.locator('[data-fif-input="mobile"]')).toBeFocused();
+    await page.keyboard.type(STAFF_VALUES.mobile);
+    await page.fill('[data-fif-input="purposeLine1"]', STAFF_VALUES.purposeLine1);
+    await expect.poll(() => charsOf(page, "mobile")).toBe("09281234567");
+
+    // Middle name: the customer left it blank; staff confirm N/A, as the
+    // official instructions require -- printed only on the final documents.
+    await page.click('[data-fif-input="middleName"]');
+    await expect(page.locator('[data-fif-pop="q:middleName"] [data-fif-na-state="unanswered"]')).toContainText("Write N/A if not applicable");
+    await page.click('[data-fif-pop="q:middleName"] [data-fif-na="middleName"]');
+    await expect.poll(() => charsOf(page, "middleName")).toBe("N/A");
+    await expect(page.locator('[data-fif-pop="q:middleName"] [data-fif-na-state="confirmed"]')).toBeVisible();
+    await expect(page.locator("[data-fif-approve]")).toBeDisabled(); // unsaved
+    await shot(page, "07-staff-simplified-editing");
 
     await page.click("[data-fif-staff-save]");
     await expect(page.locator('[data-fif-dirty="0"]')).toBeVisible({ timeout: 15_000 });
@@ -367,9 +520,19 @@ test.describe("Journey 18: interactive official application form", () => {
     expect(cust.lastName).toBe("Reyes");
     expect(cust.placeOfBirth).toBe("Madrid Spain");
     expect(cust.__unsureFields).toEqual([]);
+    expect(cust.__notApplicableFields).toEqual(["middleName"]);
     expect(JSON.parse(row.staff_answers_json)).toEqual(STAFF_VALUES);
     const audit = d1Json(`SELECT metadata FROM audit_log WHERE target_id = '${submissionId}' AND action = 'completed_or_corrected_bi_form_customer_answers'`);
-    expect(JSON.parse(audit[0].metadata).fields.sort()).toEqual(["lastName", "placeOfBirth"]);
+    const meta = JSON.parse(audit[0].metadata);
+    expect(meta.fields.sort()).toEqual(["lastName", "placeOfBirth"]);
+    expect(meta.resolvedAssistanceRequests).toEqual(["placeOfBirth"]);
+    expect(meta.notApplicable).toEqual({ confirmed: ["middleName"], withdrawn: [] });
+    await expect(issues).toHaveAttribute("data-fif-issues", "0");
+
+    // After a reload the resolved request stays on record in the editor.
+    await page.reload();
+    await page.click('[data-fif-input="placeOfBirth"]');
+    await expect(page.locator('[data-fif-pop="q:placeOfBirth"] [data-fif-history="assistanceResolved"]')).toContainText("resolved by");
 
     await expect(page.locator("[data-fif-approve]")).toBeEnabled();
     await page.click("[data-fif-approve]");
@@ -385,14 +548,23 @@ test.describe("Journey 18: interactive official application form", () => {
     expect(docs.map((d) => d.kind)).toEqual(["customer_preview", "staff_pdf"]);
     const pdf = await (await page.request.get(`${WORKER_BASE}/staff/bi-forms/${submissionId}/documents/${docs.find((d) => d.kind === "staff_pdf").id}/download`)).body();
     expect(pdf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
-    if (ARTIFACTS) {
-      const out = path.join(ARTIFACTS, "08-final-staff-pdf.pdf");
-      fs.writeFileSync(out, pdf);
-      execFileSync("pdftoppm", ["-png", "-r", "110", "-singlefile", out, path.join(ARTIFACTS, "08-final-staff-pdf")]);
-      const text = execFileSync("pdftotext", ["-layout", out, "-"], { encoding: "utf8" });
+    const tmpPdf = path.join(os.tmpdir(), `fis-j18-${submissionId}.pdf`);
+    fs.writeFileSync(tmpPdf, pdf);
+    try {
+      const text = execFileSync("pdftotext", ["-layout", tmpPdf, "-"], { encoding: "utf8" });
       expect(text).toMatch(/R\s*E\s*Y\s*E\s*S/);
       expect(text).toContain("Employment visa renewal (fictional test data)");
       expect(text).toMatch(/M\s*A\s*D\s*R\s*I\s*D/);
+      // "N/A" twice: the form's own printed instruction ("Write N/A if not
+      // applicable") and the confirmed middle name; the unanswered aliases
+      // stay blank.
+      expect((text.match(/N\s*\/\s*A/g) || []).length).toBe(2);
+      if (ARTIFACTS) {
+        fs.copyFileSync(tmpPdf, path.join(ARTIFACTS, "09-final-staff-pdf.pdf"));
+        execFileSync("pdftoppm", ["-png", "-r", "110", "-singlefile", tmpPdf, path.join(ARTIFACTS, "09-final-staff-pdf")]);
+      }
+    } finally {
+      fs.rmSync(tmpPdf, { force: true });
     }
   });
 

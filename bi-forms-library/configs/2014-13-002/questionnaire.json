@@ -13,6 +13,16 @@
       "required": false
     }
   },
+  "officialNotApplicable": {
+    "value": "N/A",
+    "officialInstruction": "Instructions, item 1 on the form: \"Write N/A if not applicable.\"",
+    "dataKeys": [
+      "middleName",
+      "otherName1",
+      "otherName2"
+    ],
+    "note": "Form-specific. \"N/A\" is printed in one of these fields only when it is blank AND explicitly confirmed not applicable (the customer's \"Not applicable\" choice or a staff confirmation, both reviewable in the staff editor before approval; recorded in customer answers as __notApplicableFields). Unanswered fields stay blank; staff, government-reserved and continuation fields and signatures are never filled by this rule."
+  },
   "questions": [
     {
       "id": "lastName",

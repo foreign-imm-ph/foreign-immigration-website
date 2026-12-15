@@ -14,6 +14,7 @@ import {
 import { composeAndFinalizeCustomerPreview } from "../lib/biFormRaster.js";
 import { isInteractiveEnabled, interactiveLayout, staffBackgroundKey } from "../lib/biFormInteractive.js";
 import interactiveFormSource from "../../../src/assets/js/interactive-form.js";
+import { applyConfirmedNotApplicable, notApplicableRule } from "../../../bi-forms-library/engine/lib/not-applicable.js";
 import {
   createSubmission,
   getSubmissionById,
@@ -347,11 +348,29 @@ export async function viewInteractiveBiForm(env, staff, submissionId) {
     );
   }
   const canEdit = STAFF_EDITABLE_STATUSES.includes(submission.status);
+  // Per-field history from the existing audit rows (keys only): earlier
+  // assistance requests staff resolved, corrections, N/A confirmations --
+  // so a resolved customer request stays visible in the editor.
+  const auditRows = await env.DB.prepare(
+    "SELECT actor_id_or_email, created_at, metadata FROM audit_log WHERE target_table = 'bi_form_submissions' AND target_id = ? AND action = 'completed_or_corrected_bi_form_customer_answers' ORDER BY created_at"
+  ).bind(submissionId).all();
+  const history = {};
+  const note = (key, entry) => { (history[key] = history[key] || []).push(entry); };
+  for (const row of auditRows.results || []) {
+    let meta = {};
+    try { meta = JSON.parse(row.metadata || "{}") || {}; } catch { meta = {}; }
+    const base = { by: row.actor_id_or_email, at: row.created_at };
+    for (const k of meta.resolvedAssistanceRequests || []) note(k, { ...base, kind: "assistanceResolved" });
+    for (const k of meta.fields || []) note(k, { ...base, kind: "corrected" });
+    for (const k of (meta.notApplicable && meta.notApplicable.confirmed) || []) note(k, { ...base, kind: "naConfirmed" });
+    for (const k of (meta.notApplicable && meta.notApplicable.withdrawn) || []) note(k, { ...base, kind: "naWithdrawn" });
+  }
   const data = {
     layout: interactiveLayout(submission.bi_form_id, "staff"),
     customerAnswers: submission.customer_answers_json ? JSON.parse(submission.customer_answers_json) : {},
     staffAnswers: submission.staff_answers_json ? JSON.parse(submission.staff_answers_json) : {},
     canEdit,
+    history,
     status: submission.status,
     title: friendly.title,
     base: `/staff/bi-forms/${submissionId}`,
@@ -375,17 +394,19 @@ export async function viewInteractiveBiForm(env, staff, submissionId) {
            return r.text().then(function (t) { throw new Error((t || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim().slice(0, 300) || ("HTTP " + r.status)); });
          });
        }
-       function actions(unsaved) {
+       function actions(unsaved, attention) {
          var wrap = document.createElement("div");
-         wrap.style.marginTop = "10px";
+         wrap.style.display = "flex"; wrap.style.gap = "10px"; wrap.style.alignItems = "center"; wrap.style.flexWrap = "wrap";
          if (["under_review", "approved"].indexOf(d.status) !== -1) {
            var f = document.createElement("form");
            f.method = "POST"; f.action = d.base + "/approve";
            var b = document.createElement("button");
            b.type = "submit"; b.className = "fif-btn"; b.setAttribute("data-fif-approve", "");
            b.textContent = d.status === "approved" ? "Regenerate documents" : "Approve and generate documents";
-           if (unsaved) { b.disabled = true; b.title = "Save your changes first"; }
+           var why = unsaved ? "Save your changes first." : attention ? "Resolve the items under “Needs attention” first." : "";
+           if (why) { b.disabled = true; b.title = why; }
            f.appendChild(b); wrap.appendChild(f);
+           if (why) { var w = document.createElement("span"); w.className = "fif-msg"; w.setAttribute("data-fif-approve-why", ""); w.textContent = why; wrap.appendChild(w); }
          }
          return wrap;
        }
@@ -399,8 +420,12 @@ export async function viewInteractiveBiForm(env, staff, submissionId) {
          canEditStaff: d.canEdit,
          title: d.title,
          hideTitle: true,
+         history: d.history,
          onStaffSave: function (changes) {
-           return post(d.base + "/customer-fields", changes.customer).then(function () { return post(d.base + "/staff-fields", changes.staff); });
+           var customer = Object.assign({}, changes.customer);
+           if (changes.resolveAssistance && changes.resolveAssistance.length) customer.__resolveAssistance = changes.resolveAssistance.join(",");
+           if (changes.notApplicable) customer.__notApplicableFields = changes.notApplicable.join(",");
+           return post(d.base + "/customer-fields", customer).then(function () { return post(d.base + "/staff-fields", changes.staff); });
          },
          staffActionsEl: actions
        });
@@ -467,6 +492,7 @@ export async function saveCustomerFields(request, env, staff, submissionId) {
   const form = await request.formData();
   const existing = submission.customer_answers_json ? JSON.parse(submission.customer_answers_json) : {};
   const unsure = unsureFieldSet(existing);
+  const originallyUnsure = new Set(unsure);
   const changed = [];
   for (const key of allowedKeys) {
     if (!form.has(key)) continue;
@@ -476,16 +502,45 @@ export async function saveCustomerFields(request, env, staff, submissionId) {
     existing[key] = value;
     unsure.delete(key); // now supplied -- no longer outstanding
   }
+  // Staff resolving an assistance request without changing the value
+  // (e.g. the answer was right after all, or it is confirmed N/A below).
+  if (form.has("__resolveAssistance")) {
+    for (const key of String(form.get("__resolveAssistance") || "").split(",").map((k) => k.trim()).filter(Boolean)) unsure.delete(key);
+  }
+  // Confirmed-not-applicable list (lib/not-applicable.js), limited to the
+  // form's own officialNotApplicable keys; absent = unchanged.
+  const naRule = notApplicableRule(questionnaire);
+  let notApplicable = null;
+  if (naRule && form.has("__notApplicableFields")) {
+    const before = new Set(Array.isArray(existing.__notApplicableFields) ? existing.__notApplicableFields : []);
+    const requested = new Set(String(form.get("__notApplicableFields") || "").split(",").map((k) => k.trim()).filter((k) => naRule.dataKeys.includes(k)));
+    const after = new Set([...before].filter((k) => !naRule.dataKeys.includes(k)));
+    for (const k of requested) {
+      if (!existing[k] || String(existing[k]).trim() === "") after.add(k); // a real answer always wins over N/A
+    }
+    const added = [...after].filter((k) => !before.has(k));
+    const removed = [...before].filter((k) => !after.has(k));
+    for (const k of added) unsure.delete(k);
+    existing.__notApplicableFields = [...after];
+    if (added.length || removed.length) notApplicable = { confirmed: added, withdrawn: removed };
+  }
   existing.__unsureFields = Array.from(unsure);
+  const resolvedAssistanceRequests = [...originallyUnsure].filter((k) => !unsure.has(k));
   await updateCustomerAnswers(env.DB, submissionId, JSON.stringify(existing));
-  if (changed.length) {
+  if (changed.length || resolvedAssistanceRequests.length || notApplicable) {
+    // Field keys only (audit_log.metadata is non-PII by design, migration
+    // 0003): which answers staff changed, which of the customer's
+    // assistance requests this resolved, and N/A confirmations.
+    const metadata = { fields: changed };
+    if (resolvedAssistanceRequests.length) metadata.resolvedAssistanceRequests = resolvedAssistanceRequests;
+    if (notApplicable) metadata.notApplicable = notApplicable;
     await logAudit(env.DB, {
       actorType: "staff",
       actorIdOrEmail: staff.email,
       action: "completed_or_corrected_bi_form_customer_answers",
       targetTable: "bi_form_submissions",
       targetId: submissionId,
-      metadata: JSON.stringify({ fields: changed }),
+      metadata: JSON.stringify(metadata),
     });
   }
   return redirectToSubmission(request, submissionId);
@@ -554,7 +609,11 @@ export async function approveBiForm(request, env, staff, submissionId) {
   }
   const originalBytes = new Uint8Array(await originalObject.arrayBuffer());
 
-  const data = { ...customerAnswers, ...staffAnswers };
+  // Form-specific "Write N/A if not applicable" (questionnaire.json
+  // officialNotApplicable): only fields that are blank AND explicitly
+  // confirmed not applicable (__notApplicableFields, reviewable in the
+  // staff editor) print the value; unanswered fields stay blank.
+  const data = applyConfirmedNotApplicable(questionnaire, { ...customerAnswers, ...staffAnswers });
   const bindings = questionnaire.fieldBindings || {};
 
   const { buildStaffDocument } = await getDocumentBuilders();

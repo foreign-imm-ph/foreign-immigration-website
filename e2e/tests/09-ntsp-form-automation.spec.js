@@ -72,7 +72,7 @@ test.describe("Journey 9: CCS-A-NTSP-2016 (newly automated this session) -- full
     const { orderId } = await beginGuestOrderAndSignIn(page, { serviceId, fullName: "E2E NTSP Tester", emailPrefix: "e2e-j9" });
 
     // Real multi-step wizard, real CCS-A-NTSP-2016 questionnaire.
-    await expect(page.locator("text=Please complete the following questionnaire")).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("text=Please complete the application form below")).toBeVisible({ timeout: 15_000 });
     await fillGenericQuestionnaireAndSubmit(page);
 
     // No delivery step for this fixture (supportsDelivery defaults false
