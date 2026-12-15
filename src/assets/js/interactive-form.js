@@ -1372,6 +1372,18 @@
       // field label, which sit just above the boxes
       return { top: Math.max(0, top - 22), bottom: Math.min(CH, bottom + 6), left: Math.max(0, left - 6), right: Math.min(CW, right + 6) };
     }
+    // The mobile crop of a section: its rows, always from the page's left
+    // margin (forms print their labels -- or, on letter-style forms, the
+    // sentence around each blank -- left of the boxes), and never narrower
+    // than the ~300pt reading width (a narrow column of checkboxes must not
+    // be blown up to fill the screen).
+    var CROP_MIN_W = 300, CROP_MARGIN = 30;
+    function cropBox(si) {
+      var b = sectionBox(si);
+      var left = Math.min(b.left, CROP_MARGIN), right = b.right;
+      if (right - left < CROP_MIN_W) right = Math.min(CW, left + CROP_MIN_W);
+      return { top: b.top, bottom: b.bottom, left: left, right: right };
+    }
     function renderSpotlight() {
       var st = currentStep();
       if (mode !== "customer" || st.kind !== "section" || isCrop()) { dimTop.style.height = "0"; dimBottom.style.height = "0"; return; }
@@ -1403,7 +1415,7 @@
         return;
       }
       var si = currentStep().index;
-      var b = sectionBox(si);
+      var b = cropBox(si);
       var z = Math.max(avail / (b.right - b.left), Math.min(1.6, avail / 300));
       viewport.setAttribute("data-crop", "true");
       viewport.setAttribute("data-section", sections[si].id);
@@ -1426,7 +1438,7 @@
         var len = String(readValue(e)).length;
         xPt = f.colsPt[Math.min(len, f.nBoxes - 1)];
       } else xPt = f.rect.xPt + f.rect.wPt / 2;
-      var b = sectionBox(currentStep().index);
+      var b = cropBox(currentStep().index);
       var visLeft = viewport.scrollLeft / z, visRight = (viewport.scrollLeft + viewport.clientWidth) / z;
       var margin = 28 / z;
       if (xPt > visLeft + margin && xPt < visRight - margin * 1.5) return;
@@ -1893,7 +1905,7 @@
       e.fields.forEach(renderField);
       // back to the start of the rows, where the form's labels are
       if (isCrop()) {
-        var start = sectionBox(currentStep().index).left * (state.zoom || 1);
+        var start = cropBox(currentStep().index).left * (state.zoom || 1);
         try { viewport.scrollTo({ left: start, behavior: "smooth" }); } catch (err) { viewport.scrollLeft = start; }
       }
       if (!silent) {
