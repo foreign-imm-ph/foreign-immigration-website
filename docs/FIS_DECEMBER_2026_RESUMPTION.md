@@ -4,6 +4,81 @@ Autonomous session, 11–12 December 2026, on `claude/fis-website-planning-r52si
 Supersedes the "Exact next steps for Saturday" in `FIS_SMART_FORMS_HANDOVER.md`
 (October); the release plan is `FIS_PRODUCTION_INTEGRATION_AND_RELEASE.md` §15.
 
+## Update 4 — 15 December 2026: final corrections after acceptance (dev branch, not deployed)
+
+The owner accepted the 14-form development implementation, subject to
+final corrections. All of them are implemented. Nothing was deployed,
+uploaded, migrated or merged, and the Cloudflare token stays read-only.
+
+**Commits:**
+
+| Commit | Content |
+|---|---|
+| `341b974` | Approval completeness, government-only fields, stale answers |
+| `20993eb` | Staff corrections, conditional ACR/ICR, completeness UI, mobile/multilingual |
+| `4b7f901` | Linguistic fixes and review record |
+| `4772436` | Customer asset redaction; public preview no longer serves originals |
+| `99569e1` and later | Documentation |
+
+**Owner decisions, as implemented:**
+- NTSP keeps its blanks.
+- ARD04: the six N/A fields need explicit confirmation.
+- 2021-03-001: ACR/ICR is conditional on non-printed applicability
+  questions.
+- Application numbers in BI's restricted box, and the IRD04 evaluator
+  line, are government-only, enforced in the backend.
+- Customer backgrounds exclude government-only portions at asset level.
+- The linguistic review is recorded in
+  `FIS_INTERACTIVE_FORMS_LINGUISTIC_REVIEW.md`, with native review
+  pending.
+
+**Other corrections:**
+- Approval is blocked server-side (on both staff paths) until mandatory
+  answers are present, help requests are resolved and N/A decisions are
+  confirmed. "Leave blank" is gone on "write N/A" forms.
+- Staff can correct repeatable rows and yes/no answers, including the
+  answers they govern. The original submission is snapshotted, and the
+  correction basis is audited.
+- Stale conditional answers are never printed.
+- Mobile and multilingual fixes:
+  - translated labels moved off the form
+  - panning and pinning corrected
+  - no gap between section and sheet
+  - sheet layout reworked
+  - choice cards
+  - language names in selectors
+
+**Tests (actual):**
+
+| Suite | Result |
+|---|---|
+| Engine suite (real originals) | 274 tests, 246 pass, 0 fail, 28 skipped (unchanged) |
+| Engine unit | 83/83 |
+| Worker vitest | 372 passed, 2 skipped, 4 todo |
+| E2E, real originals and backgrounds | 47/47: journeys 18; 19 on the 7 forms not re-run earlier in this pass; 1, 6, 8, 9, 10, 12, 13, 14, 15, 16 |
+| Journey 19, earlier in the pass, on the 6 directly affected forms | passed |
+| CI on `4772436` | success |
+
+**Assets:**
+- Regenerated with redaction; the manifest is updated and delivered
+  privately.
+- They are **not** persistent beyond this session. The reproducible
+  regeneration procedure is in `FIS_INTERACTIVE_FORMS_DEPLOYMENT.md` §3.
+
+**Remaining release blockers:**
+1. Owner approval of a staging deploy.
+2. An R2-write token, or the owner runs the uploads, for 28 objects to
+   the staging bucket first.
+3. Real-device and WebKit/Safari checks; so far only Chromium emulation
+   has been used.
+4. Native-speaker review in five languages.
+5. Owner approval of the sixth production release.
+
+**Release notes:**
+- Submissions already under review on "write N/A" forms will need staff
+  to confirm N/A before approval.
+- The public blank-form preview requires the customer backgrounds.
+
 ## Update 3 — 15 December 2026: rollout to all 13 remaining forms (implemented, not deployed)
 
 **Authorisation:** the owner authorised implementing the remaining 13
