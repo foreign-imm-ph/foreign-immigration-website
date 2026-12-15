@@ -4,7 +4,17 @@ Autonomous session, 11–12 December 2026, on `claude/fis-website-planning-r52si
 Supersedes the "Exact next steps for Saturday" in `FIS_SMART_FORMS_HANDOVER.md`
 (October); the release plan is `FIS_PRODUCTION_INTEGRATION_AND_RELEASE.md` §15.
 
-## Update 4 — 15 December 2026: final corrections after acceptance (dev branch, not deployed)
+## Update 5 — 15 December 2026: deployed to STAGING, smoke-tested (production untouched)
+
+Staging Worker `fis-backend-staging` version `d8f6391f-74b6-4824-99b2-1c3b0b4ebce4`,
+Pages `fis-staging` deployment `6f1e8185`; 28 backgrounds uploaded to
+`fis-bi-forms-library-staging` and verified (28/28); smoke tests 27/27. A pre-existing
+staging cookie defect that blocked every customer sign-in was fixed (`2f188c7`,
+staging-only var). Full record, owner test steps, commercial readiness and rollback:
+`FIS_STAGING_ACCEPTANCE_DECEMBER_2026.md`. Next: owner acceptance on real devices, then
+owner approval of the sixth production release.
+
+## Update 4 — 15 December 2026: final corrections after acceptance (dev branch, now on staging — see Update 5)
 
 The owner accepted the 14-form development implementation, subject to
 final corrections. All of them are implemented. Nothing was deployed,
