@@ -1,0 +1,74 @@
+{
+  "formId": "CCS-A-CDR-2016",
+  "note": "Presentation-only metadata for the interactive official-form editor (engine/lib/interactive-layout.js): sections and hints reference existing coordinate-map field keys only; section names and hints come from the shared, translated engine/lib/interactive-vocabulary.json (native-speaker review pending). No geometry of its own except optional approximate governmentAreas (staff-view outlines). Never drawn on any generated PDF.",
+  "sections": [
+    {
+      "id": "names",
+      "label": "name",
+      "fields": [
+        "lastName",
+        "firstName",
+        "middleName",
+        "otherName1",
+        "otherName2"
+      ]
+    },
+    {
+      "id": "birth",
+      "label": "birth",
+      "fields": [
+        "dobDay",
+        "dobMonth",
+        "dobYear",
+        "genderM",
+        "genderF",
+        "placeOfBirth",
+        "citizenship"
+      ]
+    },
+    {
+      "id": "address",
+      "label": "addressPh",
+      "fields": [
+        "address1",
+        "barangay",
+        "provinceZip"
+      ]
+    },
+    {
+      "id": "passport",
+      "label": "passport",
+      "fields": [
+        "passportNumber"
+      ]
+    }
+  ],
+  "staffSections": [
+    {
+      "id": "contact",
+      "title": "Contact numbers (staff)",
+      "fields": [
+        "landline",
+        "mobile"
+      ]
+    },
+    {
+      "id": "request",
+      "title": "Documents and purpose (staff)",
+      "fields": [
+        "documentsToBeCertified",
+        "purposeLine1",
+        "purposeLine2"
+      ]
+    }
+  ],
+  "hintRefs": {
+    "lastName": "passportName",
+    "firstName": "passportName",
+    "middleName": "middleNameNA",
+    "otherName1": "aliasNA",
+    "otherName2": "aliasNA",
+    "placeOfBirth": "placeOfBirth",
+    "passportNumber": "passportNumber"
+  }
+}

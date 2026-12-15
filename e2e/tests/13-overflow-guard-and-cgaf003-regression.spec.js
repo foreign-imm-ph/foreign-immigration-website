@@ -28,6 +28,7 @@ const {
   createActiveCheckoutServiceDirect,
   uploadSyntheticPaymentProof,
   d1Json,
+  chooseClassicQuestionnaire,
 } = require("../fixtures/testHelpers");
 
 const WORKER_DIR = path.join(__dirname, "..", "..", "worker");
@@ -64,8 +65,7 @@ function uploadOriginalToLocalR2() {
 // boxes; 67 characters guarantees overflow regardless of exact geometry.
 async function fillQuestionnaireWithOneOverlongField(page, overflowKey, overlongValue) {
   await page.waitForSelector(".portal-bi-form-detail", { timeout: 15_000 });
-  const selfBtn = page.locator(".portal-bi-form-choice-self");
-  if (await selfBtn.count()) await selfBtn.click();
+  await chooseClassicQuestionnaire(page);
 
   for (let guard = 0; guard < 12; guard++) {
     const submitBtn = page.locator(".portal-bi-form-submit");
@@ -118,7 +118,7 @@ test.describe("Journey 13: overflow guard (directive Priority 1) + CGAF-003-Rev 
     const { orderId } = await beginGuestOrderAndSignIn(page, { serviceId, fullName: "E2E Overflow Tester", emailPrefix: "e2e-j13" });
 
     await expect(page.locator(".portal-bi-form-choice-panel")).toBeVisible({ timeout: 15_000 });
-    await page.click(".portal-bi-form-choice-self");
+    await chooseClassicQuestionnaire(page);
 
     const overlongValue = "UNIT 4502 TOWER B THE GRAND RESIDENCES CONDOMINIUM COMPLEX BUILDING"; // 67 chars; resPhHouseUnit has 20 boxes
     await fillQuestionnaireWithOneOverlongField(page, "resPhHouseUnit", overlongValue);

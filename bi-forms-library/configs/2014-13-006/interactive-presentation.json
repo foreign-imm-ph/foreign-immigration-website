@@ -1,0 +1,120 @@
+{
+  "formId": "2014-13-006",
+  "note": "Presentation-only metadata for the interactive official-form editor (engine/lib/interactive-layout.js): sections and hints reference existing coordinate-map field keys only; section names and hints come from the shared, translated engine/lib/interactive-vocabulary.json (native-speaker review pending). No geometry of its own except optional approximate governmentAreas (staff-view outlines). Never drawn on any generated PDF.",
+  "sections": [
+    {
+      "id": "names",
+      "label": "name",
+      "fields": [
+        "lastName",
+        "firstName",
+        "middleName",
+        "otherName1",
+        "otherName2"
+      ]
+    },
+    {
+      "id": "birth",
+      "label": "birth",
+      "fields": [
+        "dobDay",
+        "dobMonth",
+        "dobYear",
+        "genderM",
+        "genderF",
+        "placeOfBirth",
+        "citizenship"
+      ]
+    },
+    {
+      "id": "passport",
+      "label": "passport",
+      "fields": [
+        "passportNumber"
+      ]
+    },
+    {
+      "id": "address",
+      "label": "addressPh",
+      "fields": [
+        "address1",
+        "barangay",
+        "provinceZip"
+      ]
+    },
+    {
+      "id": "travel",
+      "label": "travelRecords",
+      "fields": [
+        "arrivalDay_1",
+        "arrivalMonth_1",
+        "arrivalYear_1",
+        "arrivalFlight_1",
+        "departureDay_1",
+        "departureMonth_1",
+        "departureYear_1",
+        "departureFlight_1",
+        "arrivalDay_2",
+        "arrivalMonth_2",
+        "arrivalYear_2",
+        "arrivalFlight_2",
+        "departureDay_2",
+        "departureMonth_2",
+        "departureYear_2",
+        "departureFlight_2",
+        "arrivalDay_3",
+        "arrivalMonth_3",
+        "arrivalYear_3",
+        "arrivalFlight_3",
+        "departureDay_3",
+        "departureMonth_3",
+        "departureYear_3",
+        "departureFlight_3"
+      ]
+    }
+  ],
+  "staffSections": [
+    {
+      "id": "contact",
+      "title": "Contact numbers (staff)",
+      "fields": [
+        "landline1",
+        "mobile1"
+      ]
+    },
+    {
+      "id": "agency",
+      "title": "Requesting agency (staff)",
+      "fields": [
+        "requestingAgency",
+        "landline2",
+        "mobile2"
+      ]
+    },
+    {
+      "id": "court",
+      "title": "Court / legal purpose (staff)",
+      "fields": [
+        "courtName",
+        "courtBranchPlace",
+        "courtContactNumber"
+      ]
+    },
+    {
+      "id": "signature",
+      "title": "Contact number on the signature line (staff)",
+      "fields": [
+        "signatureLineContactNumber"
+      ]
+    }
+  ],
+  "hintRefs": {
+    "lastName": "passportName",
+    "firstName": "passportName",
+    "middleName": "middleNameBlank",
+    "otherName1": "aliasBlank",
+    "otherName2": "aliasBlank",
+    "placeOfBirth": "placeOfBirth",
+    "passportNumber": "passportNumber"
+  }
+}

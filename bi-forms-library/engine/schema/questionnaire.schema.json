@@ -38,7 +38,7 @@
     },
     "officialNotApplicable": {
       "type": "object",
-      "description": "Form-specific \"Write N/A if not applicable\" rule (engine/lib/not-applicable.js). At document generation, `value` is written into a listed customer field only when that field is blank AND its dataKey is in the customer answers' __notApplicableFields list (an explicit customer or staff confirmation). Unanswered fields stay blank. List optional customer fields only -- never staff, government-reserved or continuation fields.",
+      "description": "Form-specific \"Write N/A if not applicable\" rule (engine/lib/not-applicable.js). At document generation, `value` is written into a listed customer field only when that field is blank AND its dataKey is in the customer answers' __notApplicableFields list (an explicit customer or staff confirmation). Unanswered fields stay blank. List only customer fields the official instructions allow to be completed with N/A -- never staff, government-reserved or continuation fields. A required listed field is satisfied by an explicit confirmation, never by a blank.",
       "required": ["value", "dataKeys"],
       "additionalProperties": false,
       "properties": {

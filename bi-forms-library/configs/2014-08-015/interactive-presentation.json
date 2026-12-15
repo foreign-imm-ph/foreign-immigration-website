@@ -1,0 +1,92 @@
+{
+  "formId": "2014-08-015",
+  "note": "Presentation-only metadata for the interactive official-form editor (engine/lib/interactive-layout.js): sections and hints reference existing coordinate-map field keys only; section names and hints come from the shared, translated engine/lib/interactive-vocabulary.json (native-speaker review pending). No geometry of its own except optional approximate governmentAreas (staff-view outlines). Never drawn on any generated PDF.",
+  "sections": [
+    {
+      "id": "names",
+      "label": "name",
+      "fields": [
+        "lastName",
+        "firstName",
+        "middleName",
+        "otherName1",
+        "otherName2"
+      ]
+    },
+    {
+      "id": "birth",
+      "label": "birth",
+      "fields": [
+        "dobDay",
+        "dobMonth",
+        "dobYear",
+        "genderM",
+        "genderF",
+        "placeOfBirth",
+        "citizenship"
+      ]
+    },
+    {
+      "id": "address",
+      "label": "addressPh",
+      "fields": [
+        "address1",
+        "barangay",
+        "provinceZip"
+      ]
+    },
+    {
+      "id": "passport",
+      "label": "passport",
+      "fields": [
+        "passportNumber"
+      ]
+    },
+    {
+      "id": "contact",
+      "label": "contact",
+      "fields": [
+        "email"
+      ]
+    }
+  ],
+  "staffSections": [
+    {
+      "id": "documents",
+      "title": "Documents to be certified and copies (staff)",
+      "fields": [
+        "documentsLine1",
+        "copiesLine1",
+        "documentsLine2",
+        "copiesLine2"
+      ]
+    },
+    {
+      "id": "contact",
+      "title": "Contact numbers (staff)",
+      "fields": [
+        "landline",
+        "mobile"
+      ]
+    },
+    {
+      "id": "purpose",
+      "title": "Purpose (staff)",
+      "fields": [
+        "purposeLine1",
+        "purposeLine2",
+        "purposeLine3",
+        "purposeLine4"
+      ]
+    }
+  ],
+  "hintRefs": {
+    "lastName": "passportName",
+    "firstName": "passportName",
+    "middleName": "middleNameBlank",
+    "otherName1": "aliasBlank",
+    "otherName2": "aliasBlank",
+    "placeOfBirth": "placeOfBirth",
+    "passportNumber": "passportNumber"
+  }
+}

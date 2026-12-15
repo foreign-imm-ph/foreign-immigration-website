@@ -4,6 +4,7 @@
 // a form with missing or malformed config files fails to load rather than
 // generating against guessed values.
 const fs = require("fs");
+const { expandPresentation } = require("./interactive-layout");
 const path = require("path");
 
 const CONFIGS_ROOT = path.join(__dirname, "..", "..", "configs");
@@ -19,6 +20,12 @@ function readJson(filePath, label) {
   }
 }
 
+let vocabularyCache = null;
+function interactiveVocabulary() {
+  if (!vocabularyCache) vocabularyCache = readJson(path.join(__dirname, "interactive-vocabulary.json"), "interactive-vocabulary.json");
+  return vocabularyCache;
+}
+
 function loadFormConfig(formId) {
   const configDir = path.join(CONFIGS_ROOT, formId);
   if (!fs.existsSync(configDir)) {
@@ -31,7 +38,9 @@ function loadFormConfig(formId) {
   // Optional, presentation-only metadata for the interactive official-form
   // editor (see lib/interactive-layout.js); absent for most forms.
   const presentationPath = path.join(configDir, "interactive-presentation.json");
-  const presentation = fs.existsSync(presentationPath) ? readJson(presentationPath, `interactive-presentation.json for "${formId}"`) : null;
+  const presentation = fs.existsSync(presentationPath)
+    ? expandPresentation(readJson(presentationPath, `interactive-presentation.json for "${formId}"`), interactiveVocabulary())
+    : null;
   return { configDir, coordinateMap, questionnaire, sampleData, presentation };
 }
 
@@ -42,4 +51,4 @@ function listFormIds() {
     .map((d) => d.name);
 }
 
-module.exports = { loadFormConfig, listFormIds, CONFIGS_ROOT };
+module.exports = { loadFormConfig, listFormIds, interactiveVocabulary, CONFIGS_ROOT };

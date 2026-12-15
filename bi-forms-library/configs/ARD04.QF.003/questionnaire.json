@@ -22,6 +22,19 @@
       "required": false
     }
   },
+  "officialNotApplicable": {
+    "value": "N/A",
+    "officialInstruction": "Instructions on the form: \"If the information required is not applicable, please write \\\"N/A\\\". Do not leave any item blank.\"",
+    "dataKeys": [
+      "otherNameAlias",
+      "ssrn",
+      "spouseName",
+      "parentGuardianName",
+      "landlineNumber",
+      "emailAddress"
+    ],
+    "note": "Form-specific. The instruction covers every item; the listed fields are the ones that can genuinely not apply to an applicant (no alias, no SSRN, unmarried, no parent/guardian to name, no landline, no email) -- the list is FIS's reading and can be changed by the owner. A required listed field is satisfied by an explicit N/A confirmation (__notApplicableFields), never by leaving it blank. \"N/A\" is printed only where a listed field is blank AND explicitly confirmed; unanswered fields stay blank and still block submission if required."
+  },
   "questions": [
     {
       "id": "applicationType",

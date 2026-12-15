@@ -1,0 +1,61 @@
+{
+  "formId": "2014-01-011",
+  "note": "Presentation-only metadata for the interactive official-form editor (engine/lib/interactive-layout.js): sections and hints reference existing coordinate-map field keys only; section names and hints come from the shared, translated engine/lib/interactive-vocabulary.json (native-speaker review pending). No geometry of its own except optional approximate governmentAreas (staff-view outlines). Never drawn on any generated PDF.",
+  "sections": [
+    {
+      "id": "personal",
+      "label": "personal",
+      "fields": [
+        "dateTop",
+        "fullName",
+        "dob",
+        "civilStatusSingle",
+        "civilStatusMarried",
+        "civilStatusAnnulled",
+        "civilStatusWidow",
+        "civilStatusSeparated",
+        "civilStatusDivorced",
+        "nationality",
+        "contactNumber"
+      ]
+    },
+    {
+      "id": "reasons",
+      "label": "reasons",
+      "fields": [
+        "reasonFailedLine1",
+        "reasonFailedLine2",
+        "reasonFailedLine3",
+        "reasonFailedLine4",
+        "reasonFailedLine5",
+        "reasonStayLine1",
+        "reasonStayLine2",
+        "reasonStayLine3",
+        "reasonStayLine4",
+        "reasonStayLine5",
+        "authorizedStayExpired"
+      ]
+    },
+    {
+      "id": "departure",
+      "label": "departure",
+      "fields": [
+        "departureDate",
+        "finalDestination"
+      ]
+    },
+    {
+      "id": "representative",
+      "label": "representative",
+      "fields": [
+        "representativeAccreditationNo",
+        "representativeRelationship"
+      ]
+    }
+  ],
+  "staffSections": [],
+  "hintRefs": {
+    "fullName": "passportName",
+    "representativeAccreditationNo": "documentNumber"
+  }
+}

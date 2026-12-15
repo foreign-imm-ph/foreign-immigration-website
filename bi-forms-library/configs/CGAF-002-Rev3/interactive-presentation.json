@@ -1,0 +1,214 @@
+{
+  "formId": "CGAF-002-Rev3",
+  "note": "Presentation-only metadata for the interactive official-form editor (engine/lib/interactive-layout.js): sections and hints reference existing coordinate-map field keys only; section names and hints come from the shared, translated engine/lib/interactive-vocabulary.json (native-speaker review pending). No geometry of its own except optional approximate governmentAreas (staff-view outlines). Never drawn on any generated PDF.",
+  "sections": [
+    {
+      "id": "application",
+      "label": "application",
+      "fields": [
+        "presentImmigrationStatus",
+        "natureConversion",
+        "natureExtension",
+        "natureInclusion",
+        "naturePermit",
+        "typeOfVisaPermit",
+        "months3",
+        "year1",
+        "years2",
+        "years3"
+      ]
+    },
+    {
+      "id": "filing",
+      "label": "filing",
+      "fields": [
+        "methodPersonal",
+        "methodAuthorizedRep",
+        "biAccreditationNumber",
+        "nameOfAuthorizedRep",
+        "positionInCompany"
+      ]
+    },
+    {
+      "id": "passport",
+      "label": "passportArrival",
+      "fields": [
+        "passportNumber",
+        "dateLatestArrivalDay",
+        "dateLatestArrivalMonth",
+        "dateLatestArrivalYear",
+        "expiryDateDay",
+        "expiryDateMonth",
+        "expiryDateYear",
+        "flightNumber",
+        "placeOfIssuance",
+        "lastDayAuthStayDay",
+        "lastDayAuthStayMonth",
+        "lastDayAuthStayYear"
+      ]
+    },
+    {
+      "id": "names",
+      "label": "name",
+      "fields": [
+        "lastName",
+        "firstGivenName",
+        "middleName",
+        "otherAlias1",
+        "otherAlias2"
+      ]
+    },
+    {
+      "id": "birth",
+      "label": "birth",
+      "fields": [
+        "dobDay",
+        "dobMonth",
+        "dobYear",
+        "sexM",
+        "sexF",
+        "countryOfBirth",
+        "citizenship"
+      ]
+    },
+    {
+      "id": "physical",
+      "label": "physical",
+      "fields": [
+        "civilSingle",
+        "civilMarried",
+        "civilAnnulled",
+        "height",
+        "weight",
+        "civilSeparated",
+        "civilWidowed",
+        "civilDivorced"
+      ]
+    },
+    {
+      "id": "work",
+      "label": "work",
+      "fields": [
+        "profession",
+        "landline",
+        "emailAddress",
+        "mobile"
+      ]
+    },
+    {
+      "id": "addresses",
+      "label": "addresses",
+      "fields": [
+        "resPhHouseUnit",
+        "resPhBarangayMunicipality",
+        "resPhProvinceZip",
+        "resAbroadHouseUnit",
+        "resAbroadCityState",
+        "resAbroadCountryZip"
+      ]
+    },
+    {
+      "id": "family",
+      "label": "family",
+      "fields": [
+        "spouseName",
+        "spouseAlias1",
+        "spouseAlias2",
+        "child1Name",
+        "child1DobDay",
+        "child1DobMonth",
+        "child1DobYear",
+        "child2Name",
+        "child2DobDay",
+        "child2DobMonth",
+        "child2DobYear"
+      ]
+    },
+    {
+      "id": "references",
+      "label": "characterReference",
+      "fields": [
+        "charRef1Name",
+        "charRef1HouseUnit",
+        "charRef1Landline",
+        "charRef1Barangay",
+        "charRef1Mobile",
+        "charRef1ProvinceZip",
+        "charRef2Name",
+        "charRef2HouseUnit",
+        "charRef2Landline",
+        "charRef2Barangay",
+        "charRef2Mobile",
+        "charRef2ProvinceZip"
+      ]
+    },
+    {
+      "id": "employer",
+      "label": "employer",
+      "fields": [
+        "institutionNameLine1",
+        "institutionNameLine2",
+        "registrationNumber",
+        "natureCommercial",
+        "natureReligious",
+        "natureOthers",
+        "natureOthersSpecify",
+        "regAddrHouseUnit",
+        "regAddrLandline",
+        "regAddrBarangay",
+        "regAddrMobile",
+        "regAddrProvinceZip",
+        "positionInOrg",
+        "expirationContractDay",
+        "expirationContractMonth",
+        "expirationContractYear",
+        "aepNumber",
+        "monthlyGrossSalary",
+        "aepExpiryDay",
+        "aepExpiryMonth",
+        "aepExpiryYear"
+      ]
+    },
+    {
+      "id": "acr",
+      "label": "acr",
+      "fields": [
+        "acrNumber",
+        "dateOfIssuanceDay",
+        "dateOfIssuanceMonth",
+        "dateOfIssuanceYear",
+        "acrExpiryDateDay",
+        "acrExpiryDateMonth",
+        "acrExpiryDateYear",
+        "crn"
+      ]
+    }
+  ],
+  "staffSections": [
+    {
+      "id": "office",
+      "title": "Office use (staff)",
+      "fields": [
+        "applicationNumber"
+      ]
+    }
+  ],
+  "hintRefs": {
+    "lastName": "passportName",
+    "firstGivenName": "passportName",
+    "middleName": "middleNameBlank",
+    "otherAlias1": "aliasBlank",
+    "otherAlias2": "aliasBlank",
+    "passportNumber": "passportNumber",
+    "spouseName": "personName",
+    "child1Name": "personName",
+    "child2Name": "personName",
+    "charRef1Name": "personName",
+    "charRef2Name": "personName",
+    "acrNumber": "documentNumber",
+    "crn": "documentNumber",
+    "aepNumber": "documentNumber",
+    "biAccreditationNumber": "documentNumber",
+    "nameOfAuthorizedRep": "personName"
+  }
+}

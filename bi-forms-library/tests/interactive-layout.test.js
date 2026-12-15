@@ -177,16 +177,36 @@ test("presentation files reference only existing field keys", () => {
 // ---- form-specific "Write N/A if not applicable" (lib/not-applicable.js) ----
 const { applyConfirmedNotApplicable, notApplicableRule } = require(path.join(ENGINE, "not-applicable"));
 
-test("N/A rule: only 2014-13-002 declares one, for its optional name fields", () => {
-  const withRule = FORM_IDS.filter((id) => notApplicableRule(loadFormConfig(id).questionnaire));
-  assert.deepStrictEqual(withRule, ["2014-13-002"]);
-  const { questionnaire } = loadFormConfig("2014-13-002");
-  const rule = notApplicableRule(questionnaire);
-  assert.deepStrictEqual(rule.dataKeys, ["middleName", "otherName1", "otherName2"]);
-  for (const k of rule.dataKeys) {
-    const q = questionnaire.questions.find((x) => x.dataKey === k);
-    assert.ok(q && q.required === false, `${k} must be an optional customer question`);
+test("N/A rule: only forms whose instructions say to write N/A declare one, on customer text fields", () => {
+  const withRule = FORM_IDS.filter((id) => notApplicableRule(loadFormConfig(id).questionnaire)).sort();
+  assert.deepStrictEqual(withRule, ["2014-13-002", "ARD04.QF.003", "CCS-A-CDR-2016"]);
+  for (const id of withRule) {
+    const { questionnaire, coordinateMap, presentation } = loadFormConfig(id);
+    const rule = notApplicableRule(questionnaire);
+    assert.match(rule.officialInstruction, /N\/A/);
+    const layout = buildInteractiveLayout(coordinateMap, questionnaire, { audience: "customer", presentation });
+    assert.deepStrictEqual(layout.notApplicable.dataKeys, rule.dataKeys, `${id}: every listed key has a customer field`);
+    for (const k of rule.dataKeys) {
+      const q = questionnaire.questions.find((x) => x.dataKey === k);
+      assert.ok(q && q.type === "text", `${id}.${k} must be a customer text question`);
+      assert.ok(!/line\d|Line\d/.test(k), `${id}.${k}: continuation lines are never N/A`);
+    }
   }
+  assert.deepStrictEqual(notApplicableRule(loadFormConfig("2014-13-002").questionnaire).dataKeys, ["middleName", "otherName1", "otherName2"]);
+});
+
+test("N/A rule: a required listed field is satisfied by an explicit confirmation, never by a blank", () => {
+  const { relaxRequiredForConfirmedNotApplicable } = require(path.join(ENGINE, "not-applicable"));
+  const { questionnaire } = loadFormConfig("ARD04.QF.003");
+  const spouse = (q) => q.questions.find((x) => x.dataKey === "spouseName");
+  assert.notStrictEqual(spouse(questionnaire).required, false);
+  assert.strictEqual(relaxRequiredForConfirmedNotApplicable(questionnaire, { spouseName: "" }), questionnaire); // blank: still required
+  const relaxed = relaxRequiredForConfirmedNotApplicable(questionnaire, { spouseName: "", __notApplicableFields: ["spouseName", "lastName"] });
+  assert.strictEqual(spouse(relaxed).required, false);
+  assert.notStrictEqual(relaxed.questions.find((x) => x.dataKey === "lastName").required, false); // not a listed field
+  assert.notStrictEqual(spouse(questionnaire).required, false); // original untouched
+  // a real answer wins: nothing relaxed, nothing printed as N/A
+  assert.strictEqual(relaxRequiredForConfirmedNotApplicable(questionnaire, { spouseName: "MARIA", __notApplicableFields: ["spouseName"] }), questionnaire);
 });
 
 test("N/A rule: confirmed + blank prints N/A; unanswered, answered and unlisted fields are untouched", () => {
@@ -201,8 +221,9 @@ test("N/A rule: confirmed + blank prints N/A; unanswered, answered and unlisted 
   assert.strictEqual(out.otherName2, undefined); // unanswered stays blank
   assert.strictEqual(out.purposeLine2, ""); // not a listed field (continuation line)
   assert.strictEqual(data.middleName, ""); // input not mutated
-  const { questionnaire: cdr } = loadFormConfig("CCS-A-CDR-2016");
-  assert.strictEqual(applyConfirmedNotApplicable(cdr, { middleName: "", __notApplicableFields: ["middleName"] }).middleName, "");
+  // no explicit N/A instruction on the form -> no rule -> nothing printed
+  const { questionnaire: ntsp } = loadFormConfig("CCS-A-NTSP-2016");
+  assert.strictEqual(applyConfirmedNotApplicable(ntsp, { middleName: "", __notApplicableFields: ["middleName"] }).middleName, "");
 });
 
 test("N/A rule: resolved values reach the drawn field through the normal bindings", () => {

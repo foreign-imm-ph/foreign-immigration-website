@@ -19,6 +19,7 @@ const {
   createActiveCheckoutServiceDirect,
   uniqueSuffix,
   uploadSyntheticBiFormBackground,
+  chooseClassicQuestionnaire,
 } = require("../fixtures/testHelpers");
 
 const WORKER_DIR = path.join(__dirname, "..", "..", "worker");
@@ -44,7 +45,7 @@ async function openSelfServiceWizard(page, { formId, label }) {
   const serviceId = createActiveCheckoutServiceDirect({ serviceSlug: `e2e-preview-overlay-${uniqueSuffix()}`, biFormId: formId, title: `E2E Preview Overlay ${label}` });
   await beginGuestOrderAndSignIn(page, { serviceId, fullName: "E2E Preview Overlay Tester", emailPrefix: `e2e-j14-${label}` });
   await expect(page.locator(".portal-bi-form-choice-panel")).toBeVisible({ timeout: 15_000 });
-  await page.click(".portal-bi-form-choice-self");
+  await chooseClassicQuestionnaire(page);
 }
 
 test.describe("Journey 14: live preview panel never traps the customer", () => {

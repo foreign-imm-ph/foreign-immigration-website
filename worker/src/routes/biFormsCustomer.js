@@ -1,3 +1,4 @@
+import { relaxRequiredForConfirmedNotApplicable } from "../../../bi-forms-library/engine/lib/not-applicable.js";
 import { getSessionClient } from "../lib/session.js";
 import { json, requireFields } from "../lib/http.js";
 import { readAndValidateUpload, documentKey, streamObject, HttpError } from "../lib/storage.js";
@@ -368,7 +369,10 @@ export async function handleSubmitBiForm(request, env, submissionId) {
 
   const { questionnaire } = getFormConfig(submission.bi_form_id);
   const answers = submission.customer_answers_json ? JSON.parse(submission.customer_answers_json) : {};
-  const validation = validateAnswers(relaxRequiredForUnsureFields(questionnaire, answers), answers);
+  // "I'm not sure" and an explicit "not applicable" (only where the form
+  // itself says to write N/A, see lib/not-applicable.js) both satisfy a
+  // required field; a blank never does.
+  const validation = validateAnswers(relaxRequiredForConfirmedNotApplicable(relaxRequiredForUnsureFields(questionnaire, answers), answers), answers);
   if (!validation.ok) {
     throw new HttpError(422, `Questionnaire is incomplete: ${validation.errors.join("; ")}`);
   }

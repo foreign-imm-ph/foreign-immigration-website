@@ -142,15 +142,18 @@ describe("airportVip: policy acceptance", () => {
 
 describe("airportVip: rescheduling requests", () => {
   it("freezes the 120-hour eligibility evaluation at request time, and surfaces it unchanged on later reads", async () => {
-    const { booking } = await makeBookingFixture({ scheduledLocalDate: "2026-12-20", scheduledLocalTime: "12:00" });
-    const departureUtc = "2026-12-20T04:00:00.000Z";
+    // Relative to "now" (a fixed 2026-12-20 departure stopped being more
+    // than 120 hours away on 2026-12-15 and turned this test red).
+    const dayPlus = (n) => new Date(Date.now() + n * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const { booking } = await makeBookingFixture({ scheduledLocalDate: dayPlus(30), scheduledLocalTime: "12:00" });
+    const departureUtc = `${dayPlus(30)}T04:00:00.000Z`;
     const result = await createRescheduleRequest(env.DB, {
       bookingId: booking.id,
       originalScheduledDepartureUtc: departureUtc,
-      proposedFlight: { airline: "PAL", flightNumber: "PR200", scheduledLocalDate: "2026-12-22", scheduledLocalTime: "09:00", scheduledTimezone: "Asia/Manila" },
+      proposedFlight: { airline: "PAL", flightNumber: "PR200", scheduledLocalDate: dayPlus(32), scheduledLocalTime: "09:00", scheduledTimezone: "Asia/Manila" },
       customerNote: "Flight moved by the airline",
     });
-    expect(result.eligible).toBe(true); // far more than 120 hours before 2026-12-20
+    expect(result.eligible).toBe(true); // 30 days ahead: far more than 120 hours
 
     const [stored] = await getRescheduleRequests(env.DB, booking.id);
     expect(stored.eligible_under_policy).toBe(1);

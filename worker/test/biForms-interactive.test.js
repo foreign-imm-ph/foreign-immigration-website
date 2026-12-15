@@ -116,7 +116,9 @@ describe("customer interactive layout and background", () => {
   });
 
   it("a form without the interactive editor answers 404 {enabled:false}", async () => {
-    const { cookie, submission } = await setup("CCS-A-CDR-2016");
+    // Every configured form is enabled; an inventoried form without an engine
+    // config (no coordinate map) never gets the editor.
+    const { cookie, submission } = await setup("CCS-C-CPA-2016");
     const resp = await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/interactive-layout`, { cookie }), env);
     expect(resp.status).toBe(404);
     expect((await resp.json()).enabled).toBe(false);
@@ -186,13 +188,25 @@ describe("staff interactive editor", () => {
     expect(html).not.toContain('id="fif-data"');
   });
 
-  it("classic staff view links to the interactive editor only for enabled forms", async () => {
-    const enabled = await setup();
-    const disabled = await setup("CCS-A-CDR-2016");
-    const a = await (await staffRequest(`/staff/bi-forms/${enabled.submission.id}`, { staffEmail: enabled.staff.email })).text();
-    const b = await (await staffRequest(`/staff/bi-forms/${disabled.submission.id}`, { staffEmail: disabled.staff.email })).text();
-    expect(a).toContain(`/staff/bi-forms/${enabled.submission.id}/interactive`);
-    expect(b).not.toContain("/interactive");
+  it("classic staff view links to the interactive editor for every configured form", async () => {
+    for (const id of [FORM, "CCS-A-CDR-2016", "BOC04.QF.001", "2014-13-006"]) {
+      const { submission, staff } = await setup(id);
+      const html = await (await staffRequest(`/staff/bi-forms/${submission.id}`, { staffEmail: staff.email })).text();
+      expect(html).toContain(`/staff/bi-forms/${submission.id}/interactive`);
+    }
+  });
+
+  it("all 14 configured forms are enabled, each with a layout built from its own presentation", async () => {
+    const { INTERACTIVE_FORM_IDS, interactiveLayout } = await import("../src/lib/biFormInteractive.js");
+    expect(INTERACTIVE_FORM_IDS.length).toBe(14);
+    for (const id of INTERACTIVE_FORM_IDS) {
+      const customer = interactiveLayout(id, "customer");
+      const staff = interactiveLayout(id, "staff");
+      expect(customer.fields.every((f) => f.owner === "customer")).toBe(true);
+      expect(customer.sections.every((s) => s.labels && s.labels.en && s.labels["zh-CN"])).toBe(true); // authored, translated
+      expect(customer.sections.some((s) => /^extra/.test(s.id))).toBe(false); // every field placed in a section
+      expect(staff.fields.length).toBeGreaterThanOrEqual(customer.fields.length);
+    }
   });
 
   it("the editor saves through the existing audited routes: corrections + staff fields land in the existing shapes", async () => {
@@ -264,12 +278,30 @@ describe("staff interactive editor", () => {
   });
 
   it("N/A confirmations are ignored for a form without an officialNotApplicable rule", async () => {
-    const { submission, staff, client } = await setup("CCS-A-CDR-2016");
+    const { submission, staff, client } = await setup("CCS-A-NTSP-2016");
     await env.DB.prepare("UPDATE bi_form_submissions SET customer_answers_json = ? WHERE id = ?").bind(JSON.stringify({ lastName: "REYES" }), submission.id).run();
     await transitionStatus(env.DB, await getSubmissionById(env.DB, submission.id), "submitted", { clientId: client.id });
     await transitionStatus(env.DB, await getSubmissionById(env.DB, submission.id), "under_review", { staffEmail: staff.email });
     await staffRequest(`/staff/bi-forms/${submission.id}/customer-fields`, { method: "POST", staffEmail: staff.email, body: { __notApplicableFields: "middleName" } });
     const customer = JSON.parse((await getSubmissionById(env.DB, submission.id)).customer_answers_json);
     expect(customer.__notApplicableFields).toBeUndefined();
+  });
+
+  it("ARD04.QF.003 (form says write N/A, do not leave blank): a blank required field is refused; an explicit N/A confirmation is accepted", async () => {
+    const sample = (await import("../../bi-forms-library/configs/ARD04.QF.003/sample-data.json", { with: { type: "json" } })).default;
+    const { questionnaire } = (await import("../src/lib/biFormEngine.js")).getFormConfig("ARD04.QF.003");
+    const answers = {};
+    for (const q of questionnaire.questions) if (q.dataKey && sample[q.dataKey] !== undefined) answers[q.dataKey] = sample[q.dataKey];
+    const { client, cookie, submission } = await setup("ARD04.QF.003");
+    const save = (a) => worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/draft`, { cookie, method: "PATCH", body: JSON.stringify({ answers: a }) }), env);
+    const submit = () => worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/submit`, { cookie, method: "POST" }), env);
+    expect((await save({ ...answers, spouseName: "" })).status).toBe(200);
+    const refused = await submit();
+    expect(refused.status).toBe(422);
+    expect(await refused.text()).toMatch(/spouse/i);
+    expect((await save({ ...answers, spouseName: "", __notApplicableFields: ["spouseName"] })).status).toBe(200);
+    expect((await submit()).status).toBe(200);
+    expect((await getSubmissionById(env.DB, submission.id)).status).toBe("submitted");
+    void client;
   });
 });

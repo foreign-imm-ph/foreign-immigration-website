@@ -16,6 +16,7 @@ const {
   fillGenericQuestionnaireAndSubmit,
   uniqueSuffix,
   d1Json,
+  chooseClassicQuestionnaire,
 } = require("../fixtures/testHelpers");
 
 const FORM_ID = "CCS-A-CDR-2016";
@@ -25,7 +26,7 @@ test("optional names can be left blank; dates follow the official DD/MMM/YYYY bo
   const serviceId = createActiveCheckoutServiceDirect({ serviceSlug: `e2e-usability-${uniqueSuffix()}`, biFormId: FORM_ID, title: "E2E Questionnaire Usability" });
   const { orderId } = await beginGuestOrderAndSignIn(page, { serviceId, fullName: "E2E Usability Tester", emailPrefix: "e2e-j16" });
   await expect(page.locator(".portal-bi-form-choice-panel")).toBeVisible({ timeout: 15_000 });
-  await page.click(".portal-bi-form-choice-self");
+  await chooseClassicQuestionnaire(page);
 
   const step = page.locator(".portal-wizard-step-form");
   await expect(step).toBeVisible({ timeout: 15_000 });

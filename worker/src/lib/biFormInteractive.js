@@ -13,15 +13,46 @@
 // The classic questionnaire and the server-rendered live preview remain
 // untouched and are the automatic fallback whenever a form is not listed
 // here, or its background is missing.
-import { buildInteractiveLayout } from "../../../bi-forms-library/engine/lib/interactive-layout.js";
-import presentation002 from "../../../bi-forms-library/configs/2014-13-002/interactive-presentation.json" with { type: "json" };
+import { buildInteractiveLayout, expandPresentation } from "../../../bi-forms-library/engine/lib/interactive-layout.js";
+import vocabulary from "../../../bi-forms-library/engine/lib/interactive-vocabulary.json" with { type: "json" };
+import p_2014_01_011 from "../../../bi-forms-library/configs/2014-01-011/interactive-presentation.json" with { type: "json" };
+import p_2014_08_015 from "../../../bi-forms-library/configs/2014-08-015/interactive-presentation.json" with { type: "json" };
+import p_2014_13_002 from "../../../bi-forms-library/configs/2014-13-002/interactive-presentation.json" with { type: "json" };
+import p_2014_13_006 from "../../../bi-forms-library/configs/2014-13-006/interactive-presentation.json" with { type: "json" };
+import p_2021_03_001 from "../../../bi-forms-library/configs/2021-03-001/interactive-presentation.json" with { type: "json" };
+import p_ADM05_QF_001 from "../../../bi-forms-library/configs/ADM05.QF.001/interactive-presentation.json" with { type: "json" };
+import p_ARD04_QF_003 from "../../../bi-forms-library/configs/ARD04.QF.003/interactive-presentation.json" with { type: "json" };
+import p_BOC04_QF_001 from "../../../bi-forms-library/configs/BOC04.QF.001/interactive-presentation.json" with { type: "json" };
+import p_BOC04_QF_002 from "../../../bi-forms-library/configs/BOC04.QF.002/interactive-presentation.json" with { type: "json" };
+import p_CCS_A_CDR_2016 from "../../../bi-forms-library/configs/CCS-A-CDR-2016/interactive-presentation.json" with { type: "json" };
+import p_CCS_A_NTSP_2016 from "../../../bi-forms-library/configs/CCS-A-NTSP-2016/interactive-presentation.json" with { type: "json" };
+import p_CGAF_002_Rev3 from "../../../bi-forms-library/configs/CGAF-002-Rev3/interactive-presentation.json" with { type: "json" };
+import p_CGAF_003_Rev_2 from "../../../bi-forms-library/configs/CGAF-003-Rev 2/interactive-presentation.json" with { type: "json" };
+import p_IRD04_QF_004 from "../../../bi-forms-library/configs/IRD04.QF.004/interactive-presentation.json" with { type: "json" };
 import { getFormConfig, backgroundTemplateKey } from "./biFormEngine.js";
 
-// Prototype scope: one form. Extending to another form = add its id here
-// (and, optionally, an interactive-presentation.json for named sections,
-// translated section titles, hints and staff protected-area outlines).
+// Every form with an engine config (14 of the 20 inventoried PDFs -- the
+// other six have no coordinate map: certificates, a checklist, and forms on
+// hold; see bi-forms-library/inventory/). Each has an
+// interactive-presentation.json (sections, hints, optional staff outlines);
+// vocabulary references are expanded once here, as config-loader.js does
+// for Node. Removing an id here reverts that form to the classic
+// questionnaire + live preview, which stay available for every form.
 const PRESENTATIONS = {
-  "2014-13-002": presentation002,
+  "2014-01-011": expandPresentation(p_2014_01_011, vocabulary),
+  "2014-08-015": expandPresentation(p_2014_08_015, vocabulary),
+  "2014-13-002": expandPresentation(p_2014_13_002, vocabulary),
+  "2014-13-006": expandPresentation(p_2014_13_006, vocabulary),
+  "2021-03-001": expandPresentation(p_2021_03_001, vocabulary),
+  "ADM05.QF.001": expandPresentation(p_ADM05_QF_001, vocabulary),
+  "ARD04.QF.003": expandPresentation(p_ARD04_QF_003, vocabulary),
+  "BOC04.QF.001": expandPresentation(p_BOC04_QF_001, vocabulary),
+  "BOC04.QF.002": expandPresentation(p_BOC04_QF_002, vocabulary),
+  "CCS-A-CDR-2016": expandPresentation(p_CCS_A_CDR_2016, vocabulary),
+  "CCS-A-NTSP-2016": expandPresentation(p_CCS_A_NTSP_2016, vocabulary),
+  "CGAF-002-Rev3": expandPresentation(p_CGAF_002_Rev3, vocabulary),
+  "CGAF-003-Rev 2": expandPresentation(p_CGAF_003_Rev_2, vocabulary),
+  "IRD04.QF.004": expandPresentation(p_IRD04_QF_004, vocabulary),
 };
 export const INTERACTIVE_FORM_IDS = Object.keys(PRESENTATIONS);
 

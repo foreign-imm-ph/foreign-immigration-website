@@ -1,0 +1,140 @@
+{
+  "formId": "IRD04.QF.004",
+  "note": "Presentation-only metadata for the interactive official-form editor (engine/lib/interactive-layout.js): sections and hints reference existing coordinate-map field keys only; section names and hints come from the shared, translated engine/lib/interactive-vocabulary.json (native-speaker review pending). No geometry of its own except optional approximate governmentAreas (staff-view outlines). Never drawn on any generated PDF.",
+  "sections": [
+    {
+      "id": "filing",
+      "label": "filing",
+      "fields": [
+        "methodPersonal",
+        "methodAuthorizedRep",
+        "nameOfAuthorizedRep",
+        "biAccreditationNumber"
+      ]
+    },
+    {
+      "id": "extension",
+      "label": "extension",
+      "fields": [
+        "modeRegular",
+        "modeExpress",
+        "monthsOne",
+        "monthsTwo",
+        "monthsSix",
+        "reasonLine1",
+        "reasonLine2",
+        "reasonLine3",
+        "reasonLine4",
+        "reasonLine5",
+        "reasonLine6",
+        "reasonLine7"
+      ]
+    },
+    {
+      "id": "contact",
+      "label": "contact",
+      "fields": [
+        "mobileNo",
+        "emailAddress"
+      ]
+    },
+    {
+      "id": "names",
+      "label": "name",
+      "fields": [
+        "lastName",
+        "firstName",
+        "middleName",
+        "otherNameAlias"
+      ]
+    },
+    {
+      "id": "birth",
+      "label": "birth",
+      "fields": [
+        "dobDay",
+        "dobMonth",
+        "dobYear",
+        "birthplace",
+        "sexM",
+        "sexF",
+        "citizenship"
+      ]
+    },
+    {
+      "id": "physical",
+      "label": "physical",
+      "fields": [
+        "height",
+        "weight",
+        "civilSingle",
+        "civilMarried",
+        "civilAnnulled",
+        "civilSeparated",
+        "civilWidowed",
+        "civilDivorced"
+      ]
+    },
+    {
+      "id": "address",
+      "label": "addressPh",
+      "fields": [
+        "houseUnitStreet",
+        "barangay",
+        "cityMunicipality",
+        "province",
+        "zipCode"
+      ]
+    },
+    {
+      "id": "passport",
+      "label": "passportArrival",
+      "fields": [
+        "passportTravelDocNo",
+        "dateValidity1Day",
+        "dateValidity1Month",
+        "dateValidity1Year",
+        "dateLatestArrivalDay",
+        "dateLatestArrivalMonth",
+        "dateLatestArrivalYear",
+        "flightVoyageNumber",
+        "dateValidity2Day",
+        "dateValidity2Month",
+        "dateValidity2Year",
+        "placeOfApproval"
+      ]
+    },
+    {
+      "id": "acr",
+      "label": "acr",
+      "fields": [
+        "acrNumber",
+        "dateValidity3Day",
+        "dateValidity3Month",
+        "dateValidity3Year",
+        "ssrn"
+      ]
+    }
+  ],
+  "staffSections": [
+    {
+      "id": "evaluator",
+      "title": "Evaluator (staff)",
+      "fields": [
+        "evaluatorNameSignature"
+      ]
+    }
+  ],
+  "hintRefs": {
+    "lastName": "passportName",
+    "firstName": "passportName",
+    "middleName": "middleNameBlank",
+    "otherNameAlias": "aliasBlank",
+    "birthplace": "placeOfBirth",
+    "passportTravelDocNo": "passportNumber",
+    "acrNumber": "documentNumber",
+    "ssrn": "documentNumber",
+    "biAccreditationNumber": "documentNumber",
+    "nameOfAuthorizedRep": "personName"
+  }
+}

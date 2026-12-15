@@ -1,0 +1,190 @@
+{
+  "formId": "BOC04.QF.001",
+  "note": "Presentation-only metadata for the interactive official-form editor (engine/lib/interactive-layout.js): sections and hints reference existing coordinate-map field keys only; section names and hints come from the shared, translated engine/lib/interactive-vocabulary.json (native-speaker review pending). No geometry of its own except optional approximate governmentAreas (staff-view outlines). Never drawn on any generated PDF.",
+  "sections": [
+    {
+      "id": "application",
+      "label": "application",
+      "fields": [
+        "presentImmigrationStatus",
+        "typeVisaConversion",
+        "typeVisaAmendment",
+        "typeVisaInclusion",
+        "typeOfVisa"
+      ]
+    },
+    {
+      "id": "filing",
+      "label": "filing",
+      "fields": [
+        "methodPersonal",
+        "methodAuthorizedRep",
+        "biAccreditationNumber",
+        "nameOfAuthorizedRep"
+      ]
+    },
+    {
+      "id": "passport",
+      "label": "passportArrival",
+      "fields": [
+        "passportNumber",
+        "dateLatestArrivalDay",
+        "dateLatestArrivalMonth",
+        "dateLatestArrivalYear",
+        "expiryDateDay",
+        "expiryDateMonth",
+        "expiryDateYear",
+        "lastDayAuthStayDay",
+        "lastDayAuthStayMonth",
+        "lastDayAuthStayYear",
+        "placeOfIssuance"
+      ]
+    },
+    {
+      "id": "names",
+      "label": "name",
+      "fields": [
+        "lastName",
+        "firstGivenName",
+        "middleName",
+        "otherAlias1",
+        "otherAlias2"
+      ]
+    },
+    {
+      "id": "birth",
+      "label": "birth",
+      "fields": [
+        "sexM",
+        "sexF",
+        "countryOfBirth",
+        "dobDay",
+        "dobMonth",
+        "dobYear",
+        "countryOfCitizenship"
+      ]
+    },
+    {
+      "id": "physical",
+      "label": "physical",
+      "fields": [
+        "civilSingle",
+        "civilMarried",
+        "civilAnnulled",
+        "height",
+        "weight",
+        "civilSeparated",
+        "civilWidowed",
+        "civilDivorced"
+      ]
+    },
+    {
+      "id": "work",
+      "label": "work",
+      "fields": [
+        "profession",
+        "landline",
+        "emailAddress",
+        "mobile"
+      ]
+    },
+    {
+      "id": "addresses",
+      "label": "addresses",
+      "fields": [
+        "resPhHouseUnit",
+        "resPhMunicipality",
+        "resPhProvinceZip",
+        "resAbroadHouseUnit",
+        "resAbroadCityState",
+        "resAbroadCountryZip"
+      ]
+    },
+    {
+      "id": "family",
+      "label": "family",
+      "fields": [
+        "spouseName",
+        "spouseAlias1",
+        "spouseAlias2",
+        "child1Name",
+        "child1DobDay",
+        "child1DobMonth",
+        "child1DobYear",
+        "child2Name",
+        "child2DobDay",
+        "child2DobMonth",
+        "child2DobYear"
+      ]
+    },
+    {
+      "id": "reference",
+      "label": "characterReference",
+      "fields": [
+        "charRefName",
+        "charRefLandline",
+        "charRefHouseUnit",
+        "charRefMobile",
+        "charRefMunicipality",
+        "charRefProvinceZip",
+        "charRefEmail"
+      ]
+    },
+    {
+      "id": "petitioner",
+      "label": "petitioner",
+      "fields": [
+        "petLastName",
+        "petFirstGivenName",
+        "petMiddleName",
+        "petHouseUnit",
+        "petLandline",
+        "petBarangayMunicipality",
+        "petMobile",
+        "petEmail",
+        "petProvinceZip"
+      ]
+    },
+    {
+      "id": "acr",
+      "label": "acr",
+      "fields": [
+        "acrNumber",
+        "dateOfIssuanceDay",
+        "dateOfIssuanceMonth",
+        "dateOfIssuanceYear",
+        "acrExpiryDateDay",
+        "acrExpiryDateMonth",
+        "acrExpiryDateYear",
+        "crn"
+      ]
+    }
+  ],
+  "staffSections": [
+    {
+      "id": "office",
+      "title": "Office use (staff)",
+      "fields": [
+        "applicationNumber"
+      ]
+    }
+  ],
+  "hintRefs": {
+    "lastName": "passportName",
+    "firstGivenName": "passportName",
+    "middleName": "middleNameBlank",
+    "otherAlias1": "aliasBlank",
+    "otherAlias2": "aliasBlank",
+    "passportNumber": "passportNumber",
+    "spouseName": "personName",
+    "child1Name": "personName",
+    "child2Name": "personName",
+    "charRefName": "personName",
+    "petLastName": "personName",
+    "petFirstGivenName": "personName",
+    "acrNumber": "documentNumber",
+    "crn": "documentNumber",
+    "biAccreditationNumber": "documentNumber",
+    "nameOfAuthorizedRep": "personName"
+  }
+}

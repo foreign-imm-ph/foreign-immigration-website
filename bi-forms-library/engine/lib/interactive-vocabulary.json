@@ -1,0 +1,335 @@
+{
+  "note": "Shared, presentation-only vocabulary for interactive-presentation.json files (engine/lib/interactive-layout.js expandPresentation): translated section names and common field hints, referenced by key so the same translation is not repeated per form. Never drawn on a generated PDF. Drafted by FIS engineering; native-speaker review pending. Hints give guidance only and must never state a requirement the official form does not.",
+  "sections": {
+    "name": {
+      "en": "Name",
+      "zh-CN": "姓名",
+      "zh-Hant": "姓名",
+      "ko": "성명",
+      "ja": "氏名",
+      "vi": "Họ tên"
+    },
+    "birth": {
+      "en": "Birth, gender and nationality",
+      "zh-CN": "出生、性别与国籍",
+      "zh-Hant": "出生、性別與國籍",
+      "ko": "출생, 성별 및 국적",
+      "ja": "出生・性別・国籍",
+      "vi": "Ngày sinh, giới tính và quốc tịch"
+    },
+    "personal": {
+      "en": "Personal details",
+      "zh-CN": "个人信息",
+      "zh-Hant": "個人資料",
+      "ko": "개인 정보",
+      "ja": "個人情報",
+      "vi": "Thông tin cá nhân"
+    },
+    "civilStatus": {
+      "en": "Civil status",
+      "zh-CN": "婚姻状况",
+      "zh-Hant": "婚姻狀況",
+      "ko": "혼인 여부",
+      "ja": "婚姻状況",
+      "vi": "Tình trạng hôn nhân"
+    },
+    "addressPh": {
+      "en": "Address in the Philippines",
+      "zh-CN": "菲律宾地址",
+      "zh-Hant": "菲律賓地址",
+      "ko": "필리핀 내 주소",
+      "ja": "フィリピンの住所",
+      "vi": "Địa chỉ tại Philippines"
+    },
+    "addresses": {
+      "en": "Addresses in the Philippines and abroad",
+      "zh-CN": "菲律宾及国外地址",
+      "zh-Hant": "菲律賓及國外地址",
+      "ko": "필리핀 및 해외 주소",
+      "ja": "フィリピンおよび国外の住所",
+      "vi": "Địa chỉ tại Philippines và ở nước ngoài"
+    },
+    "contact": {
+      "en": "Contact details",
+      "zh-CN": "联系方式",
+      "zh-Hant": "聯絡方式",
+      "ko": "연락처",
+      "ja": "連絡先",
+      "vi": "Thông tin liên hệ"
+    },
+    "passport": {
+      "en": "Passport",
+      "zh-CN": "护照",
+      "zh-Hant": "護照",
+      "ko": "여권",
+      "ja": "パスポート",
+      "vi": "Hộ chiếu"
+    },
+    "passportArrival": {
+      "en": "Passport and latest arrival",
+      "zh-CN": "护照与最近一次入境",
+      "zh-Hant": "護照與最近一次入境",
+      "ko": "여권 및 최근 입국",
+      "ja": "パスポートと直近の入国",
+      "vi": "Hộ chiếu và lần nhập cảnh gần nhất"
+    },
+    "application": {
+      "en": "Type of application",
+      "zh-CN": "申请类型",
+      "zh-Hant": "申請類型",
+      "ko": "신청 유형",
+      "ja": "申請の種類",
+      "vi": "Loại đơn"
+    },
+    "filing": {
+      "en": "How you are filing",
+      "zh-CN": "递交方式",
+      "zh-Hant": "遞交方式",
+      "ko": "신청 방법",
+      "ja": "申請方法",
+      "vi": "Cách nộp đơn"
+    },
+    "request": {
+      "en": "Request details",
+      "zh-CN": "申请详情",
+      "zh-Hant": "申請詳情",
+      "ko": "신청 내용",
+      "ja": "申請内容",
+      "vi": "Chi tiết yêu cầu"
+    },
+    "reasons": {
+      "en": "Reasons for the request",
+      "zh-CN": "申请理由",
+      "zh-Hant": "申請理由",
+      "ko": "신청 사유",
+      "ja": "申請理由",
+      "vi": "Lý do yêu cầu"
+    },
+    "departure": {
+      "en": "Departure and travel",
+      "zh-CN": "离境与行程",
+      "zh-Hant": "離境與行程",
+      "ko": "출국 및 여행",
+      "ja": "出国と旅程",
+      "vi": "Xuất cảnh và chuyến đi"
+    },
+    "representative": {
+      "en": "Authorized representative",
+      "zh-CN": "授权代表",
+      "zh-Hant": "授權代表",
+      "ko": "대리인",
+      "ja": "代理人",
+      "vi": "Người đại diện được ủy quyền"
+    },
+    "family": {
+      "en": "Spouse and children",
+      "zh-CN": "配偶与子女",
+      "zh-Hant": "配偶與子女",
+      "ko": "배우자 및 자녀",
+      "ja": "配偶者と子",
+      "vi": "Vợ/chồng và con"
+    },
+    "spouse": {
+      "en": "Spouse",
+      "zh-CN": "配偶",
+      "zh-Hant": "配偶",
+      "ko": "배우자",
+      "ja": "配偶者",
+      "vi": "Vợ/chồng"
+    },
+    "characterReference": {
+      "en": "Character reference",
+      "zh-CN": "品格推荐人",
+      "zh-Hant": "品格推薦人",
+      "ko": "신원 보증인",
+      "ja": "身元保証人",
+      "vi": "Người bảo lãnh nhân thân"
+    },
+    "petitioner": {
+      "en": "Petitioner",
+      "zh-CN": "申请担保人",
+      "zh-Hant": "申請擔保人",
+      "ko": "청원인",
+      "ja": "申請者（請願者）",
+      "vi": "Người bảo lãnh"
+    },
+    "employer": {
+      "en": "Employer or organization",
+      "zh-CN": "雇主或机构",
+      "zh-Hant": "雇主或機構",
+      "ko": "고용주 또는 기관",
+      "ja": "雇用主または団体",
+      "vi": "Nhà tuyển dụng hoặc tổ chức"
+    },
+    "acr": {
+      "en": "ACR I-Card details",
+      "zh-CN": "ACR I-Card 信息",
+      "zh-Hant": "ACR I-Card 資料",
+      "ko": "ACR I-Card 정보",
+      "ja": "ACR I-Card の情報",
+      "vi": "Thông tin thẻ ACR I-Card"
+    },
+    "icr": {
+      "en": "ICR details",
+      "zh-CN": "ICR 信息",
+      "zh-Hant": "ICR 資料",
+      "ko": "ICR 정보",
+      "ja": "ICR の情報",
+      "vi": "Thông tin ICR"
+    },
+    "school": {
+      "en": "School",
+      "zh-CN": "学校",
+      "zh-Hant": "學校",
+      "ko": "학교",
+      "ja": "学校",
+      "vi": "Trường học"
+    },
+    "study": {
+      "en": "Course and study period",
+      "zh-CN": "课程与学习期间",
+      "zh-Hant": "課程與學習期間",
+      "ko": "과정 및 학업 기간",
+      "ja": "課程と在学期間",
+      "vi": "Khóa học và thời gian học"
+    },
+    "guardian": {
+      "en": "Guardian in the Philippines",
+      "zh-CN": "在菲监护人",
+      "zh-Hant": "在菲監護人",
+      "ko": "필리핀 내 보호자",
+      "ja": "フィリピンでの保護者",
+      "vi": "Người giám hộ tại Philippines"
+    },
+    "travelRecords": {
+      "en": "Travel records requested",
+      "zh-CN": "申请的出入境记录",
+      "zh-Hant": "申請的出入境紀錄",
+      "ko": "요청하는 출입국 기록",
+      "ja": "請求する出入国記録",
+      "vi": "Hồ sơ xuất nhập cảnh yêu cầu"
+    },
+    "visaType": {
+      "en": "Type of visa",
+      "zh-CN": "签证类型",
+      "zh-Hant": "簽證類型",
+      "ko": "비자 유형",
+      "ja": "ビザの種類",
+      "vi": "Loại thị thực"
+    },
+    "extension": {
+      "en": "Extension of stay",
+      "zh-CN": "延长停留",
+      "zh-Hant": "延長停留",
+      "ko": "체류 연장",
+      "ja": "滞在延長",
+      "vi": "Gia hạn lưu trú"
+    },
+    "stay": {
+      "en": "Stay in the Philippines",
+      "zh-CN": "在菲停留",
+      "zh-Hant": "在菲停留",
+      "ko": "필리핀 체류",
+      "ja": "フィリピン滞在",
+      "vi": "Lưu trú tại Philippines"
+    },
+    "subject": {
+      "en": "Subject information",
+      "zh-CN": "当事人信息",
+      "zh-Hant": "當事人資料",
+      "ko": "대상자 정보",
+      "ja": "対象者情報",
+      "vi": "Thông tin người được yêu cầu"
+    },
+    "physical": {
+      "en": "Physical details and civil status",
+      "zh-CN": "身体特征与婚姻状况",
+      "zh-Hant": "身體特徵與婚姻狀況",
+      "ko": "신체 정보 및 혼인 여부",
+      "ja": "身体情報と婚姻状況",
+      "vi": "Đặc điểm thể chất và tình trạng hôn nhân"
+    },
+    "work": {
+      "en": "Profession and contact",
+      "zh-CN": "职业与联系方式",
+      "zh-Hant": "職業與聯絡方式",
+      "ko": "직업 및 연락처",
+      "ja": "職業と連絡先",
+      "vi": "Nghề nghiệp và liên hệ"
+    }
+  },
+  "hints": {
+    "passportName": {
+      "en": "Exactly as printed in your passport, in Latin letters. Do not translate your name.",
+      "zh-CN": "请与护照上的拉丁字母拼写完全一致，不要翻译您的姓名。",
+      "zh-Hant": "請與護照上的拉丁字母拼寫完全一致，不要翻譯您的姓名。",
+      "ko": "여권에 인쇄된 로마자 표기 그대로 입력하세요. 이름을 번역하지 마세요.",
+      "ja": "パスポートに印字されたローマ字表記のとおりに入力してください。氏名を翻訳しないでください。",
+      "vi": "Ghi đúng như trong hộ chiếu, bằng chữ Latinh. Không dịch tên của bạn."
+    },
+    "middleNameBlank": {
+      "en": "Only if your passport shows a middle name. Otherwise leave it blank.",
+      "zh-CN": "仅当护照上有中间名时填写，否则请留空。",
+      "zh-Hant": "僅當護照上有中間名時填寫，否則請留空。",
+      "ko": "여권에 중간 이름이 있는 경우에만 입력하고, 없으면 비워 두세요.",
+      "ja": "パスポートにミドルネームがある場合のみ入力し、ない場合は空欄のままにしてください。",
+      "vi": "Chỉ điền nếu hộ chiếu có tên đệm. Nếu không, hãy để trống."
+    },
+    "middleNameNA": {
+      "en": "Only if your passport shows a middle name. If you have none, choose “Not applicable” — do not type it.",
+      "zh-CN": "仅当护照上有中间名时填写；如没有，请选择“不适用”，无需自行填写。",
+      "zh-Hant": "僅當護照上有中間名時填寫；如沒有，請選擇「不適用」，無需自行填寫。",
+      "ko": "여권에 중간 이름이 있는 경우에만 입력하세요. 없으면 직접 입력하지 말고 “해당 없음”을 선택하세요.",
+      "ja": "パスポートにミドルネームがある場合のみ入力してください。ない場合は入力せず「該当なし」を選んでください。",
+      "vi": "Chỉ điền nếu hộ chiếu có tên đệm. Nếu không có, hãy chọn “Không áp dụng” — không cần tự gõ."
+    },
+    "aliasBlank": {
+      "en": "Only if you have used another name or alias. Leave blank if you have none.",
+      "zh-CN": "仅当您曾使用其他姓名或别名时填写；如没有，请留空。",
+      "zh-Hant": "僅當您曾使用其他姓名或別名時填寫；如沒有，請留空。",
+      "ko": "다른 이름이나 별칭을 사용한 적이 있는 경우에만 입력하세요. 없으면 비워 두세요.",
+      "ja": "別の氏名や通称を使用したことがある場合のみ入力してください。ない場合は空欄のままにしてください。",
+      "vi": "Chỉ điền nếu bạn từng dùng tên khác hoặc biệt danh. Nếu không có, hãy để trống."
+    },
+    "aliasNA": {
+      "en": "Only if you have used another name or alias. If you have none, choose “Not applicable” — do not type it.",
+      "zh-CN": "仅当您曾使用其他姓名或别名时填写；如没有，请选择“不适用”，无需自行填写。",
+      "zh-Hant": "僅當您曾使用其他姓名或別名時填寫；如沒有，請選擇「不適用」，無需自行填寫。",
+      "ko": "다른 이름이나 별칭을 사용한 적이 있는 경우에만 입력하세요. 없으면 직접 입력하지 말고 “해당 없음”을 선택하세요.",
+      "ja": "別の氏名や通称を使用したことがある場合のみ入力してください。ない場合は入力せず「該当なし」を選んでください。",
+      "vi": "Chỉ điền nếu bạn từng dùng tên khác hoặc biệt danh. Nếu không có, hãy chọn “Không áp dụng” — không cần tự gõ."
+    },
+    "placeOfBirth": {
+      "en": "City and country of birth, as shown in your passport.",
+      "zh-CN": "护照上所示的出生城市和国家。",
+      "zh-Hant": "護照上所示的出生城市和國家。",
+      "ko": "여권에 표시된 출생 도시와 국가.",
+      "ja": "パスポートに記載された出生地の都市と国。",
+      "vi": "Thành phố và quốc gia nơi sinh, như trong hộ chiếu."
+    },
+    "passportNumber": {
+      "en": "Copy the number exactly from your passport. Do not translate it.",
+      "zh-CN": "请按护照上的号码原样填写，不要翻译。",
+      "zh-Hant": "請按護照上的號碼原樣填寫，不要翻譯。",
+      "ko": "여권 번호를 그대로 입력하세요. 번역하지 마세요.",
+      "ja": "パスポート番号をそのまま入力してください。翻訳しないでください。",
+      "vi": "Chép chính xác số hộ chiếu. Không dịch."
+    },
+    "documentNumber": {
+      "en": "Copy the number exactly from your document. Do not translate it.",
+      "zh-CN": "请按证件上的号码原样填写，不要翻译。",
+      "zh-Hant": "請按證件上的號碼原樣填寫，不要翻譯。",
+      "ko": "서류에 적힌 번호를 그대로 입력하세요. 번역하지 마세요.",
+      "ja": "書類の番号をそのまま入力してください。翻訳しないでください。",
+      "vi": "Chép chính xác số trên giấy tờ. Không dịch."
+    },
+    "personName": {
+      "en": "Write the name in Latin letters, as on the person's passport or ID. Do not translate it.",
+      "zh-CN": "请按此人护照或证件上的拉丁字母填写姓名，不要翻译。",
+      "zh-Hant": "請按此人護照或證件上的拉丁字母填寫姓名，不要翻譯。",
+      "ko": "해당 인물의 여권 또는 신분증에 표기된 로마자로 이름을 입력하세요. 번역하지 마세요.",
+      "ja": "その人のパスポートや身分証のローマ字表記で氏名を入力してください。翻訳しないでください。",
+      "vi": "Ghi tên bằng chữ Latinh như trên hộ chiếu hoặc giấy tờ của người đó. Không dịch."
+    }
+  }
+}

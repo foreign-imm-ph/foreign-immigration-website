@@ -20,6 +20,7 @@ const {
   createActiveCheckoutServiceDirect,
   uploadSyntheticBiFormBackground,
   d1Json,
+  chooseClassicQuestionnaire,
 } = require("../fixtures/testHelpers");
 
 test.describe("Journey 8: BI-form wizard + assisted-completion intake", () => {
@@ -45,7 +46,7 @@ test.describe("Journey 8: BI-form wizard + assisted-completion intake", () => {
     await expect(page.locator(".portal-guided-intro")).toContainText("proceed with processing your request");
     await expect(page.locator(".portal-guided-intro-live-preview")).toBeVisible({ timeout: 10_000 });
 
-    await page.click(".portal-bi-form-choice-self");
+    await chooseClassicQuestionnaire(page);
 
     // Step 1: a real progress indicator, not just a heading.
     await expect(page.locator(".portal-bi-form-detail .portal-wizard-steps")).toBeVisible();
@@ -119,7 +120,7 @@ test.describe("Journey 8: BI-form wizard + assisted-completion intake", () => {
     await beginGuestOrderAndSignIn(page, { serviceId, fullName: "E2E Preview Tester", emailPrefix: "e2e-j8c" });
 
     await expect(page.locator(".portal-bi-form-choice-panel")).toBeVisible({ timeout: 15_000 });
-    await page.click(".portal-bi-form-choice-self");
+    await chooseClassicQuestionnaire(page);
 
     // Desktop viewport (Playwright's default, >=900px): the preview panel
     // is open by default, no toggle click needed, and fetches on load.
@@ -148,7 +149,7 @@ test.describe("Journey 8: BI-form wizard + assisted-completion intake", () => {
     await beginGuestOrderAndSignIn(page, { serviceId, fullName: "E2E Overflow Tester", emailPrefix: "e2e-j8d" });
 
     await expect(page.locator(".portal-bi-form-choice-panel")).toBeVisible({ timeout: 15_000 });
-    await page.click(".portal-bi-form-choice-self");
+    await chooseClassicQuestionnaire(page);
 
     const previewImg = page.locator(".portal-bi-form-preview-img");
     await expect(previewImg).toBeVisible({ timeout: 15_000 });

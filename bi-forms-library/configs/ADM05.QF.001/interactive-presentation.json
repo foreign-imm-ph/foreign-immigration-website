@@ -1,0 +1,66 @@
+{
+  "formId": "ADM05.QF.001",
+  "note": "Presentation-only metadata for the interactive official-form editor (engine/lib/interactive-layout.js): sections and hints reference existing coordinate-map field keys only; section names and hints come from the shared, translated engine/lib/interactive-vocabulary.json (native-speaker review pending). No geometry of its own except optional approximate governmentAreas (staff-view outlines). Never drawn on any generated PDF.",
+  "sections": [
+    {
+      "id": "request",
+      "label": "request",
+      "fields": [
+        "dateRequested",
+        "purpose"
+      ]
+    },
+    {
+      "id": "names",
+      "label": "name",
+      "fields": [
+        "lastName",
+        "givenName",
+        "middleName",
+        "otherNameAlias"
+      ]
+    },
+    {
+      "id": "birth",
+      "label": "birth",
+      "fields": [
+        "dobDay",
+        "dobMonth",
+        "dobYear",
+        "genderMale",
+        "genderFemale",
+        "countryOfBirth",
+        "countryOfCitizenship"
+      ]
+    },
+    {
+      "id": "contact",
+      "label": "contact",
+      "fields": [
+        "residentialAddress",
+        "contactNumberLandlineMobile",
+        "contactNo",
+        "emailAddress"
+      ]
+    }
+  ],
+  "staffSections": [
+    {
+      "id": "records",
+      "title": "Records Section (staff)",
+      "fields": [
+        "documentsToBeCTC",
+        "copiesToBeCTC",
+        "verifiedBy",
+        "dateTimeVerified",
+        "remarks"
+      ]
+    }
+  ],
+  "hintRefs": {
+    "lastName": "passportName",
+    "givenName": "passportName",
+    "middleName": "middleNameBlank",
+    "otherNameAlias": "aliasBlank"
+  }
+}

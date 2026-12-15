@@ -1,0 +1,98 @@
+{
+  "formId": "2021-03-001",
+  "note": "Presentation-only metadata for the interactive official-form editor (engine/lib/interactive-layout.js): sections and hints reference existing coordinate-map field keys only; section names and hints come from the shared, translated engine/lib/interactive-vocabulary.json (native-speaker review pending). No geometry of its own except optional approximate governmentAreas (staff-view outlines). Never drawn on any generated PDF.",
+  "sections": [
+    {
+      "id": "visa",
+      "label": "visaType",
+      "fields": [
+        "visaTypeSVEG",
+        "visaTypeRA8756",
+        "visaTypePD1034",
+        "visaTypeRA7837"
+      ]
+    },
+    {
+      "id": "names",
+      "label": "name",
+      "fields": [
+        "lastName",
+        "firstName",
+        "middleName"
+      ]
+    },
+    {
+      "id": "address",
+      "label": "addressPh",
+      "fields": [
+        "address1",
+        "barangay",
+        "provinceZip"
+      ]
+    },
+    {
+      "id": "birth",
+      "label": "birth",
+      "fields": [
+        "genderM",
+        "genderF",
+        "dobDay",
+        "dobMonth",
+        "dobYear",
+        "citizenship",
+        "countryOfBirth"
+      ]
+    },
+    {
+      "id": "civil",
+      "label": "civilStatus",
+      "fields": [
+        "maritalSingle",
+        "maritalAnnulled",
+        "maritalWidowed",
+        "maritalMarried",
+        "maritalSeparated",
+        "maritalDivorced",
+        "spouseName",
+        "spouseAddress"
+      ]
+    },
+    {
+      "id": "travel",
+      "label": "departure",
+      "fields": [
+        "statusOfLatestAdmission",
+        "dateOfLatestAdmission",
+        "dateOfIntendedDeparture",
+        "destination",
+        "flightNumber",
+        "passportNo",
+        "reasonForLeaving",
+        "dateOfIntendedReturn",
+        "estimatedLengthOfStay"
+      ]
+    },
+    {
+      "id": "acr",
+      "label": "acr",
+      "fields": [
+        "acrNo",
+        "acrPlaceOfIssuance",
+        "acrDateOfIssuance",
+        "icrNo",
+        "icrPlaceOfIssuance",
+        "icrDateOfIssuance"
+      ]
+    }
+  ],
+  "staffSections": [],
+  "hintRefs": {
+    "lastName": "passportName",
+    "firstName": "passportName",
+    "middleName": "middleNameBlank",
+    "passportNo": "passportNumber",
+    "spouseName": "personName",
+    "acrNo": "documentNumber",
+    "icrNo": "documentNumber"
+  }
+}

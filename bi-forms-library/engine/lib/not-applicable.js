@@ -49,4 +49,17 @@ function applyConfirmedNotApplicable(questionnaire, data) {
   return out;
 }
 
-module.exports = { notApplicableRule, confirmedNotApplicable, applyConfirmedNotApplicable };
+// Submission validation: a REQUIRED listed field is satisfied by an
+// explicit "not applicable" confirmation (the form tells the applicant to
+// write N/A there), never by being left blank. Returns a CLONED
+// questionnaire with those questions relaxed; everything else unchanged.
+function relaxRequiredForConfirmedNotApplicable(questionnaire, answers) {
+  const rule = notApplicableRule(questionnaire);
+  if (!rule) return questionnaire;
+  const confirmed = confirmedNotApplicable(answers);
+  const keys = new Set(rule.dataKeys.filter((k) => confirmed.has(k) && isBlank(answers[k])));
+  if (!keys.size) return questionnaire;
+  return { ...questionnaire, questions: questionnaire.questions.map((q) => (keys.has(q.dataKey) ? { ...q, required: false } : q)) };
+}
+
+module.exports = { notApplicableRule, confirmedNotApplicable, applyConfirmedNotApplicable, relaxRequiredForConfirmedNotApplicable };

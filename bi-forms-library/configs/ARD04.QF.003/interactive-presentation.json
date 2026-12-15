@@ -1,0 +1,120 @@
+{
+  "formId": "ARD04.QF.003",
+  "note": "Presentation-only metadata for the interactive official-form editor (engine/lib/interactive-layout.js): sections and hints reference existing coordinate-map field keys only; section names and hints come from the shared, translated engine/lib/interactive-vocabulary.json (native-speaker review pending). No geometry of its own except optional approximate governmentAreas (staff-view outlines). Never drawn on any generated PDF.",
+  "sections": [
+    {
+      "id": "application",
+      "label": "application",
+      "fields": [
+        "appTypeEcc",
+        "appTypeCertOfExemption",
+        "appTypeEccCeRenewal",
+        "appTypePaperBasedEccSrc",
+        "appTypeOrderToLeave"
+      ]
+    },
+    {
+      "id": "names",
+      "label": "name",
+      "fields": [
+        "ssrn",
+        "lastName",
+        "givenName",
+        "otherNameAlias"
+      ]
+    },
+    {
+      "id": "birth",
+      "label": "birth",
+      "fields": [
+        "dobDay",
+        "dobMonth",
+        "dobYear",
+        "sexMale",
+        "sexFemale",
+        "citizenship",
+        "placeOfBirth"
+      ]
+    },
+    {
+      "id": "civil",
+      "label": "civilStatus",
+      "fields": [
+        "maritalSingle",
+        "maritalMarried",
+        "maritalWidowed",
+        "maritalAnnulled",
+        "maritalDivorced",
+        "maritalSeparated",
+        "spouseName",
+        "parentGuardianName"
+      ]
+    },
+    {
+      "id": "address",
+      "label": "addressPh",
+      "fields": [
+        "houseUnitStreet",
+        "barangayMunicipality",
+        "provinceZipCode"
+      ]
+    },
+    {
+      "id": "contact",
+      "label": "contact",
+      "fields": [
+        "mobileNumber",
+        "landlineNumber",
+        "emailAddress"
+      ]
+    },
+    {
+      "id": "stay",
+      "label": "stay",
+      "fields": [
+        "admissionDay",
+        "admissionMonth",
+        "admissionYear",
+        "passportNumber",
+        "authorizedStayDay",
+        "authorizedStayMonth",
+        "authorizedStayYear",
+        "visaStatus"
+      ]
+    },
+    {
+      "id": "departure",
+      "label": "departure",
+      "fields": [
+        "reasonForLeaving",
+        "departureDay",
+        "departureMonth",
+        "departureYear",
+        "nextCityCountryDestination",
+        "airlineVesselDetails"
+      ]
+    }
+  ],
+  "staffSections": [
+    {
+      "id": "derogatory",
+      "title": "Derogatory record check (staff)",
+      "fields": [
+        "derogatoryRecordLine1",
+        "derogatoryRecordLine2",
+        "derogatoryVerifier",
+        "dateTimeVerified"
+      ]
+    }
+  ],
+  "hintRefs": {
+    "lastName": "passportName",
+    "givenName": "passportName",
+    "otherNameAlias": "aliasNA",
+    "ssrn": "documentNumber",
+    "passportNumber": "passportNumber",
+    "placeOfBirth": "placeOfBirth",
+    "spouseName": "personName",
+    "parentGuardianName": "personName"
+  }
+}

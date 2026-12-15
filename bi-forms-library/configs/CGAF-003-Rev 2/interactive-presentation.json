@@ -1,0 +1,177 @@
+{
+  "formId": "CGAF-003-Rev 2",
+  "note": "Presentation-only metadata for the interactive official-form editor (engine/lib/interactive-layout.js): sections and hints reference existing coordinate-map field keys only; section names and hints come from the shared, translated engine/lib/interactive-vocabulary.json (native-speaker review pending). No geometry of its own except optional approximate governmentAreas (staff-view outlines). Never drawn on any generated PDF.",
+  "sections": [
+    {
+      "id": "application",
+      "label": "application",
+      "fields": [
+        "presentImmigrationStatus",
+        "natureConversion",
+        "natureExtension",
+        "naturePermit",
+        "typeStudentVisa",
+        "typeSpecialStudyPermit"
+      ]
+    },
+    {
+      "id": "study",
+      "label": "study",
+      "fields": [
+        "courseDegree",
+        "numberOfMonthsApplied",
+        "oneYearCheckbox",
+        "schoolYearFrom",
+        "schoolYearTo",
+        "nameOfSchoolRepRow1",
+        "nameOfSchoolRepRow2",
+        "schoolRepIdNum"
+      ]
+    },
+    {
+      "id": "passport",
+      "label": "passportArrival",
+      "fields": [
+        "passportNumber",
+        "dateLatestArrivalDay",
+        "dateLatestArrivalMonth",
+        "dateLatestArrivalYear",
+        "expiryDateDay",
+        "expiryDateMonth",
+        "expiryDateYear",
+        "flightNumber",
+        "placeOfIssuance",
+        "lastDayAuthStayDay",
+        "lastDayAuthStayMonth",
+        "lastDayAuthStayYear"
+      ]
+    },
+    {
+      "id": "names",
+      "label": "name",
+      "fields": [
+        "lastName",
+        "firstGivenName",
+        "middleName"
+      ]
+    },
+    {
+      "id": "birth",
+      "label": "birth",
+      "fields": [
+        "dobDay",
+        "dobMonth",
+        "dobYear",
+        "genderM",
+        "genderF",
+        "countryOfBirth",
+        "citizenshipNationality"
+      ]
+    },
+    {
+      "id": "physical",
+      "label": "physical",
+      "fields": [
+        "civilSingle",
+        "civilMarried",
+        "civilAnnulled",
+        "height",
+        "weight",
+        "civilSeparated",
+        "civilWidowed",
+        "civilDivorced"
+      ]
+    },
+    {
+      "id": "contact",
+      "label": "contact",
+      "fields": [
+        "ssrn",
+        "landline",
+        "mobile",
+        "emailAddress"
+      ]
+    },
+    {
+      "id": "addresses",
+      "label": "addresses",
+      "fields": [
+        "resPhHouseUnit",
+        "resPhBarangayMunicipality",
+        "resPhProvinceZip",
+        "resAbroadHouseUnit",
+        "resAbroadCityState",
+        "resAbroadCountryZip"
+      ]
+    },
+    {
+      "id": "guardian",
+      "label": "guardian",
+      "fields": [
+        "guardianName",
+        "guardianRelationship",
+        "guardianHouseUnit",
+        "guardianBarangayMunicipality",
+        "guardianProvinceZip",
+        "guardianCountryZip",
+        "guardianMobile",
+        "guardianLandline"
+      ]
+    },
+    {
+      "id": "school",
+      "label": "school",
+      "fields": [
+        "nameOfSchoolRow1",
+        "nameOfSchoolRow2",
+        "schoolAccreditationNumber",
+        "schoolResPhHouseUnit",
+        "schoolResPhBarangayMunicipality",
+        "schoolResPhProvinceZip",
+        "schoolResPhCountryZip",
+        "schoolLandline",
+        "schoolMobile",
+        "regSchoolRoomFloor",
+        "regSchoolBarangayMunicipality",
+        "regSchoolProvinceZip",
+        "regSchoolCountryZip",
+        "regSchoolLandline",
+        "regSchoolMobile"
+      ]
+    },
+    {
+      "id": "acr",
+      "label": "acr",
+      "fields": [
+        "acrNumber",
+        "dateOfIssuanceDay",
+        "dateOfIssuanceMonth",
+        "dateOfIssuanceYear",
+        "acrExpiryDateDay",
+        "acrExpiryDateMonth",
+        "acrExpiryDateYear",
+        "crn"
+      ]
+    }
+  ],
+  "staffSections": [
+    {
+      "id": "office",
+      "title": "Office use (staff)",
+      "fields": [
+        "applicationNumber"
+      ]
+    }
+  ],
+  "hintRefs": {
+    "lastName": "passportName",
+    "firstGivenName": "passportName",
+    "middleName": "middleNameBlank",
+    "passportNumber": "passportNumber",
+    "guardianName": "personName",
+    "acrNumber": "documentNumber",
+    "crn": "documentNumber",
+    "ssrn": "documentNumber",
+    "schoolRepIdNum": "documentNumber"
+  }
+}

@@ -247,11 +247,26 @@ async function createAndActivateOffering(page, {
 // myself" on the initial choice panel when one is shown (a fresh draft
 // always shows it) -- the assisted-intake path is exercised separately
 // by its own dedicated spec, not by this generic helper.
-async function fillGenericQuestionnaireAndSubmit(page) {
-  await page.waitForSelector(".portal-bi-form-detail", { timeout: 15_000 });
-
+// "Fill it in myself" -> the classic step-by-step questionnaire. Every
+// configured form now opens the interactive official form by default when
+// its background is installed; the classic questionnaire stays available
+// through the form's own "use the classic questionnaire" link, which is
+// what a customer would use. Journeys that test the classic questionnaire
+// take that link; journey 18/19 test the interactive form itself.
+async function chooseClassicQuestionnaire(page) {
   const selfBtn = page.locator(".portal-bi-form-choice-self");
   if (await selfBtn.count()) await selfBtn.click();
+  const classicLink = page.locator("[data-fif-classic]");
+  await page.locator(".portal-wizard-step-form, .portal-bi-form-submit, [data-fif-classic]").first().waitFor({ timeout: 15_000 });
+  if (await classicLink.count()) {
+    await classicLink.click();
+    await page.locator(".portal-wizard-step-form, .portal-bi-form-submit").first().waitFor({ timeout: 15_000 });
+  }
+}
+
+async function fillGenericQuestionnaireAndSubmit(page) {
+  await page.waitForSelector(".portal-bi-form-detail", { timeout: 15_000 });
+  await chooseClassicQuestionnaire(page);
 
   for (let guard = 0; guard < 12; guard++) {
     const submitBtn = page.locator(".portal-bi-form-submit");
@@ -492,6 +507,7 @@ function createTestClientWithApplication({ emailPrefix = "e2e-portal", status = 
 }
 
 module.exports = {
+  chooseClassicQuestionnaire,
   WORKER_BASE,
   SITE_BASE,
   PUBLIC_ORIGIN_HEADERS,

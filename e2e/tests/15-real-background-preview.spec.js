@@ -16,7 +16,9 @@ const { test, expect } = require("@playwright/test");
 const { execFileSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
-const { beginGuestOrderAndSignIn, createActiveCheckoutServiceDirect, uniqueSuffix } = require("../fixtures/testHelpers");
+const { beginGuestOrderAndSignIn, createActiveCheckoutServiceDirect, uniqueSuffix,
+  chooseClassicQuestionnaire,
+} = require("../fixtures/testHelpers");
 
 const WORKER_DIR = path.join(__dirname, "..", "..", "worker");
 const BACKGROUNDS_DIR = process.env.FIS_BI_BACKGROUNDS_DIR;
@@ -44,7 +46,7 @@ for (const formId of FORMS) {
     await page.setViewportSize({ width: 1280, height: 900 });
     await beginGuestOrderAndSignIn(page, { serviceId, fullName: "E2E Real Background Tester", emailPrefix: "e2e-j15" });
     await expect(page.locator(".portal-bi-form-choice-panel")).toBeVisible({ timeout: 15_000 });
-    await page.click(".portal-bi-form-choice-self");
+    await chooseClassicQuestionnaire(page);
 
     const img = page.locator(".portal-bi-form-preview-img");
     await expect(img).toBeVisible({ timeout: 45_000 });

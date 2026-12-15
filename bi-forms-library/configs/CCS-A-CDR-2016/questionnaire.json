@@ -13,6 +13,16 @@
       "required": false
     }
   },
+  "officialNotApplicable": {
+    "value": "N/A",
+    "officialInstruction": "Instructions, item 1 on the form: \"Write N/A if not applicable.\"",
+    "dataKeys": [
+      "middleName",
+      "otherName1",
+      "otherName2"
+    ],
+    "note": "Form-specific, same wording as BI FORM 2014-13-002. \"N/A\" is printed only in a listed field that is blank AND explicitly confirmed not applicable (__notApplicableFields: the customer's \"Not applicable\" choice or a staff confirmation, reviewable before approval). Unanswered fields stay blank."
+  },
   "questions": [
     {
       "id": "lastName",

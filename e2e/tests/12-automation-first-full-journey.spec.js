@@ -41,6 +41,7 @@ const {
   uploadSyntheticPaymentProof,
   ONE_PIXEL_PNG_BASE64,
   d1Json,
+  chooseClassicQuestionnaire,
 } = require("../fixtures/testHelpers");
 
 const WORKER_DIR = path.join(__dirname, "..", "..", "worker");
@@ -64,8 +65,7 @@ function uploadOriginalToLocalR2() {
 // rather than a generic one every other journey would also pick up.
 async function fillQuestionnaireMarkingOneFieldUnsure(page, unsureKey) {
   await page.waitForSelector(".portal-bi-form-detail", { timeout: 15_000 });
-  const selfBtn = page.locator(".portal-bi-form-choice-self");
-  if (await selfBtn.count()) await selfBtn.click();
+  await chooseClassicQuestionnaire(page);
 
   let markedUnsure = false;
   for (let guard = 0; guard < 12; guard++) {
@@ -139,7 +139,7 @@ test.describe("Journey 12: automation-first full journey (directive item 4)", ()
 
     // ---- Live preview (desktop): visible by default, renders a real
     // image, and highlights whichever field currently has focus ----
-    await page.click(".portal-bi-form-choice-self");
+    await chooseClassicQuestionnaire(page);
     const previewImg = page.locator(".portal-bi-form-preview-img");
     await expect(previewImg).toBeVisible({ timeout: 15_000 });
     await expect.poll(() => previewImg.evaluate((img) => img.naturalWidth), { timeout: 10_000 }).toBeGreaterThan(0);
@@ -267,7 +267,7 @@ test.describe("Journey 12: automation-first full journey (directive item 4)", ()
     await beginGuestOrderAndSignIn(page, { serviceId, fullName: "E2E Mobile Preview Tester", emailPrefix: "e2e-j12m" });
 
     await expect(page.locator(".portal-bi-form-choice-panel")).toBeVisible({ timeout: 15_000 });
-    await page.click(".portal-bi-form-choice-self");
+    await chooseClassicQuestionnaire(page);
 
     const panel = page.locator(".portal-bi-form-live-preview");
     await expect(panel).toBeVisible({ timeout: 15_000 });

@@ -162,6 +162,37 @@ function autoSections(fields) {
   return sections;
 }
 
+// Expands vocabulary references in an interactive-presentation.json:
+//   sections[].label: "<key>"        -> labels from vocabulary.sections
+//   staffSections[].title: "<text>"  -> labels { en } (Staff Portal is English)
+//   hintRefs: { fieldKey: "<key>" }  -> hints[fieldKey] from vocabulary.hints
+// Explicit `labels` / `hints` always win. Pure: callers pass the
+// vocabulary (engine/lib/interactive-vocabulary.json).
+function expandPresentation(presentation, vocabulary) {
+  if (!presentation) return null;
+  const vocab = vocabulary || { sections: {}, hints: {} };
+  const section = (s, staff) => {
+    let labels = s.labels || null;
+    if (!labels && s.label) {
+      labels = vocab.sections[s.label];
+      if (!labels) throw new Error(`interactive-presentation: unknown section label "${s.label}"`);
+    }
+    if (!labels && staff && s.title) labels = { en: s.title };
+    return { id: s.id, labels, fields: s.fields };
+  };
+  const hints = {};
+  for (const [field, ref] of Object.entries(presentation.hintRefs || {})) {
+    if (!vocab.hints[ref]) throw new Error(`interactive-presentation: unknown hint "${ref}"`);
+    hints[field] = vocab.hints[ref];
+  }
+  Object.assign(hints, presentation.hints || {});
+  const out = { ...presentation, hints };
+  delete out.hintRefs;
+  if (presentation.sections) out.sections = presentation.sections.map((s) => section(s, false));
+  if (presentation.staffSections) out.staffSections = presentation.staffSections.map((s) => section(s, true));
+  return out;
+}
+
 function validatePresentation(presentation, coordinateMap) {
   if (!presentation) return;
   const known = new Set();
@@ -339,4 +370,4 @@ function directValue(data, key) {
   return typeof v === "string" || typeof v === "number" ? { text: v } : null;
 }
 
-module.exports = { buildInteractiveLayout, staffRegions, valueForField, pageCountOf, LAYOUT_VERSION };
+module.exports = { buildInteractiveLayout, staffRegions, valueForField, pageCountOf, LAYOUT_VERSION, expandPresentation };

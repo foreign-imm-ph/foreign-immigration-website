@@ -405,6 +405,7 @@
     resolvedOnSave: "Entering a value resolves this request when you save",
     blankNotAllowed: "A customer answer cannot be cleared here — enter the corrected value instead.",
     notEditableHere: "Not editable here — use the standard staff view.",
+    repeatReadOnly: "Entered by the customer. Staff cannot change these rows; request a revision so the customer can correct them.",
     governmentSections: "Government-reserved (never filled by FIS)",
     issues: "Needs attention",
     noIssues: "No outstanding issues",
@@ -502,7 +503,7 @@
     return n > 0 ? n : 0;
   }
 
-  function questionKey(q) { return q.type === "repeatable-group" ? q.groupDataKey : q.dataKey; }
+  function questionKey(q) { return q.unsureKey || (q.type === "repeatable-group" ? q.groupDataKey : q.dataKey); }
   function isGateSatisfied(showIf, answers) { return !showIf || answers[showIf.questionId] === showIf.equals; }
   function hasValue(q, answers) {
     var v = answers[questionKey(q)];
@@ -767,7 +768,9 @@
       sec.fieldKeys.forEach(function (k) {
         var f = fieldsByKey[k];
         if (!f) return;
-        if (f.owner === "customer" && f.questionId && questionsById[f.questionId]) {
+        if (f.source.type === "repeatItem" && f.questionId && questionsById[f.questionId] && questionsById[f.questionId].type === "repeatable-group") {
+          out.push(repeatEntry(f, questionsById[f.questionId]));
+        } else if (f.owner === "customer" && f.questionId && questionsById[f.questionId]) {
           if (seen[f.questionId]) return;
           seen[f.questionId] = true;
           out.push({ id: "q:" + f.questionId, question: questionsById[f.questionId], fields: fieldsByQuestion[f.questionId] || [f] });
@@ -776,6 +779,17 @@
         }
       });
       return out;
+    }
+    // A cell of a repeatable group (e.g. travel entry 2, arrival day) is its
+    // own entry, written into answers[group][index][subKey] -- the same
+    // shape the classic questionnaire stores.
+    function repeatEntry(f, group) {
+      var src = f.source;
+      var sub = (group.subQuestions || []).filter(function (x) { return x.dataKey === src.subKey; })[0] || { labels: { en: src.subKey }, type: "text" };
+      var labels = {};
+      Object.keys(sub.labels).forEach(function (l) { labels[l] = sub.labels[l] + " (" + (src.index + 1) + ")"; });
+      var q = { id: group.id + "." + (src.index + 1) + "." + src.subKey, type: sub.type || "text", dataKey: null, labels: labels, required: !!sub.required, datePart: sub.datePart || null, options: sub.options, unsureKey: group.groupDataKey };
+      return { id: "r:" + f.key, question: q, fields: [f], repeat: { dataKey: src.dataKey, index: src.index, subKey: src.subKey }, group: group, sub: sub };
     }
     var sections = L.sections.map(function (s, i) {
       var t = s.labels ? tr(s.labels, "section:" + s.id) : { text: fmt(S.sectionOf, { n: i + 1, total: L.sections.length }), pending: false };
@@ -829,17 +843,20 @@
       var f = e.fields[0];
       if (mode === "customer") {
         if (!opts.editable || !e.question || e.question.type === "repeatable-group") return false;
+        if (e.repeat) return true;
         return f.source.type === "direct" || f.source.type === "checkboxOption";
       }
       if (f.owner === "staff") {
-        return !!opts.canEditStaff && (f.source.type === "direct" || (f.source.type === "wrappedLine" && data()[f.source.dataKey] == null));
+        return !!opts.canEditStaff && (f.source.type === "direct" || (f.source.type === "conditionalFallback" && !!data()[f.source.gateDataKey]) || (f.source.type === "wrappedLine" && data()[f.source.dataKey] == null));
       }
-      if (!opts.canEditCustomer || !e.question) return false;
+      if (!opts.canEditCustomer || !e.question || e.repeat) return false;
       if (["text", "date", "select"].indexOf(e.question.type) === -1) return false;
       return f.source.type === "direct" || f.source.type === "checkboxOption";
     }
     function writeKey(e) { return e.question ? e.question.dataKey : e.fields[0].key; }
+    function repeatItems(e) { var v = state.answers[e.repeat.dataKey]; return Array.isArray(v) ? v : []; }
     function readValue(e) {
+      if (e.repeat) { var it = repeatItems(e)[e.repeat.index]; var rv = it ? it[e.repeat.subKey] : undefined; return rv === undefined || rv === null ? "" : rv; }
       if (e.question) { var v = state.answers[e.question.dataKey]; return v === undefined || v === null ? "" : v; }
       var sv = state.staffAnswers[e.fields[0].key];
       return sv === undefined || sv === null ? "" : sv;
@@ -848,7 +865,12 @@
     function afterChange(e) {
       e.fields.forEach(renderField);
       // A date is validated as a whole: re-mark every part of the same date.
-      var group = e.question && e.question.datePart ? dateGroupOf(e.question) : null;
+      if (e.repeat) {
+        // a travel-entry row is validated as a whole (its dates, its
+        // completeness): re-mark every cell of the same row
+        allEntries().forEach(function (x) { if (x !== e && x.repeat && x.repeat.dataKey === e.repeat.dataKey) x.fields.forEach(renderField); });
+      }
+      var group = e.question && e.question.datePart && !e.repeat ? dateGroupOf(e.question) : null;
       if (group) {
         allEntries().forEach(function (x) {
           if (x !== e && x.question && x.question.datePart && dateGroupOf(x.question).prefix === group.prefix) x.fields.forEach(renderField);
@@ -867,7 +889,12 @@
         renderEditor();
         return false;
       }
-      if (e.question) {
+      if (e.repeat) {
+        var items = repeatItems(e).map(function (x) { return Object.assign({}, x); });
+        while (items.length <= e.repeat.index) items.push({});
+        items[e.repeat.index][e.repeat.subKey] = value;
+        state.answers[e.repeat.dataKey] = items;
+      } else if (e.question) {
         state.answers[key] = value;
         if (!isBlank(value) && naEligible(e) && listHas("__notApplicableFields", key)) { listSet("__notApplicableFields", key, false); state.naDirty = true; }
         if (mode === "staff") { if (String(originalAnswers[key] == null ? "" : originalAnswers[key]) === String(value)) delete state.dirtyCustomer[key]; else state.dirtyCustomer[key] = true; }
@@ -911,19 +938,42 @@
       L.questions.forEach(function (x) { if (x.datePart && x.labels.en.replace(/\s*-\s*(DD|MMM|YYYY)$/, "") === prefix) parts[x.datePart] = x; });
       return { prefix: prefix, parts: parts };
     }
+    function repeatDateParts(e) {
+      var prefix = e.sub.labels.en.replace(/\s*-\s*(DD|MMM|YYYY)$/, "");
+      var item = repeatItems(e)[e.repeat.index] || {};
+      var parts = {};
+      (e.group.subQuestions || []).forEach(function (x) { if (x.datePart && x.labels.en.replace(/\s*-\s*(DD|MMM|YYYY)$/, "") === prefix) parts[x.datePart] = item[x.dataKey]; });
+      return parts;
+    }
     function entryError(e) {
       if (!e.question || !e.question.datePart) return null;
-      var g = dateGroupOf(e.question);
-      var a = state.answers;
-      var code = validateDate(g.parts.day && a[g.parts.day.dataKey], g.parts.month && a[g.parts.month.dataKey], g.parts.year && a[g.parts.year.dataKey], /birth/i.test(g.prefix));
+      var code;
+      if (e.repeat) {
+        var rp = repeatDateParts(e);
+        code = validateDate(rp.day, rp.month, rp.year, false);
+      } else {
+        var g = dateGroupOf(e.question);
+        var a = state.answers;
+        code = validateDate(g.parts.day && a[g.parts.day.dataKey], g.parts.month && a[g.parts.month.dataKey], g.parts.year && a[g.parts.year.dataKey], /birth/i.test(g.prefix));
+      }
       if (!code) return null;
       if (code === "dayFormat" && e.question.datePart !== "day") return null;
       if (code === "yearFormat" && e.question.datePart !== "year") return null;
       return code;
     }
     function entryApplicable(e) { return !e.question || isGateSatisfied(e.question.showIf, state.answers); }
+    function rowHasValue(item) { return !!item && Object.keys(item).some(function (k) { return !isBlank(item[k]); }); }
     function entryMissing(e) {
-      if (!e.question || !entryApplicable(e) || !e.question.required || isUnsureQ(e.question)) return false;
+      if (e.repeat) {
+        // A started row must be complete; a required group needs one row.
+        if (!e.question.required || isUnsureQ(e.question)) return false;
+        var items = repeatItems(e);
+        var item = items[e.repeat.index];
+        if (!isBlank(item && item[e.repeat.subKey])) return false;
+        if (rowHasValue(item)) return true;
+        return !!e.group.required && e.repeat.index === 0 && !items.some(rowHasValue);
+      }
+      if (!e.question || !entryApplicable(e) || !e.question.required || isUnsureQ(e.question) || isNA(e)) return false;
       return !hasValue(e.question, state.answers);
     }
     function entryOverflow(e) {
@@ -1030,6 +1080,7 @@
     // ---- per-field overlays ----
     var fieldEls = {};
     function entryForField(f) {
+      if (entryById["r:" + f.key]) return entryById["r:" + f.key];
       if (f.owner === "customer" && f.questionId && entryById["q:" + f.questionId]) return entryById["q:" + f.questionId];
       return entryById["f:" + f.key] || null;
     }
@@ -1485,7 +1536,7 @@
           ctrl.appendChild(el("option", { value: "true", text: S.yes }));
           ctrl.appendChild(el("option", { value: "false", text: S.no }));
           ctrl.value = cur === true ? "true" : cur === false ? "false" : "";
-          ctrl.addEventListener("change", function () { state.answers[q.dataKey] = ctrl.value === "" ? undefined : ctrl.value === "true"; scheduleSave(); refreshAllFields(); });
+          ctrl.addEventListener("change", function () { state.answers[q.dataKey] = ctrl.value === "" ? undefined : ctrl.value === "true"; scheduleSave(); refreshAllFields(); renderFoot(); var again = document.getElementById(id); if (again) again.focus(); });
         } else if (q.type === "select") {
           ctrl = el("select", { id: id });
           ctrl.appendChild(el("option", { value: "", text: S.selectOption }));
@@ -1665,7 +1716,7 @@
         nodes.push(naRow);
       }
       if (staffMissing(e)) nodes.push(el("div", { class: "fif-msg fif-msg--err", text: T.staffRequired }));
-      if (e.question && !canEditEntry(e)) nodes.push(el("div", { class: "fif-msg fif-msg--info", text: T.notEditableHere }));
+      if (e.question && !canEditEntry(e)) nodes.push(el("div", { class: "fif-msg fif-msg--info", text: e.repeat ? T.repeatReadOnly : T.notEditableHere }));
       (history[key] || []).forEach(function (h) {
         var tpl = h.kind === "assistanceResolved" ? T.historyAssistance : h.kind === "corrected" ? T.historyCorrected : h.kind === "naConfirmed" ? T.historyNa : T.historyNaWithdrawn;
         nodes.push(el("div", { class: "fif-msg fif-msg--info", "data-fif-history": h.kind, text: fmt(tpl, { by: h.by, at: h.at }) }));
@@ -1907,6 +1958,13 @@
     function cleanAnswers() {
       var out = {};
       Object.keys(state.answers).forEach(function (k) { if (state.answers[k] !== undefined) out[k] = state.answers[k]; });
+      // repeatable groups: drop trailing rows that were never filled in
+      L.questions.forEach(function (q) {
+        if (q.type !== "repeatable-group" || !Array.isArray(out[q.groupDataKey])) return;
+        var items = out[q.groupDataKey].slice();
+        while (items.length && !rowHasValue(items[items.length - 1])) items.pop();
+        out[q.groupDataKey] = items;
+      });
       // an empty N/A list is the same as none: keep the stored shape unchanged
       if (Array.isArray(out.__notApplicableFields) && !out.__notApplicableFields.length) delete out.__notApplicableFields;
       return out;
