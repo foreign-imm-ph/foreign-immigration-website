@@ -14,6 +14,20 @@ staging-only var). Full record, owner test steps, commercial readiness and rollb
 `FIS_STAGING_ACCEPTANCE_DECEMBER_2026.md`. Next: owner acceptance on real devices, then
 owner approval of the sixth production release.
 
+**Paused 15 Dec 2026 (evening) at the owner's request. RESUME POINT:** the owner runs
+staging acceptance (§5 of the acceptance doc) using the ten single-use sign-in links
+handed over in the session (stored in staging D1, valid until about 22 Dec 2026).
+Then fix only genuine release-blocking defects found, redeploy staging if needed, and
+prepare the sixth production release, executed **only on explicit owner approval**.
+State frozen at pause: branch head `8e9c8f7` (plus this note); staging Worker
+`d8f6391f-74b6-4824-99b2-1c3b0b4ebce4`; Pages `6f1e8185`; 28 staging backgrounds verified;
+5 `staging-test-interactive-*` services active on **staging only**; production untouched
+(0 active services, `main` at `8050afd`). Open items: classic live-preview CPU limit
+(non-blocking), owner-only staff/approval/PDF and payment checks, real Safari/iPhone,
+native-speaker review, real email delivery. The session scratchpad (private manifest,
+local asset copies, token file) is ephemeral and may be gone; regenerate per
+`FIS_INTERACTIVE_FORMS_DEPLOYMENT.md` if needed. The R2 objects themselves are in staging.
+
 ## Update 4 — 15 December 2026: final corrections after acceptance (dev branch, now on staging — see Update 5)
 
 The owner accepted the 14-form development implementation, subject to
