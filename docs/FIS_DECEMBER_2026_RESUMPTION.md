@@ -4,6 +4,64 @@ Autonomous session, 11–12 December 2026, on `claude/fis-website-planning-r52si
 Supersedes the "Exact next steps for Saturday" in `FIS_SMART_FORMS_HANDOVER.md`
 (October); the release plan is `FIS_PRODUCTION_INTEGRATION_AND_RELEASE.md` §15.
 
+## Update 3 — 15 December 2026: rollout to all 13 remaining forms (implemented, not deployed)
+
+**Authorisation:** the owner authorised implementing the remaining 13
+eligible forms on the dev branch. Not authorised: the sixth release,
+staging deploys, R2 writes and merges. None of those was done. The
+Cloudflare token stays read-only.
+
+**Commits** on `claude/fis-website-planning-r52sii`:
+
+| Commit | Content |
+|---|---|
+| `4795ddd` | All forms enabled, presentations, N/A rules, repeatable rows |
+| `fbe525a` | Protected outlines, journey 19, helper fix |
+| `8e235d8` | Mobile crop fix |
+
+Then this docs commit.
+
+**Scope:** inventory-reconciled. 14 of the 20 inventoried PDFs have engine
+configs (13 new + 2014-13-002); the other 6 are certificates, a
+checklist, or forms on hold or without a config.
+
+**N/A:** implemented where the form instructs it (CCS-A-CDR-2016,
+ARD04.QF.003; 2014-13-002 already had it). Elsewhere current behaviour is
+preserved and 6 owner decisions are recorded in
+`FIS_INTERACTIVE_FORM_ARCHITECTURE.md` §7.
+
+**Tests (actual, local):**
+
+| Suite | Result |
+|---|---|
+| Engine unit | 80/80 |
+| Engine suite (real originals) | 246 pass, 0 fail, 28 skipped (re-run before this rollout) |
+| Worker vitest | 18/18 in the interactive file; full suite green after fixing an unrelated date time bomb |
+| Journey 19, real originals | 13/13 desktop+staff (customer fills the actual form, submits, staff completes and approves, PDF checked); 13/13 mobile after a test fix |
+| Journey 18 | passes |
+| Classic journeys 1, 8–16 | pass, including 9, 10, 12, 13, 15 with real originals |
+| CI on `4795ddd` | 1 failure (journey 16, a test-helper bug), fixed in `fbe525a` |
+
+- **Unrelated fix:** `airportVipBooking.test.js` hard-coded a departure
+  that stopped being more than 120 hours away on 15 Dec, so the test
+  turned red. It now uses dates relative to the current time.
+
+**Assets and deployment:**
+- 28 confidential PNGs (customer and staff backgrounds) were generated
+  locally with a SHA-256 manifest. They are delivered privately, never
+  committed.
+- Upload, verification and rollback steps are in
+  [`FIS_INTERACTIVE_FORMS_DEPLOYMENT.md`](FIS_INTERACTIVE_FORMS_DEPLOYMENT.md).
+- No migrations are needed.
+
+**Still open:**
+- Real-device and WebKit testing.
+- Native translation review.
+- Staff editing of repeatable rows and yes/no answers (needs a new
+  audited route; a design decision).
+- The 6 owner decisions.
+- The sixth release.
+
 ## Update 2 — 15 December 2026: design refinement (**accepted**)
 
 **Accepted by the owner on 15 December 2026** ("Accept prototype"): the

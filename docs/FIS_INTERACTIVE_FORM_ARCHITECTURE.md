@@ -1,7 +1,10 @@
 # FIS Interactive Official Application Form: Architecture (Prototype)
 
-Status: **prototype accepted by the owner** (15 December 2026), for
-2014-13-002 only; rollout to other forms not yet authorised. The owner accepted the architecture, the shared renderer,
+Status: prototype accepted by the owner (15 December 2026). **The rollout
+to all 13 remaining configured forms is implemented and verified on the
+dev branch** (see §7), as authorised the same day. It has not been
+deployed, uploaded or merged; deployment instructions are in
+[`FIS_INTERACTIVE_FORMS_DEPLOYMENT.md`](FIS_INTERACTIVE_FORMS_DEPLOYMENT.md). The owner accepted the architecture, the shared renderer,
 the answer model, browser-side rendering and the PDF equivalence for this
 form. The refinement in §3–§4 and §4a make the official form itself the
 editor. It is enabled for one form only, `2014-13-002`
@@ -141,11 +144,16 @@ any screen size. Everything happens on the official form.
   Access), separate answer stores and audited routes are unchanged. A
   customer answer cannot be blanked.
 
-## 4a. Official "Write N/A if not applicable" (2014-13-002 only)
+## 4a. Official "Write N/A if not applicable" (forms whose instructions say so)
 
-The form's own Instructions, item 1, say to write N/A if not applicable,
-while the December fix made middle name and aliases optional. Three
-states are now kept apart in the existing customer answers:
+Three forms instruct the applicant to write N/A where an item does not
+apply:
+- 2014-13-002 and CCS-A-CDR-2016: "Write N/A if not applicable".
+- ARD04.QF.003: "If the information required is not applicable, please
+  write N/A. Do not leave any item blank".
+
+The December fix made middle name and aliases optional. Three states are
+now kept apart in the existing customer answers:
 
 | State | Stored as | Printed |
 |---|---|---|
@@ -161,13 +169,18 @@ states are now kept apart in the existing customer answers:
   existing audited customer-fields route (`notApplicable` in the audit
   metadata, keys only).
 - **Engine:**
-  - `questionnaire.json` → `officialNotApplicable` (schema-validated)
-    lists `middleName`, `otherName1` and `otherName2` for this form only.
+  - `questionnaire.json` → `officialNotApplicable` (schema-validated),
+    on those three forms only:
+    - 2014-13-002 and CDR: `middleName`, `otherName1`, `otherName2`
+    - ARD04.QF.003: six fields, see §7 decision 2
+  - On ARD04, where some listed fields are required, an explicit N/A
+    confirmation satisfies the requirement at submission. A blank never
+    does.
   - `lib/not-applicable.js` applies it once, at approval, to blank and
     confirmed fields.
   - Unanswered fields, staff fields, government areas, continuation
-    lines and signatures are never touched. There is no rule for any
-    other form.
+    lines and signatures are never touched. Forms without an explicit
+    instruction have no rule (§7 lists the decisions this leaves).
 - **Verified:** on the final staff PDF, a confirmed middle name prints
   N/A and the unanswered aliases stay blank.
 
@@ -209,37 +222,90 @@ CCS-A-NTSP-2016 and 2014-08-015. This was confirmed with `pdftotext`
 before and after the fix. It is now in the dev branch and needs the
 owner's release approval.
 
-## 7. Extending to the remaining 13 forms
+## 7. Rollout to the remaining 13 forms (implemented)
 
-Per form:
+**Scope, reconciled with `bi-forms-library/inventory/`:**
+- The inventory lists 20 PDFs. 14 of them have engine configs; the
+  remaining 13 are those 14 minus 2014-13-002.
+- The other 6 are out of scope because they have no coordinate map:
+  - `2015-08-006`: hold, "cannot be reproduced"
+  - `ARD04.QF.001` and `ARD04.QF.002`: issued certificates
+  - `BIFORM2021-03-002`: a checklist
+  - `CCS-C-CPA-2016`: no config
+  - `IRD04.QF.008`: hold
 
-1. Add the form to `PRESENTATIONS` in `biFormInteractive.js`. The import
-   of `interactive-presentation.json` is optional; without it, sections
-   are generated automatically.
-2. Write sections, hints (six languages, native review) and the
-   approximate `governmentAreas`. About 1–2 hours each.
-3. Generate and upload `staff-backgrounds/<id>.png` with
-   `--staff-full-page`. This is an R2 write and needs approval.
-4. Add one e2e smoke test.
-5. Decide, from the form's own instructions, whether it needs an
-   `officialNotApplicable` rule, and for which optional fields. This is
-   an owner or FIS decision per form; nothing is applied by default.
-6. Check the mobile section crops. The translated row labels in a crop
-   sit about 175 pt from the margin, past this form's printed labels.
-   Forms with longer printed labels need a per-form offset in the
-   presentation file. This is a small change, not yet made.
+**What each form got:**
+- An `interactive-presentation.json` with:
+  - sections authored from the form's own field layout, every field
+    placed
+  - section names and hints from the shared, translated
+    `engine/lib/interactive-vocabulary.json` (32 section names, 9 hints,
+    6 languages; native review pending)
+  - staff sections
+  - protected outlines (`governmentAreas`), located from the original's
+    own text and checked to overlap no field
+- A local staff full-page background.
+- Coverage in journey 19.
 
-Readiness from the layout builder:
+**Renderer additions:**
+- In-place editing of repeatable rows (2014-13-006 travel entries), with
+  row-level validation.
+- Supplementary yes/no gates re-render immediately.
+- Staff-editable court fields, only when the customer said a court is
+  involved.
+- Mobile crops always include the page's left margin and never go
+  narrower than the reading width.
 
-| Forms | Status |
-|---|---|
-| 2014-01-011, 2021-03-001, ADM05.QF.001, ARD04.QF.003, IRD04.QF.004, CCS-A-CDR-2016, CCS-A-NTSP-2016, 2014-08-015 | Only direct, checkbox and wrapped-line sources: same shape as 2014-13-002 |
-| BOC04.QF.001/002, CGAF-002-Rev3, CGAF-003-Rev 2 | Two pages, 85–110 fields. Stacked pages render and are unit-tested (BOC04.QF.001 smoke test). Needs real-device mobile checks for density. |
-| 2014-13-006 | Uses repeatable groups (24 fields) and conditional fallbacks. Values render correctly, but **repeatable groups cannot yet be edited in place**: an "add/remove person" control in the side panel or sheet is needed first. About 1–2 days. |
+| Form | Pages / customer fields | N/A rule | Notes |
+|---|---|---|---|
+| 2014-01-011 | 1 / 26 | none (no instruction) | letter-style form |
+| 2014-08-015 | 1 / 17 | none (no instruction) | |
+| 2014-13-006 | 1 / 40 | none (no instruction) | repeatable travel rows; yes/no gates in the supplementary step |
+| 2021-03-001 | 1 / 40 | none | ACR/ICR section printed "IF APPLICABLE": see decision 3 |
+| ADM05.QF.001 | 1 / 17 | none (no instruction) | Records Section block is staff-filled |
+| ARD04.QF.003 | 1 / 44 | **yes**, 6 fields | "If … not applicable, please write N/A. Do not leave any item blank." |
+| BOC04.QF.001 | 2 / 85 | none | "Middle Name (if applicable)" is a label, not an N/A instruction |
+| BOC04.QF.002 | 2 / 109 | none | as above |
+| CCS-A-CDR-2016 | 1 / 16 | **yes**: middle name, aliases | "Write N/A if not applicable." |
+| CCS-A-NTSP-2016 | 1 / 16 | none | no instruction text in this form: see decision 1 |
+| CGAF-002-Rev3 | 2 / 109 | none (no instruction) | |
+| CGAF-003-Rev 2 | 2 / 85 | none (no instruction) | |
+| IRD04.QF.004 | 1 / 59 | none (no instruction) | evaluator line is a staff field |
 
-**Estimate:** about 5–8 working days in total for the 13 forms, including
-translations review, mobile checks and tests. The 2014-13-006 work, plus
-staff editing of conditional questions, makes up the larger share.
+**Verified on the real originals** (journey 19, local, 15 Dec):
+- **Customer:** for all 13 forms, the customer filled every field from
+  the form's fictional sample data, in place, and submitted. The stored
+  answers equal the entered values.
+- **Staff:** completed the staff fields on the form, saved, and
+  approved. The generated staff PDF contains the applicant's name, and
+  `customer_preview` was produced.
+- **Mobile:** a phone check of every form (section crop, sheet, no
+  sideways page scroll).
+- **Classic fallback:** journeys 1, 8–16 pass with the real originals.
+
+**Not done, and why:**
+- **Staff editing of repeatable rows and yes/no answers:** no audited
+  staff route edits them. The editor says so and points to "request
+  revision". Adding a route is a design decision, not a rollout task.
+- **Real-device testing** (see §8).
+
+**Owner decisions needed** (current behaviour is preserved meanwhile):
+1. **CCS-A-NTSP-2016:** its sister form CDR says "Write N/A if not
+   applicable", but NTSP's own PDF text contains no such instruction. Add
+   the same rule, or keep blanks?
+2. **ARD04.QF.003 N/A list:** `otherNameAlias`, `ssrn`, `spouseName`,
+   `parentGuardianName`, `landlineNumber`, `emailAddress` (FIS's reading
+   of "if not applicable"). Confirm or adjust.
+3. **2021-03-001 ACR/ICR section** ("IF APPLICABLE"): these fields are
+   required in the existing questionnaire, so applicants without an ACR
+   must type something. Make them optional, add an N/A rule, or keep?
+   There is no explicit N/A instruction.
+4. **`applicationNumber` inside BI's "DO NOT FILL OUT THIS PORTION" box**
+   (BOC04.QF.001/002, CGAF-002, CGAF-003) is configured as an FIS staff
+   field. Confirm FIS should fill it, or make it government-only.
+5. **Customer crops of the two-page forms** show the page-2 "DO NOT FILL"
+   box (the approved December crop). Keep, or re-crop?
+6. **Native-speaker review** of the vocabulary and hints (six languages).
 
 ## 8. Effort, infrastructure, maintenance
 
@@ -256,7 +322,7 @@ staff editing of conditional questions, makes up the larger share.
 - **Risks:**
   - The government-area rectangles are approximate (editor markers only,
     never printed).
-  - The interactive form has **not** been tested on real iOS or Android
+  - The interactive forms have **not** been tested on real iOS or Android
     devices, nor in WebKit/Safari: no WebKit build is installed in this
     environment. Mobile checks are Chromium emulation of a Pixel 7
     (412 px) and an iPhone SE-class profile (320 px, touch). The
