@@ -4,7 +4,15 @@ Autonomous session, 11–12 December 2026, on `claude/fis-website-planning-r52si
 Supersedes the "Exact next steps for Saturday" in `FIS_SMART_FORMS_HANDOVER.md`
 (October); the release plan is `FIS_PRODUCTION_INTEGRATION_AND_RELEASE.md` §15.
 
-## Update 2 — 15 December 2026: design refinement (awaiting acceptance)
+## Update 2 — 15 December 2026: design refinement (**accepted**)
+
+**Accepted by the owner on 15 December 2026** ("Accept prototype"): the
+refined BI Clearance (2014-13-002) prototype — document-first editing,
+mobile section crops, staff issue summary and the confirmed-N/A rule.
+This acceptance does **not** authorise the rollout to the other 13 forms,
+the sixth release, any staging/production deploy, R2 upload or merge;
+each still needs separate explicit approval.
+
 
 **Owner decision (15 Dec).**
 
@@ -72,7 +80,7 @@ Then this docs commit. Details are in
 - Staging and production deploys, and R2 uploads, are still not
   authorised. The `staff-backgrounds/` asset is not yet in any bucket.
 
-Stopped here for acceptance.
+Stopped here for acceptance — accepted 15 December 2026; no further work started.
 
 ## Update — 15 December 2026: interactive official-form prototype
 

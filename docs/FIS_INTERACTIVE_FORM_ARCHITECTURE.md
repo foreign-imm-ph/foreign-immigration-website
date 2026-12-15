@@ -1,7 +1,7 @@
 # FIS Interactive Official Application Form: Architecture (Prototype)
 
-Status: **prototype, design refinement awaiting owner acceptance** (15
-December 2026). The owner accepted the architecture, the shared renderer,
+Status: **prototype accepted by the owner** (15 December 2026), for
+2014-13-002 only; rollout to other forms not yet authorised. The owner accepted the architecture, the shared renderer,
 the answer model, browser-side rendering and the PDF equivalence for this
 form. The refinement in §3–§4 and §4a make the official form itself the
 editor. It is enabled for one form only, `2014-13-002`
