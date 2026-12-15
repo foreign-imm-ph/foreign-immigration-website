@@ -2660,16 +2660,7 @@
     },
     "applicationNumber": {
       "label": "Application Number",
-      "roles": {
-        "suppliedBy": "staff",
-        "editableBy": [
-          "staff"
-        ],
-        "approvedBy": "staff",
-        "visibleTo": [
-          "staff"
-        ]
-      },
+      "roles": {"suppliedBy": "bi_staff", "editableBy": ["none"], "approvedBy": "n/a", "visibleTo": ["staff"]}, "roleNote": "Government-only (owner decision, 15 Dec 2026): inside BI's own restricted portion of the form; no documented authority for FIS to complete it, so it is never accepted, required or drawn by FIS systems.",
       "yTopPt": 470.64,
       "yBottomPt": 451.68,
       "colsPt": [

@@ -304,4 +304,49 @@ describe("staff interactive editor", () => {
     expect((await getSubmissionById(env.DB, submission.id)).status).toBe("submitted");
     void client;
   });
+
+  it("approval (same route for the classic and interactive staff views) is blocked until N/A decisions and help requests are resolved", async () => {
+    const sample = (await import("../../bi-forms-library/configs/2014-13-002/sample-data.json", { with: { type: "json" } })).default;
+    const { questionnaire } = (await import("../src/lib/biFormEngine.js")).getFormConfig(FORM);
+    const answers = {};
+    for (const q of questionnaire.questions) if (q.dataKey && sample[q.dataKey] !== undefined) answers[q.dataKey] = sample[q.dataKey];
+    Object.assign(answers, { middleName: "", otherName1: "", otherName2: "", placeOfBirth: "", __unsureFields: ["placeOfBirth"] });
+    const { submission, staff, client } = await setup();
+    await env.BI_FORMS_LIBRARY.put(`originals/${FORM}.pdf`, new Uint8Array([0x25, 0x50, 0x44, 0x46]));
+    await env.BI_FORMS_LIBRARY.put(`backgrounds/${FORM}.png`, PNG);
+    await env.DB.prepare("UPDATE bi_form_submissions SET customer_answers_json = ? WHERE id = ?").bind(JSON.stringify(answers), submission.id).run();
+    await transitionStatus(env.DB, await getSubmissionById(env.DB, submission.id), "submitted", { clientId: client.id }); // checkout continues with a help request
+    await transitionStatus(env.DB, await getSubmissionById(env.DB, submission.id), "under_review", { staffEmail: staff.email });
+    await staffRequest(`/staff/bi-forms/${submission.id}/staff-fields`, { method: "POST", staffEmail: staff.email, body: { landline: "0288881234", mobile: "09281234567", purposeLine1: "EMPLOYMENT" } });
+
+    let resp = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email });
+    expect(resp.status).toBe(422);
+    let text = await resp.text();
+    expect(text).toMatch(/open assistance request.*Place of Birth/);
+    expect(text).toMatch(/write N\/A.*Middle Name.*Other Name\(s\)\/Alias\(es\) 1.*Other Name\(s\)\/Alias\(es\) 2/);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM documents WHERE bi_form_submission_id = ?").bind(submission.id).first()).toMatchObject({ n: 0 });
+
+    // staff supply the place of birth (closes the help request) and confirm N/A for two names, one still pending
+    await staffRequest(`/staff/bi-forms/${submission.id}/customer-fields`, { method: "POST", staffEmail: staff.email, body: { placeOfBirth: "MADRID SPAIN", __notApplicableFields: "middleName,otherName1" } });
+    resp = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email });
+    expect(resp.status).toBe(422);
+    text = await resp.text();
+    expect(text).not.toMatch(/Place of Birth/);
+    expect(text).toMatch(/Other Name\(s\)\/Alias\(es\) 2/);
+
+    await staffRequest(`/staff/bi-forms/${submission.id}/customer-fields`, { method: "POST", staffEmail: staff.email, body: { __notApplicableFields: "middleName,otherName1,otherName2" } });
+    resp = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email });
+    expect(resp.status).not.toBe(422); // completeness passes; generation itself needs pdf-lib (harness limitation: 500)
+  });
+
+  it("government-only fields are refused by the staff route, whatever is posted", async () => {
+    const { submission, staff, client } = await setup("BOC04.QF.001");
+    await transitionStatus(env.DB, await getSubmissionById(env.DB, submission.id), "submitted", { clientId: client.id });
+    await transitionStatus(env.DB, await getSubmissionById(env.DB, submission.id), "under_review", { staffEmail: staff.email });
+    await staffRequest(`/staff/bi-forms/${submission.id}/staff-fields`, { method: "POST", staffEmail: staff.email, body: { applicationNumber: "APP-123" } });
+    await staffRequest(`/staff/bi-forms/${submission.id}/customer-fields`, { method: "POST", staffEmail: staff.email, body: { applicationNumber: "APP-123" } });
+    const row = await getSubmissionById(env.DB, submission.id);
+    expect(JSON.parse(row.staff_answers_json || "{}").applicationNumber).toBeUndefined();
+    expect(JSON.parse(row.customer_answers_json || "{}").applicationNumber).toBeUndefined();
+  });
 });

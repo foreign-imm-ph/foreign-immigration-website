@@ -4,6 +4,26 @@ import worker from "../src/index.js";
 import { createSubmission, transitionStatus, getSubmissionById } from "../src/lib/biForms.js";
 import { createTestClient, createTestApplication, createTestStaff, createSessionCookieFor, authedRequest, SITE_ORIGIN } from "./helpers.js";
 import { generateTestAccessKeypair, signTestAccessJwt, mockAccessJwksEndpoint } from "./access-jwt-helper.js";
+import sampleBoc001 from "../../bi-forms-library/configs/BOC04.QF.001/sample-data.json" with { type: "json" };
+import sampleBoc002 from "../../bi-forms-library/configs/BOC04.QF.002/sample-data.json" with { type: "json" };
+import sampleCgaf002 from "../../bi-forms-library/configs/CGAF-002-Rev3/sample-data.json" with { type: "json" };
+import sampleCgaf003 from "../../bi-forms-library/configs/CGAF-003-Rev 2/sample-data.json" with { type: "json" };
+import sample006 from "../../bi-forms-library/configs/2014-13-006/sample-data.json" with { type: "json" };
+import { getFormConfig } from "../src/lib/biFormEngine.js";
+
+// Complete, 100% fictional applicant answers (the form's own sample data,
+// customer questions only): approval now refuses incomplete applicant
+// answers (bi-forms-library/engine/lib/completeness.js), so tests that are
+// about reaching generation must start from a complete submission.
+function customerAnswersFrom(formId, sample) {
+  const { questionnaire } = getFormConfig(formId);
+  const out = {};
+  for (const q of questionnaire.questions) {
+    const key = q.type === "repeatable-group" ? q.groupDataKey : q.dataKey;
+    if (key && sample[key] !== undefined) out[key] = sample[key];
+  }
+  return out;
+}
 
 // Note on what ISN'T tested here: the actual successful generation path
 // inside approveBiForm (the point where it calls getDocumentBuilders(),
@@ -158,20 +178,7 @@ describe("staff-facing BI-form routes", () => {
     let submission = await createSubmission(env.DB, { applicationId: application.id, clientId: client.id, biFormId: "BOC04.QF.001", assignedByStaffEmail: staff.email });
 
     await env.DB.prepare("UPDATE bi_form_submissions SET customer_answers_json = ? WHERE id = ?")
-      .bind(
-        JSON.stringify({
-          presentImmigrationStatus: "9(A) TEMPORARY VISITOR", typeOfVisaApplication: "Conversion", typeOfVisa: "13(A) SPOUSE",
-          methodOfApplication: "Personal", biAccreditationNumber: "N/A", nameOfAuthorizedRep: "N/A", passportNumber: "PA1234567",
-          dateLatestArrivalDay: "12", dateLatestArrivalMonth: "JUN", dateLatestArrivalYear: "2024",
-          expiryDateDay: "05", expiryDateMonth: "MAR", expiryDateYear: "2029", placeOfIssuance: "MANILA",
-          lastDayAuthStayDay: "12", lastDayAuthStayMonth: "JUN", lastDayAuthStayYear: "2027",
-          lastName: "KOVACS", firstGivenName: "ESZTER", middleName: "N/A", otherAlias1: "N/A", otherAlias2: "N/A",
-          dobDay: "18", dobMonth: "APR", dobYear: "1990", sex: "F", countryOfBirth: "HUNGARY", countryOfCitizenship: "HUNGARIAN",
-          civilStatus: "Married", height: "165", weight: "58", profession: "GRAPHIC DESIGNER", landline: "N/A", mobile: "09179876543",
-          emailAddress: "e.kovacs@ex.com",
-        }),
-        submission.id
-      )
+      .bind(JSON.stringify(customerAnswersFrom("BOC04.QF.001", sampleBoc001)), submission.id)
       .run();
     submission = await transitionStatus(env.DB, submission, "submitted", { clientId: client.id });
 
@@ -213,20 +220,7 @@ describe("staff-facing BI-form routes", () => {
     let submission = await createSubmission(env.DB, { applicationId: application.id, clientId: client.id, biFormId: "CGAF-003-Rev 2", assignedByStaffEmail: staff.email });
 
     await env.DB.prepare("UPDATE bi_form_submissions SET customer_answers_json = ? WHERE id = ?")
-      .bind(
-        JSON.stringify({
-          presentImmigrationStatus: "9(F) STUDENT VISA APPLICANT", natureOfApplication: "Conversion", typeOfApplication: "Student Visa",
-          courseDegree: "BS COMPUTER SCIENCE", numberOfMonthsApplied: "12", schoolYearFrom: "2025", schoolYearTo: "2026",
-          nameOfSchoolRepRow1: "SANTOS, MARIA, REYES", schoolRepIdNum: "SR-2025-0041",
-          passportNumber: "PB7654321", dateLatestArrivalDay: "03", dateLatestArrivalMonth: "JUN", dateLatestArrivalYear: "2025",
-          expiryDateDay: "14", expiryDateMonth: "FEB", expiryDateYear: "2030", flightNumber: "PR102", placeOfIssuance: "SEOUL",
-          lastDayAuthStayDay: "03", lastDayAuthStayMonth: "JUN", lastDayAuthStayYear: "2026",
-          lastName: "PARK", firstGivenName: "JIWOO", middleName: "N/A", dobDay: "22", dobMonth: "SEP", dobYear: "2003",
-          gender: "F", countryOfBirth: "SOUTH KOREA", citizenshipNationality: "KOREAN", civilStatus: "Single",
-          height: "162", weight: "52", landline: "N/A", mobile: "09201234567", emailAddress: "jiwoo.park@ex.com",
-        }),
-        submission.id
-      )
+      .bind(JSON.stringify(customerAnswersFrom("CGAF-003-Rev 2", sampleCgaf003)), submission.id)
       .run();
     submission = await transitionStatus(env.DB, submission, "submitted", { clientId: client.id });
 
@@ -259,20 +253,7 @@ describe("staff-facing BI-form routes", () => {
     let submission = await createSubmission(env.DB, { applicationId: application.id, clientId: client.id, biFormId: "CGAF-002-Rev3", assignedByStaffEmail: staff.email });
 
     await env.DB.prepare("UPDATE bi_form_submissions SET customer_answers_json = ? WHERE id = ?")
-      .bind(
-        JSON.stringify({
-          presentImmigrationStatus: "9(G) PRE-ARRANGED EMPLOYEE", natureOfApplication: "Extension", typeOfVisaPermit: "9(G) PRE-ARRANGED EMPLOYMENT VISA",
-          numberOfMonthsYears: "1 Year", methodOfApplication: "Authorized Representative", biAccreditationNumber: "ACC-2024-00981",
-          nameOfAuthorizedRep: "SANTOS, RICARDO, DELA PENA", positionInCompany: "HR MANAGER",
-          passportNumber: "PB7654321", dateLatestArrivalDay: "03", dateLatestArrivalMonth: "FEB", dateLatestArrivalYear: "2026",
-          flightNumber: "PR215", expiryDateDay: "15", expiryDateMonth: "NOV", expiryDateYear: "2028", placeOfIssuance: "SEOUL",
-          lastDayAuthStayDay: "03", lastDayAuthStayMonth: "FEB", lastDayAuthStayYear: "2027",
-          lastName: "YOON", firstGivenName: "MINJUN", middleName: "N/A", dobDay: "22", dobMonth: "SEP", dobYear: "1988",
-          sex: "M", countryOfBirth: "SOUTH KOREA", citizenship: "SOUTH KOREAN", civilStatus: "Married",
-          height: "178", weight: "74", landline: "N/A", mobile: "09171239876", emailAddress: "m.yoon@examplecorp.ph",
-        }),
-        submission.id
-      )
+      .bind(JSON.stringify(customerAnswersFrom("CGAF-002-Rev3", sampleCgaf002)), submission.id)
       .run();
     submission = await transitionStatus(env.DB, submission, "submitted", { clientId: client.id });
 
@@ -304,22 +285,7 @@ describe("staff-facing BI-form routes", () => {
     let submission = await createSubmission(env.DB, { applicationId: application.id, clientId: client.id, biFormId: "BOC04.QF.002", assignedByStaffEmail: staff.email });
 
     await env.DB.prepare("UPDATE bi_form_submissions SET customer_answers_json = ? WHERE id = ?")
-      .bind(
-        JSON.stringify({
-          presentImmigrationStatus: "9(G) PRE-ARRANGED EMPLOYMENT VISA", typeOfVisaPermitApplication: "Extension",
-          typeOfVisaPermit: "9(G) PRE-ARRANGED EMPLOYMENT VISA", numberMonthsYearsAppliedFor: "1 Year",
-          methodOfApplication: "Authorized Representative", biAccreditationNumber: "N/A",
-          passportNumber: "KE3344556", dateLatestArrivalDay: "09", dateLatestArrivalMonth: "FEB", dateLatestArrivalYear: "2022",
-          expiryDateDay: "14", expiryDateMonth: "NOV", expiryDateYear: "2027", placeOfIssuance: "NAIROBI",
-          lastDayAuthStayDay: "09", lastDayAuthStayMonth: "FEB", lastDayAuthStayYear: "2027",
-          lastName: "MWANGI", firstGivenName: "DAVID", middleName: "THOMAS", dobDay: "22", dobMonth: "SEP", dobYear: "1985",
-          sex: "M", countryOfBirth: "KENYA", countryOfCitizenship: "KENYAN", civilStatus: "Married",
-          height: "178", weight: "76", profession: "OPERATIONS MANAGER", landline: "N/A", mobile: "09178889900",
-          emailAddress: "d.mwangi@ex.com", charRefName: "SANTOS, ANA, LIM", charRefMobile: "09173334455",
-          companyName: "PACIFIC RIM LOGISTICS CORP", natureOfInstitution: "Commercial",
-        }),
-        submission.id
-      )
+      .bind(JSON.stringify(customerAnswersFrom("BOC04.QF.002", sampleBoc002)), submission.id)
       .run();
     submission = await transitionStatus(env.DB, submission, "submitted", { clientId: client.id });
 
@@ -447,7 +413,7 @@ describe("staff-facing BI-form routes", () => {
       .bind(JSON.stringify({
         lastName: "SMITH", firstName: "JONATHAN", gender: "M", middleName: "M", otherName1: "N/A", otherName2: "N/A",
         dobDay: "15", dobMonth: "MAR", dobYear: "1985", placeOfBirth: "X", citizenship: "X", address1: "X", barangay: "X",
-        provinceZip: "X", passportNumber: "PA1", requestingAgencyApplies: false, courtLegalApplies: true, trips: [],
+        provinceZip: "X", passportNumber: "PA1", requestingAgencyApplies: false, courtLegalApplies: true, trips: sample006.trips,
       }), submission.id)
       .run();
     submission = await transitionStatus(env.DB, submission, "submitted", { clientId: client.id });

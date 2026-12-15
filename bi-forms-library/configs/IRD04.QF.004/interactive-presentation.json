@@ -116,15 +116,7 @@
       ]
     }
   ],
-  "staffSections": [
-    {
-      "id": "evaluator",
-      "title": "Evaluator (staff)",
-      "fields": [
-        "evaluatorNameSignature"
-      ]
-    }
-  ],
+  "staffSections": [],
   "hintRefs": {
     "lastName": "passportName",
     "firstName": "passportName",

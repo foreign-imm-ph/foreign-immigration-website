@@ -1,4 +1,5 @@
 import { relaxRequiredForConfirmedNotApplicable } from "../../../bi-forms-library/engine/lib/not-applicable.js";
+import { dropInapplicableAnswers } from "../../../bi-forms-library/engine/lib/completeness.js";
 import { getSessionClient } from "../lib/session.js";
 import { json, requireFields } from "../lib/http.js";
 import { readAndValidateUpload, documentKey, streamObject, HttpError } from "../lib/storage.js";
@@ -160,7 +161,8 @@ export async function handleBiFormPreviewImage(request, env, submissionId) {
   const { renderDraftPreviewImage } = await import("../lib/biFormRaster.js");
   let result;
   try {
-    result = await renderDraftPreviewImage(env, submission.bi_form_id, coordinateMap, questionnaire, body.answers, activeQuestion);
+    // never show an answer whose controlling yes/no no longer applies
+    result = await renderDraftPreviewImage(env, submission.bi_form_id, coordinateMap, questionnaire, dropInapplicableAnswers(questionnaire, body.answers), activeQuestion);
   } catch (err) {
     // A live preview sits ON TOP of an independently working wizard --
     // any rendering failure against necessarily-incomplete, in-progress

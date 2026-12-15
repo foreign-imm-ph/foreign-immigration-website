@@ -231,3 +231,48 @@ test("N/A rule: resolved values reach the drawn field through the normal binding
   const resolved = resolveFieldValues(questionnaire.fieldBindings, applyConfirmedNotApplicable(questionnaire, { middleName: "", __notApplicableFields: ["middleName"] }));
   assert.strictEqual(resolved.values.middleName, "N/A");
 });
+
+// ---- final-approval completeness (lib/completeness.js) ----
+const { approvalBlockers, hasBlockers, dropInapplicableAnswers } = require(path.join(ENGINE, "completeness"));
+const { staffOwnedFields } = require(path.join(ENGINE, "field-permissions"));
+
+test("completeness: forms saying 'write N/A' need every listed field answered or explicitly confirmed; blanks never pass", () => {
+  const { questionnaire, sampleData } = loadFormConfig("2014-13-002");
+  const base = {};
+  for (const q of questionnaire.questions) if (q.dataKey && sampleData[q.dataKey] !== undefined) base[q.dataKey] = sampleData[q.dataKey];
+  const answers = { ...base, middleName: "", otherName1: "", otherName2: "" };
+  let b = approvalBlockers(questionnaire, answers);
+  assert.deepStrictEqual(b.notApplicablePending, ["Middle Name", "Other Name(s)/Alias(es) 1", "Other Name(s)/Alias(es) 2"]);
+  assert.ok(hasBlockers(b));
+  b = approvalBlockers(questionnaire, { ...answers, otherName1: "MARY", __notApplicableFields: ["middleName", "otherName2"] });
+  assert.ok(!hasBlockers(b), JSON.stringify(b));
+  // an open help request blocks until resolved, without double-reporting
+  b = approvalBlockers(questionnaire, { ...answers, placeOfBirth: "", __unsureFields: ["placeOfBirth"], __notApplicableFields: ["middleName", "otherName1", "otherName2"] });
+  assert.deepStrictEqual(b.openAssistance, ["Place of Birth"]);
+  assert.deepStrictEqual(b.missing, []);
+  // a form without an N/A instruction keeps blank optional fields blank
+  const { questionnaire: ntsp, sampleData: s2 } = loadFormConfig("CCS-A-NTSP-2016");
+  const a2 = {};
+  for (const q of ntsp.questions) if (q.dataKey && s2[q.dataKey] !== undefined) a2[q.dataKey] = s2[q.dataKey];
+  assert.ok(!hasBlockers(approvalBlockers(ntsp, { ...a2, middleName: "", otherName1: "", otherName2: "" })));
+});
+
+test("completeness: answers to questions whose controlling yes/no no longer applies never reach documents", () => {
+  const { questionnaire } = loadFormConfig("2014-13-006");
+  const data = { courtLegalApplies: false, courtName: "STALE COURT", requestingAgencyApplies: true, requestingAgencyName: "EMBASSY" };
+  const out = dropInapplicableAnswers(questionnaire, data);
+  assert.strictEqual(out.courtName, undefined);
+  assert.strictEqual(out.requestingAgencyName, "EMBASSY");
+  assert.strictEqual(data.courtName, "STALE COURT"); // stored answers untouched (history)
+});
+
+test("government-only: application numbers inside BI's 'DO NOT FILL' box and the IRD04 evaluator line are never FIS-owned or drawn", () => {
+  for (const [id, key] of [["BOC04.QF.001", "applicationNumber"], ["BOC04.QF.002", "applicationNumber"], ["CGAF-002-Rev3", "applicationNumber"], ["CGAF-003-Rev 2", "applicationNumber"], ["IRD04.QF.004", "evaluatorNameSignature"]]) {
+    const { coordinateMap, questionnaire, presentation } = loadFormConfig(id);
+    assert.ok(!staffOwnedFields(coordinateMap).some((f) => f.key === key), `${id}.${key} staff-owned`);
+    for (const audience of ["staff", "customer"]) {
+      const layout = buildInteractiveLayout(coordinateMap, questionnaire, { audience, presentation });
+      assert.ok(!layout.fields.some((f) => f.key === key), `${id}.${key} in ${audience} layout`);
+    }
+  }
+});

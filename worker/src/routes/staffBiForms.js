@@ -15,6 +15,7 @@ import { composeAndFinalizeCustomerPreview } from "../lib/biFormRaster.js";
 import { isInteractiveEnabled, interactiveLayout, staffBackgroundKey } from "../lib/biFormInteractive.js";
 import interactiveFormSource from "../../../src/assets/js/interactive-form.js";
 import { applyConfirmedNotApplicable, notApplicableRule } from "../../../bi-forms-library/engine/lib/not-applicable.js";
+import { approvalBlockers, hasBlockers, dropInapplicableAnswers } from "../../../bi-forms-library/engine/lib/completeness.js";
 import {
   createSubmission,
   getSubmissionById,
@@ -596,6 +597,20 @@ export async function approveBiForm(request, env, staff, submissionId) {
   const staffFields = staffOwnedFields(coordinateMap);
   const staffAnswers = submission.staff_answers_json ? JSON.parse(submission.staff_answers_json) : {};
   const customerAnswers = submission.customer_answers_json ? JSON.parse(submission.customer_answers_json) : {};
+  // Same rules for every approval path (classic staff view and interactive
+  // editor both post here): mandatory applicant answers present, no open
+  // assistance request, and -- where the form instructs "write N/A" --
+  // every listed field answered or explicitly confirmed not applicable.
+  // checked on the same merged data the documents are generated from (some
+  // answers, e.g. 2014-13-006 court details, may be completed by staff)
+  const blockers = approvalBlockers(questionnaire, { ...customerAnswers, ...staffAnswers, __unsureFields: customerAnswers.__unsureFields, __notApplicableFields: customerAnswers.__notApplicableFields });
+  if (hasBlockers(blockers)) {
+    const parts = [];
+    if (blockers.missing.length) parts.push(`missing applicant answer(s): ${blockers.missing.join(", ")}`);
+    if (blockers.openAssistance.length) parts.push(`open assistance request(s) to resolve: ${blockers.openAssistance.join(", ")}`);
+    if (blockers.notApplicablePending.length) parts.push(`the form says "write N/A if not applicable" -- enter a value or confirm N/A for: ${blockers.notApplicablePending.join(", ")}`);
+    throw new HttpError(422, `This form cannot be approved yet -- ${parts.join("; ")}. Nothing was generated.`);
+  }
   // Only fields the form's own rules currently require are checked -- a
   // field marked `required: false`, or one gated by `requiredIf` on a
   // customer answer that doesn't currently apply (e.g. court/legal fields
@@ -613,7 +628,9 @@ export async function approveBiForm(request, env, staff, submissionId) {
   // officialNotApplicable): only fields that are blank AND explicitly
   // confirmed not applicable (__notApplicableFields, reviewable in the
   // staff editor) print the value; unanswered fields stay blank.
-  const data = applyConfirmedNotApplicable(questionnaire, { ...customerAnswers, ...staffAnswers });
+  // Answers to questions whose controlling yes/no no longer applies are
+  // left out (stored answers are kept for history, never printed).
+  const data = applyConfirmedNotApplicable(questionnaire, dropInapplicableAnswers(questionnaire, { ...customerAnswers, ...staffAnswers }));
   const bindings = questionnaire.fieldBindings || {};
 
   const { buildStaffDocument } = await getDocumentBuilders();

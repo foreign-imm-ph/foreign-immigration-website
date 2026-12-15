@@ -190,15 +190,7 @@
       ]
     }
   ],
-  "staffSections": [
-    {
-      "id": "office",
-      "title": "Office use (staff)",
-      "fields": [
-        "applicationNumber"
-      ]
-    }
-  ],
+  "staffSections": [],
   "hintRefs": {
     "lastName": "passportName",
     "firstGivenName": "passportName",

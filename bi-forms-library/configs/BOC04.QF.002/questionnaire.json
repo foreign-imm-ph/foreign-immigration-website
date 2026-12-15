@@ -8,11 +8,7 @@
     "zh-CN",
     "zh-Hant"
   ],
-  "staffFieldRequirements": {
-    "applicationNumber": {
-      "required": false
-    }
-  },
+  "staffFieldRequirements": {},
   "questions": [
     {
       "id": "presentImmigrationStatus",
