@@ -224,6 +224,11 @@ for (const formId of FORMS) {
       const context = await browser.newContext({ ...devices["Pixel 7"] });
       const page = await context.newPage();
       await openInteractive(page, { formId, lang: "zh-CN", label: `${slug(formId).toLowerCase()}-m` });
+      // forms whose yes/no answers govern printed fields ask them first
+      if (await page.locator(".fif-supp").count()) {
+        for (const sel of await page.locator(".fif-supp select").all()) await sel.selectOption("false");
+        await page.locator("[data-fif-next]").tap();
+      }
       const vp = page.locator("[data-fif-viewport]");
       await expect(vp).toHaveAttribute("data-crop", "true");
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

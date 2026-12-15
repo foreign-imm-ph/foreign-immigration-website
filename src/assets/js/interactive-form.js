@@ -266,7 +266,7 @@
       keyboardHint: "Tab 또는 Enter: 다음 항목 · Shift+Tab: 이전 항목 · Esc: 닫기",
       naCount: "해당 없음으로 표시된 항목 {n}개",
       guidanceFor: "안내",
-      naRequired: "공식 양식은 이 항목을 비워 두지 말라고 합니다. 입력하거나 “해당 없음”을 선택하거나 “확실하지 않음”에 체크하세요."
+      naRequired: "공식 양식은 이 항목을 비워 두지 말라고 합니다. 입력하거나 “해당 없음”을 선택하거나 “잘 모르겠습니다”를 선택하세요."
     },
     ja: {
       sectionOf: "セクション {n} / {total}",
@@ -325,7 +325,7 @@
       keyboardHint: "Tab または Enter：次の項目 · Shift+Tab：前の項目 · Esc：閉じる",
       naCount: "該当なしの項目：{n} 件",
       guidanceFor: "案内",
-      naRequired: "公式様式では空欄にしないよう求められています。入力するか、「該当なし」を選ぶか、「よくわからない」にチェックしてください。"
+      naRequired: "公式様式では空欄にしないよう求められています。入力するか、「該当なし」を選ぶか、「わからない」にチェックしてください。"
     },
     vi: {
       sectionOf: "Phần {n} / {total}",
