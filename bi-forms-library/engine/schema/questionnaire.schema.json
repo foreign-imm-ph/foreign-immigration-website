@@ -122,7 +122,22 @@
           "type": "array",
           "description": "For type:repeatable-group -- the per-entry question set, applied to each item in data[groupDataKey].",
           "items": { "$ref": "#/$defs/question" }
-        }
+        },
+        "rowNotApplicable": {
+          "type": "array",
+          "description": "Repeatable groups only: row-level 'not applicable' flags (engine/lib/questionnaire-answers.js rowNotApplicableSubKeys). A row whose boolean `key` is true treats the listed sub-question columns as not applicable -- never missing, never an assistance request, printed blank (e.g. 2014-13-006 trips: notDeparted).",
+          "items": {
+            "type": "object",
+            "required": ["key", "subKeys", "labels"],
+            "additionalProperties": false,
+            "properties": {
+              "key": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$" },
+              "subKeys": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+              "labels": { "$ref": "#/$defs/labels" }
+            }
+          }
+        },
+        "note": { "type": "string", "description": "Maintainer note (never shown to customers)." }
       },
       "allOf": [
         {
@@ -144,6 +159,7 @@
             "additionalProperties": false,
             "properties": {
               "dataKey": { "type": "string", "minLength": 1 },
+              "label": { "type": "string", "description": "Human-readable name of the choice (used when the choice is staff-owned, e.g. Method of Application)." },
               "options": {
                 "type": "object",
                 "additionalProperties": { "type": "string", "minLength": 1 },

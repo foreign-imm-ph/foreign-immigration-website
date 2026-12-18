@@ -133,6 +133,8 @@
     },
     "email": {
       "label": "Email Address",
+      "layout": "continuous",
+      "layoutNote": "Continuous rectangle on the original (no printed character boxes) -- verified against the original at 144 dpi, Dec 2026. Rendered as one line with natural spacing; size reduced to fit (char-fit.js fitLine). colsPt kept only for the field's horizontal extent.",
       "roles": { "suppliedBy": "customer", "editableBy": ["customer_before_submission", "staff_with_audit_after"], "approvedBy": "staff", "visibleTo": ["customer", "staff"] },
       "yTopPt": 357.24,
       "yBottomPt": 338.52,
@@ -224,6 +226,23 @@
     }
   },
   "signatureBlock": {
+    "electronic": {
+      "allowed": true,
+      "note": "Dec 2026 owner direction: FIS confirmed electronic signatures are acceptable for this workflow. No wet-ink, notarial or personal-appearance requirement is printed on the original (text checked Dec 2026). The applicant may still choose to sign in person at FIS; BI-only signature and approval areas stay protected.",
+      "signatories": [
+        {
+          "role": "applicant",
+          "line": "signatureLine",
+          "printedNameFrom": [
+            "firstName",
+            "middleName",
+            "lastName"
+          ],
+          "printedNameLine": "printedNameLine"
+        }
+      ],
+      "dateLine": "dateLine"
+    },
     "note": "Wet-ink signature and in-person printed name required by the official form, same policy as CCS-A-CDR-2016/CCS-A-NTSP-2016. Deliberately left blank -- not populated by this automation.",
     "roles": { "suppliedBy": "customer_wet_ink", "editableBy": ["none_system_generated"], "approvedBy": "n/a", "visibleTo": ["staff"] },
     "signatureLine": { "xStartPt": 36.024, "xEndPt": 190.9148, "baselinePt": 288.36 },

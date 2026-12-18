@@ -442,6 +442,39 @@
     }
   },
   "signatureBlock": {
+    "electronic": {
+      "allowed": true,
+      "note": "Dec 2026 owner direction: FIS confirmed electronic signatures are acceptable for this workflow. No wet-ink, notarial or personal-appearance requirement is printed on the original (text checked Dec 2026). The applicant may still choose to sign in person at FIS; BI-only signature and approval areas stay protected.",
+      "signatories": [
+        {
+          "role": "applicant",
+          "line": "signatureLine",
+          "printedNameFrom": [
+            "givenName",
+            "middleName",
+            "lastName"
+          ]
+        }
+      ],
+      "dateLine": "dateLine",
+      "consentBlanks": [
+        {
+          "page": 0,
+          "xStartPt": 86.88,
+          "xEndPt": 197.39,
+          "baselinePt": 492.33,
+          "value": "applicantName"
+        },
+        {
+          "page": 0,
+          "xStartPt": 354.68,
+          "xEndPt": 434.76,
+          "baselinePt": 492.33,
+          "value": "organisation"
+        }
+      ],
+      "organisationName": "FOREIGN IMMIGRATION SERVICES"
+    },
     "note": "Wet-ink signature required (the applicant's own). Deliberately left blank -- not populated by this automation.",
     "roles": {
       "suppliedBy": "customer_wet_ink",

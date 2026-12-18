@@ -330,6 +330,32 @@
       "ko": "해당 인물의 여권 또는 신분증에 표기된 로마자로 이름을 입력하세요. 번역하지 마세요.",
       "ja": "その人のパスポートや身分証のローマ字表記で氏名を入力してください。翻訳しないでください。",
       "vi": "Ghi tên bằng chữ Latinh như trên hộ chiếu hoặc giấy tờ của người đó. Không dịch."
+    },
+    "travelDay": {
+      "en": "If you don't remember the exact day, leave it blank. Never guess a date.",
+      "zh-CN": "如果不记得具体日期，可以留空。请勿猜测日期。",
+      "zh-Hant": "如果不記得具體日期，可以留空。請勿猜測日期。",
+      "ko": "정확한 날짜가 기억나지 않으면 비워 두십시오. 날짜를 추측해서 입력하지 마십시오.",
+      "ja": "正確な日が分からない場合は空欄のままにしてください。日付を推測で記入しないでください。",
+      "vi": "Nếu quý khách không nhớ chính xác ngày, hãy để trống. Không đoán ngày."
+    },
+    "travelFlight": {
+      "en": "Optional — leave blank if you don't remember the flight number.",
+      "zh-CN": "选填——如果不记得航班号，可以留空。",
+      "zh-Hant": "選填——如果不記得航班號，可以留空。",
+      "ko": "선택 사항 — 항공편 번호가 기억나지 않으면 비워 두십시오.",
+      "ja": "任意 — 便名が分からない場合は空欄のままにしてください。",
+      "vi": "Không bắt buộc — để trống nếu quý khách không nhớ số hiệu chuyến bay."
+    }
+  },
+  "intros": {
+    "travelRecordsGuide": {
+      "en": "Please provide details of your three most recent trips to and from the Philippines, where available. These are generally sufficient for FIS to request your travel records. If you wish to provide information about additional trips, you may do so below.",
+      "zh-CN": "请尽可能提供您最近三次往返菲律宾的旅行信息。这些信息通常足以让 FIS 为您申请出入境记录。如果您希望提供更多旅行的信息，可在下方填写。",
+      "zh-Hant": "請盡可能提供您最近三次往返菲律賓的旅行資料。這些資料通常足以讓 FIS 為您申請出入境紀錄。如果您希望提供更多旅行的資料，可在下方填寫。",
+      "ko": "가능한 경우 최근 세 차례의 필리핀 입출국 여행 정보를 입력해 주십시오. 일반적으로 이 정보만으로도 FIS가 출입국 기록을 요청하기에 충분합니다. 추가 여행 정보를 제공하고 싶으시면 아래에 입력하실 수 있습니다.",
+      "ja": "可能な範囲で、直近3回のフィリピンへの入出国の情報をご記入ください。通常、これらの情報があればFISが渡航記録を請求するのに十分です。その他の渡航についてもお知らせいただける場合は、下欄にご記入ください。",
+      "vi": "Vui lòng cung cấp thông tin về ba chuyến đi gần đây nhất của quý khách đến và rời Philippines, nếu có. Thông thường, những thông tin này đủ để FIS yêu cầu hồ sơ xuất nhập cảnh của quý khách. Nếu quý khách muốn cung cấp thông tin về các chuyến đi khác, quý khách có thể điền ở phía dưới."
     }
   }
 }

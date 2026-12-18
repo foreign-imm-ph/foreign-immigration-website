@@ -14,16 +14,6 @@
       ]
     },
     {
-      "id": "filing",
-      "label": "filing",
-      "fields": [
-        "methodPersonal",
-        "methodAuthorizedRep",
-        "biAccreditationNumber",
-        "nameOfAuthorizedRep"
-      ]
-    },
-    {
       "id": "passport",
       "label": "passportArrival",
       "fields": [
@@ -115,6 +105,10 @@
         "child2DobDay",
         "child2DobMonth",
         "child2DobYear"
+      ],
+      "extras": [
+        "moreThanTwoChildren",
+        "additionalChildren"
       ]
     },
     {
@@ -160,7 +154,18 @@
       ]
     }
   ],
-  "staffSections": [],
+  "staffSections": [
+    {
+      "id": "fisFiling",
+      "title": "Filing — completed by FIS as authorized representative",
+      "fields": [
+        "methodPersonal",
+        "methodAuthorizedRep",
+        "biAccreditationNumber",
+        "nameOfAuthorizedRep"
+      ]
+    }
+  ],
   "hintRefs": {
     "lastName": "passportName",
     "firstGivenName": "passportName",
@@ -175,9 +180,7 @@
     "petLastName": "personName",
     "petFirstGivenName": "personName",
     "acrNumber": "documentNumber",
-    "crn": "documentNumber",
-    "biAccreditationNumber": "documentNumber",
-    "nameOfAuthorizedRep": "personName"
+    "crn": "documentNumber"
   },
   "governmentAreas": [
     {

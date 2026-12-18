@@ -22,10 +22,6 @@
       "id": "filing",
       "label": "filing",
       "fields": [
-        "methodPersonal",
-        "methodAuthorizedRep",
-        "biAccreditationNumber",
-        "nameOfAuthorizedRep",
         "positionInCompany"
       ]
     },
@@ -184,7 +180,18 @@
       ]
     }
   ],
-  "staffSections": [],
+  "staffSections": [
+    {
+      "id": "fisFiling",
+      "title": "Filing — completed by FIS as authorized representative",
+      "fields": [
+        "methodPersonal",
+        "methodAuthorizedRep",
+        "biAccreditationNumber",
+        "nameOfAuthorizedRep"
+      ]
+    }
+  ],
   "hintRefs": {
     "lastName": "passportName",
     "firstGivenName": "passportName",
@@ -199,9 +206,7 @@
     "charRef2Name": "personName",
     "acrNumber": "documentNumber",
     "crn": "documentNumber",
-    "aepNumber": "documentNumber",
-    "biAccreditationNumber": "documentNumber",
-    "nameOfAuthorizedRep": "personName"
+    "aepNumber": "documentNumber"
   },
   "governmentAreas": [
     {

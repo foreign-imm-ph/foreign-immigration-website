@@ -45,6 +45,7 @@ import {
   viewInteractiveBiForm,
   interactiveStaffBackground,
   interactiveFormScript,
+  charFitScript,
 } from "./staffBiForms.js";
 import {
   listOrders as listCheckoutOrders,
@@ -238,6 +239,7 @@ async function dispatch(request, env, url) {
   const interactiveBgMatch = path.match(/^\/bi-forms\/([^/]+)\/interactive-background$/);
   if (interactiveBgMatch && method === "GET") return interactiveStaffBackground(env, staff, interactiveBgMatch[1]);
   if (path === "/assets/interactive-form.js" && method === "GET") return interactiveFormScript();
+  if (path === "/assets/char-fit.js" && method === "GET") return charFitScript();
 
   const startReviewMatch = path.match(/^\/bi-forms\/([^/]+)\/start-review$/);
   if (startReviewMatch && method === "POST") return startReview(request, env, staff, startReviewMatch[1]);

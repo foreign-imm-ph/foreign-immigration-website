@@ -66,61 +66,6 @@
       ]
     },
     {
-      "id": "methodOfApplication",
-      "type": "select",
-      "dataKey": "methodOfApplication",
-      "labels": {
-        "en": "Method of Application",
-        "zh-CN": "申请方式",
-        "zh-Hant": "申請方式",
-        "ko": "신청 방법",
-        "ja": "申請方法",
-        "vi": "Phương thức nộp đơn"
-      },
-      "options": [
-        "Personal",
-        "Authorized Representative"
-      ],
-      "forFields": [
-        "methodPersonal",
-        "methodAuthorizedRep"
-      ]
-    },
-    {
-      "id": "biAccreditationNumber",
-      "type": "text",
-      "dataKey": "biAccreditationNumber",
-      "required": false,
-      "labels": {
-        "en": "BI Accreditation Number (if applicable)",
-        "zh-CN": "移民局认证编号（如适用）",
-        "zh-Hant": "移民局認證編號（如適用）",
-        "ko": "BI 인가 번호 (해당 시)",
-        "ja": "BI認定番号（該当する場合）",
-        "vi": "Số chứng nhận BI (nếu có)"
-      },
-      "forFields": [
-        "biAccreditationNumber"
-      ]
-    },
-    {
-      "id": "nameOfAuthorizedRep",
-      "type": "text",
-      "dataKey": "nameOfAuthorizedRep",
-      "required": false,
-      "labels": {
-        "en": "Name of Authorized Representative [Last Name, First/Given Name, Middle Name]",
-        "zh-CN": "授权代表姓名（姓、名、中间名）",
-        "zh-Hant": "授權代表姓名（姓、名、中間名）",
-        "ko": "공인 대리인 성명 (성, 이름, 중간 이름)",
-        "ja": "正式代理人氏名（姓、名、ミドルネーム）",
-        "vi": "Tên người đại diện được ủy quyền (Họ, Tên, Tên đệm)"
-      },
-      "forFields": [
-        "nameOfAuthorizedRep"
-      ]
-    },
-    {
       "id": "passportNumber",
       "type": "text",
       "dataKey": "passportNumber",
@@ -893,6 +838,96 @@
       "required": false
     },
     {
+      "id": "moreThanTwoChildren",
+      "type": "yesno",
+      "dataKey": "moreThanTwoChildren",
+      "required": false,
+      "informsStaffOnly": true,
+      "labels": {
+        "en": "Do you have more than two children?",
+        "zh-CN": "您是否有两个以上的子女？",
+        "zh-Hant": "您是否有兩個以上的子女？",
+        "ko": "자녀가 두 명보다 많습니까?",
+        "ja": "お子さまは3人以上いらっしゃいますか？",
+        "vi": "Quý khách có nhiều hơn hai người con không?"
+      },
+      "note": "The official form has room for two children and tells applicants with more to use a supplementary form. FIS prepares that supplementary form from these answers (staff task); the original form is never altered."
+    },
+    {
+      "id": "additionalChildren",
+      "type": "repeatable-group",
+      "groupDataKey": "additionalChildren",
+      "maxCount": 10,
+      "informsStaffOnly": true,
+      "showIf": {
+        "questionId": "moreThanTwoChildren",
+        "equals": true
+      },
+      "labels": {
+        "en": "Your other children (child 3 onwards)",
+        "zh-CN": "您的其他子女（第3个起）",
+        "zh-Hant": "您的其他子女（第3個起）",
+        "ko": "그 밖의 자녀 (세 번째 자녀부터)",
+        "ja": "その他のお子さま（3人目以降）",
+        "vi": "Những người con khác (từ người con thứ 3)"
+      },
+      "note": "Not printed on BOC04.QF.001 (two rows only): FIS staff receive every row and prepare the official supplementary form (staff task shown in the editor).",
+      "subQuestions": [
+        {
+          "id": "childName",
+          "type": "text",
+          "dataKey": "childName",
+          "labels": {
+            "en": "Name of Child [Last Name, First/Given Name, Middle Name]",
+            "zh-CN": "子女姓名（姓、名、中间名）",
+            "zh-Hant": "子女姓名（姓、名、中間名）",
+            "ko": "자녀 성명 (성, 이름, 중간 이름)",
+            "ja": "子の氏名（姓、名、ミドルネーム）",
+            "vi": "Tên con (Họ, Tên, Tên đệm)"
+          }
+        },
+        {
+          "id": "childDobDay",
+          "type": "text",
+          "dataKey": "childDobDay",
+          "labels": {
+            "en": "Child Date of Birth - DD",
+            "zh-CN": "子女出生日期 - 日",
+            "zh-Hant": "子女出生日期 - 日",
+            "ko": "자녀 생년월일 - 일",
+            "ja": "子の生年月日 - 日",
+            "vi": "Ngày sinh của con - Ngày"
+          }
+        },
+        {
+          "id": "childDobMonth",
+          "type": "text",
+          "dataKey": "childDobMonth",
+          "labels": {
+            "en": "Child Date of Birth - MMM",
+            "zh-CN": "子女出生日期 - 月",
+            "zh-Hant": "子女出生日期 - 月",
+            "ko": "자녀 생년월일 - 월",
+            "ja": "子の生年月日 - 月",
+            "vi": "Ngày sinh của con - Tháng"
+          }
+        },
+        {
+          "id": "childDobYear",
+          "type": "text",
+          "dataKey": "childDobYear",
+          "labels": {
+            "en": "Child Date of Birth - YYYY",
+            "zh-CN": "子女出生日期 - 年",
+            "zh-Hant": "子女出生日期 - 年",
+            "ko": "자녀 생년월일 - 년",
+            "ja": "子の生年月日 - 年",
+            "vi": "Ngày sinh của con - Năm"
+          }
+        }
+      ]
+    },
+    {
       "id": "charRefName",
       "type": "text",
       "dataKey": "charRefName",
@@ -1305,7 +1340,8 @@
         "options": {
           "Personal": "methodPersonal",
           "Authorized Representative": "methodAuthorizedRep"
-        }
+        },
+        "label": "Method of Application"
       },
       {
         "dataKey": "sex",

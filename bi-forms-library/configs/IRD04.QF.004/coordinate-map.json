@@ -24,10 +24,9 @@
     "methodPersonal": {
       "label": "Personal",
       "roles": {
-        "suppliedBy": "customer",
+        "suppliedBy": "staff",
         "editableBy": [
-          "customer_before_submission",
-          "staff_with_audit_after"
+          "staff"
         ],
         "approvedBy": "staff",
         "visibleTo": [
@@ -35,6 +34,7 @@
           "staff"
         ]
       },
+      "roleNote": "FIS-controlled (Dec 2026 owner direction): FIS files as the applicant's BI-accredited authorized representative, so method of application, accreditation number and representative name are completed by FIS staff only. Shown to the customer as completed by FIS; never asked of, or accepted from, the customer (enforced server-side).",
       "xLeftPt": 216.12,
       "xRightPt": 223.56,
       "yTopPt": 762.84,
@@ -43,10 +43,9 @@
     "methodAuthorizedRep": {
       "label": "Authorized Representative",
       "roles": {
-        "suppliedBy": "customer",
+        "suppliedBy": "staff",
         "editableBy": [
-          "customer_before_submission",
-          "staff_with_audit_after"
+          "staff"
         ],
         "approvedBy": "staff",
         "visibleTo": [
@@ -54,6 +53,7 @@
           "staff"
         ]
       },
+      "roleNote": "FIS-controlled (Dec 2026 owner direction): FIS files as the applicant's BI-accredited authorized representative, so method of application, accreditation number and representative name are completed by FIS staff only. Shown to the customer as completed by FIS; never asked of, or accepted from, the customer (enforced server-side).",
       "xLeftPt": 324.24,
       "xRightPt": 331.68,
       "yTopPt": 762.84,
@@ -311,10 +311,9 @@
     "nameOfAuthorizedRep": {
       "label": "Name of Authorized Representative (Last name, First name, Middle name)",
       "roles": {
-        "suppliedBy": "customer",
+        "suppliedBy": "staff",
         "editableBy": [
-          "customer_before_submission",
-          "staff_with_audit_after"
+          "staff"
         ],
         "approvedBy": "staff",
         "visibleTo": [
@@ -322,6 +321,7 @@
           "staff"
         ]
       },
+      "roleNote": "FIS-controlled (Dec 2026 owner direction): FIS files as the applicant's BI-accredited authorized representative, so method of application, accreditation number and representative name are completed by FIS staff only. Shown to the customer as completed by FIS; never asked of, or accepted from, the customer (enforced server-side).",
       "xStartPt": 213.48,
       "xEndPt": 534.6,
       "baselinePt": 733.64,
@@ -330,10 +330,9 @@
     "biAccreditationNumber": {
       "label": "BI Accreditation Number (if applicable)",
       "roles": {
-        "suppliedBy": "customer",
+        "suppliedBy": "staff",
         "editableBy": [
-          "customer_before_submission",
-          "staff_with_audit_after"
+          "staff"
         ],
         "approvedBy": "staff",
         "visibleTo": [
@@ -341,6 +340,7 @@
           "staff"
         ]
       },
+      "roleNote": "FIS-controlled (Dec 2026 owner direction): FIS files as the applicant's BI-accredited authorized representative, so method of application, accreditation number and representative name are completed by FIS staff only. Shown to the customer as completed by FIS; never asked of, or accepted from, the customer (enforced server-side).",
       "xStartPt": 213.48,
       "xEndPt": 534.6,
       "baselinePt": 709.64,
@@ -1154,6 +1154,39 @@
     }
   },
   "signatureBlock": {
+    "electronic": {
+      "allowed": true,
+      "note": "Dec 2026 owner direction: FIS confirmed electronic signatures are acceptable for this workflow. No wet-ink, notarial or personal-appearance requirement is printed on the original (text checked Dec 2026). The applicant may still choose to sign in person at FIS; BI-only signature and approval areas stay protected.",
+      "signatories": [
+        {
+          "role": "applicant",
+          "line": "signatureLine",
+          "printedNameFrom": [
+            "firstName",
+            "middleName",
+            "lastName"
+          ]
+        }
+      ],
+      "dateLine": "dateLine",
+      "consentBlanks": [
+        {
+          "page": 0,
+          "xStartPt": 97.95,
+          "xEndPt": 184.39,
+          "baselinePt": 90.77,
+          "value": "applicantName"
+        },
+        {
+          "page": 0,
+          "xStartPt": 303.91,
+          "xEndPt": 366.38,
+          "baselinePt": 90.77,
+          "value": "organisation"
+        }
+      ],
+      "organisationName": "FOREIGN IMMIGRATION SERVICES"
+    },
     "note": "Wet-ink signature and date required by the official form, same policy as every other mapped form. Deliberately left blank -- not populated by this automation.",
     "roles": {
       "suppliedBy": "customer_wet_ink",

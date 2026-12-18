@@ -135,14 +135,44 @@ function fieldsForAudience(coordinateMap, audience) {
  * questionnaire-answers.js's getRequiredStaffFields()) to know which of
  * those are actually required for THIS submission.
  */
-function staffOwnedFields(coordinateMap) {
+// With the questionnaire, a set of staff-owned checkboxes that are the
+// options of ONE choice (fieldBindings.checkboxSelect, e.g. Method of
+// Application: Personal / Authorized Representative) is returned as a
+// single staff answer keyed by the choice's dataKey -- staff pick one
+// option; the boxes themselves are never separate answers.
+function staffOwnedFields(coordinateMap, questionnaire) {
   const out = [];
+  const grouped = new Map();
+  const isStaff = (coll, key) => {
+    const f = (coordinateMap[coll] || {})[key];
+    return !!(f && f.roles && f.roles.suppliedBy === "staff");
+  };
+  for (const sel of (questionnaire && questionnaire.fieldBindings && questionnaire.fieldBindings.checkboxSelect) || []) {
+    const keys = Object.values(sel.options || {});
+    if (keys.length && keys.every((k) => isStaff("checkboxFields", k))) {
+      for (const k of keys) grouped.set(k, sel);
+    }
+  }
+  const seen = new Set();
   for (const coll of ["charBoxFields", "checkboxFields", "freeTextFields"]) {
     for (const [key, field] of Object.entries(coordinateMap[coll] || {})) {
-      if (field.roles && field.roles.suppliedBy === "staff") out.push({ key, label: field.label, coll });
+      if (!(field.roles && field.roles.suppliedBy === "staff")) continue;
+      const sel = coll === "checkboxFields" ? grouped.get(key) : null;
+      if (sel) {
+        if (seen.has(sel.dataKey)) continue;
+        seen.add(sel.dataKey);
+        out.push({ key: sel.dataKey, label: sel.label || humanize(sel.dataKey), coll: "checkboxGroup", options: Object.keys(sel.options) });
+        continue;
+      }
+      out.push({ key, label: field.label, coll });
     }
   }
   return out;
+}
+
+function humanize(key) {
+  const s = String(key).replace(/([a-z])([A-Z])/g, "$1 $2");
+  return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 }
 
 module.exports = { assertFieldPermissions, fieldsForAudience, staffOwnedFields, VALID_AUDIENCES, VALID_SUPPLIED_BY };

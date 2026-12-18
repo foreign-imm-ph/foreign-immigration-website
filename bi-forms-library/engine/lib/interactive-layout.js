@@ -28,6 +28,7 @@
 const { getRegions, getCanvasDimsForRegions, mapPointToCanvasTdPt } = require("./canvas-geometry");
 const { fieldsForAudience } = require("./field-permissions");
 const { notApplicableRule } = require("./not-applicable");
+const { isContinuous, textCaseOf, fitPolicyOf } = require("./pdf-fields-meta");
 
 const LAYOUT_VERSION = 1;
 const FIELD_COLLECTIONS = [
@@ -136,6 +137,8 @@ function publicQuestion(q) {
   if (q.showIf) out.showIf = q.showIf;
   if (q.forFields) out.forFields = q.forFields;
   if (q.subQuestions) out.subQuestions = q.subQuestions.map(publicQuestion);
+  if (q.rowNotApplicable) out.rowNotApplicable = q.rowNotApplicable;
+  if (q.informsStaffOnly) out.informsStaffOnly = true;
   const part = datePartOfLabel(q.labels && q.labels.en);
   if (part) out.datePart = part;
   return out;
@@ -170,7 +173,7 @@ function autoSections(fields) {
 // vocabulary (engine/lib/interactive-vocabulary.json).
 function expandPresentation(presentation, vocabulary) {
   if (!presentation) return null;
-  const vocab = vocabulary || { sections: {}, hints: {} };
+  const vocab = vocabulary || { sections: {}, hints: {}, intros: {} };
   const section = (s, staff) => {
     let labels = s.labels || null;
     if (!labels && s.label) {
@@ -178,7 +181,12 @@ function expandPresentation(presentation, vocabulary) {
       if (!labels) throw new Error(`interactive-presentation: unknown section label "${s.label}"`);
     }
     if (!labels && staff && s.title) labels = { en: s.title };
-    return { id: s.id, labels, fields: s.fields };
+    let intro = null;
+    if (s.intro) {
+      intro = (vocab.intros || {})[s.intro];
+      if (!intro) throw new Error(`interactive-presentation: unknown section intro "${s.intro}"`);
+    }
+    return { id: s.id, labels, intro, extras: s.extras || null, fields: s.fields };
   };
   const hints = {};
   for (const [field, ref] of Object.entries(presentation.hintRefs || {})) {
@@ -262,6 +270,14 @@ function buildInteractiveLayout(coordinateMap, questionnaire, opts = {}) {
       if (kind === "charBox") {
         field.colsPt = f.colsPt.slice();
         field.nBoxes = f.colsPt.length - 1;
+        field.textCase = textCaseOf(key, f);
+        if (isContinuous(f)) {
+          // a plain rectangle on the original: one line, natural spacing
+          field.kind = "line";
+          delete field.nBoxes;
+        } else {
+          field.fitPolicy = fitPolicyOf(key, f);
+        }
       }
       if (kind === "freeText") {
         field.baselinePt = mapPointToCanvasTdPt(pageHeightPt, regions, dims, f.baselinePt, f.baselinePt, f.baselinePt, page);
@@ -273,27 +289,33 @@ function buildInteractiveLayout(coordinateMap, questionnaire, opts = {}) {
     }
   }
 
-  const fieldKeys = new Set(fields.map((f) => f.key));
+  // Customers step only through fields they complete; FIS-owned fields that
+  // are visible on their form (e.g. the authorized representative block)
+  // are drawn as "completed by FIS", never offered for editing.
+  const fieldKeys = new Set(fields.filter((f) => audience === "staff" || f.owner === "customer").map((f) => f.key));
   const pickSections = (list) =>
-    list.map((s) => ({ id: s.id, labels: s.labels || null, fieldKeys: s.fields.filter((k) => fieldKeys.has(k)) })).filter((s) => s.fieldKeys.length);
+    list.map((s) => ({ id: s.id, labels: s.labels || null, intro: s.intro || null, extras: s.extras || null, fieldKeys: s.fields.filter((k) => fieldKeys.has(k)) })).filter((s) => s.fieldKeys.length);
 
   let sections;
   if (presentation && presentation.sections) {
     sections = pickSections(presentation.sections);
     if (audience === "staff") sections = sections.concat(pickSections(presentation.staffSections || []));
     const covered = new Set(sections.flatMap((s) => s.fieldKeys));
-    const rest = fields.filter((f) => !covered.has(f.key));
+    const rest = fields.filter((f) => !covered.has(f.key) && fieldKeys.has(f.key));
     if (rest.length) sections = sections.concat(autoSections(rest).map((s, i) => ({ ...s, id: `extra${i + 1}` })));
   } else {
-    sections = autoSections(fields);
+    sections = autoSections(fields.filter((f) => fieldKeys.has(f.key)));
   }
 
   // Customer questions with no field on the customer's form (e.g. a yes/no
   // gate, or one that only informs a staff field) are asked in a short
   // supplementary step instead of on the official form.
+  // Questions a section lists as `extras` (e.g. additional trips beyond the
+  // form's three rows) are asked below the form in THAT section's step.
   const onFormQuestionIds = new Set(fields.filter((f) => f.owner === "customer").map((f) => f.questionId).filter(Boolean));
+  const extraIds = new Set(sections.flatMap((s) => s.extras || []));
   const questions = (questionnaire.questions || []).map(publicQuestion);
-  const supplementaryQuestionIds = questions.filter((q) => !onFormQuestionIds.has(q.id)).map((q) => q.id);
+  const supplementaryQuestionIds = questions.filter((q) => !onFormQuestionIds.has(q.id) && !extraIds.has(q.id)).map((q) => q.id);
 
   const layout = {
     layoutVersion: LAYOUT_VERSION,

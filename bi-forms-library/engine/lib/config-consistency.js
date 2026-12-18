@@ -105,6 +105,9 @@ function assertConfigConsistency(coordinateMap, questionnaire, formIdForError) {
   for (const q of flat) {
     if (q.type !== "repeatable-group") continue;
     const match = (bindings.repeatableGroups || []).find((g) => g.dataKey === q.groupDataKey);
+    // a group that is never printed (informsStaffOnly, e.g. additional
+    // trips / children beyond the form's rows) has no drawing contract
+    if (!match && q.informsStaffOnly) continue;
     if (!match) {
       errors.push(`question "${q.id}" (repeatable-group, groupDataKey "${q.groupDataKey}"): no matching fieldBindings.repeatableGroups entry with that dataKey.`);
     } else if (match.maxCount !== q.maxCount) {

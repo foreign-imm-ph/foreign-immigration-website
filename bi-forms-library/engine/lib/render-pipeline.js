@@ -19,6 +19,7 @@ const { fieldsForAudience } = require("./field-permissions");
 const { populateCharField, drawCheckbox, drawFreeText, drawWrappedFreeText } = require("./pdf-fields");
 const { resolveFieldValues } = require("./field-bindings");
 const { applyMetadataStandard } = require("./metadata");
+const { drawSignatures } = require("./signatures");
 
 // Every form mapped before BOC04.QF.001 was a single PDF page, so every
 // field implicitly belonged to "the page" and this module took a single
@@ -74,7 +75,8 @@ function drawFields(pages, font, coordinateMap, fields, resolved, overflowReport
   }
 }
 
-async function buildStaffDocument(originalBytes, coordinateMap, bindings, data) {
+// opts.signatures: active signature records (signatures.js drawSignatures)
+async function buildStaffDocument(originalBytes, coordinateMap, bindings, data, opts = {}) {
   const doc = await PDFDocument.load(originalBytes);
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const pages = doc.getPages();
@@ -82,6 +84,7 @@ async function buildStaffDocument(originalBytes, coordinateMap, bindings, data) 
   const resolved = resolveFieldValues(bindings, data);
   const staffFields = fieldsForAudience(coordinateMap, "staff");
   drawFields(pages, font, coordinateMap, staffFields, resolved, overflowReport);
+  if (opts.signatures && opts.signatures.length) await drawSignatures(doc, font, coordinateMap, opts.signatures, { includeImages: true });
   await applyMetadataStandard(doc, coordinateMap.formTitle);
   const stampFont = await doc.embedFont(StandardFonts.HelveticaOblique);
   for (const page of pages) {
@@ -92,7 +95,9 @@ async function buildStaffDocument(originalBytes, coordinateMap, bindings, data) 
   return { bytes: await doc.save(), overflowReport };
 }
 
-async function buildCustomerFieldsDocument(originalBytes, coordinateMap, bindings, data) {
+// The restricted customer copy shows printed names and the consent
+// wording, never the drawn signature images.
+async function buildCustomerFieldsDocument(originalBytes, coordinateMap, bindings, data, opts = {}) {
   const doc = await PDFDocument.load(originalBytes);
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const pages = doc.getPages();
@@ -100,6 +105,7 @@ async function buildCustomerFieldsDocument(originalBytes, coordinateMap, binding
   const resolved = resolveFieldValues(bindings, data);
   const customerFields = fieldsForAudience(coordinateMap, "customer");
   drawFields(pages, font, coordinateMap, customerFields, resolved, overflowReport);
+  if (opts.signatures && opts.signatures.length) await drawSignatures(doc, font, coordinateMap, opts.signatures, { includeImages: false });
   await applyMetadataStandard(doc, coordinateMap.formTitle);
   return { bytes: await doc.save(), overflowReport };
 }

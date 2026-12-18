@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import worker from "../src/index.js";
 import { createSubmission, transitionStatus } from "../src/lib/biForms.js";
-import { createTestClient, createSessionCookieFor, createTestApplication, createTestStaff, authedRequest, SITE_ORIGIN } from "./helpers.js";
+import { createTestClient, createSessionCookieFor, createTestApplication, createTestStaff, authedRequest, SITE_ORIGIN, meetSubmissionPrerequisites } from "./helpers.js";
 import { generateTestAccessKeypair, signTestAccessJwt, mockAccessJwksEndpoint } from "./access-jwt-helper.js";
 
 // Directive section 7 ("I'm not sure -- let FIS help me") and section 9
@@ -33,6 +33,7 @@ describe("Customer: 'I'm not sure' never blocks submission, and is never treated
     answers.__unsureFields = ["citizenship"];
     await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/draft`, { method: "PATCH", cookie, body: { answers } }), env);
 
+    await meetSubmissionPrerequisites(worker, env, submission.id, cookie);
     const resp = await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/submit`, { method: "POST", cookie }), env);
     expect(resp.status).toBe(200);
     expect((await resp.json()).status).toBe("submitted");
@@ -55,6 +56,7 @@ describe("Customer: 'I'm not sure' never blocks submission, and is never treated
     delete answers.citizenship; // blank, but NOT listed as unsure this time
     await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/draft`, { method: "PATCH", cookie, body: { answers } }), env);
 
+    await meetSubmissionPrerequisites(worker, env, submission.id, cookie);
     const resp = await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/submit`, { method: "POST", cookie }), env);
     expect(resp.status).toBe(422);
   });
@@ -90,6 +92,7 @@ describe("Staff: assisted-completion visibility and completion", () => {
     delete answers.citizenship;
     answers.__unsureFields = ["citizenship"];
     await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/draft`, { method: "PATCH", cookie, body: { answers } }), env);
+    await meetSubmissionPrerequisites(worker, env, submission.id, cookie);
     await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/submit`, { method: "POST", cookie }), env);
     await transitionStatus(env.DB, await env.DB.prepare("SELECT * FROM bi_form_submissions WHERE id = ?").bind(submission.id).first(), "under_review", { staffEmail: staff.email });
 
@@ -111,6 +114,7 @@ describe("Staff: assisted-completion visibility and completion", () => {
     delete answers.citizenship;
     answers.__unsureFields = ["citizenship"];
     await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/draft`, { method: "PATCH", cookie, body: { answers } }), env);
+    await meetSubmissionPrerequisites(worker, env, submission.id, cookie);
     await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/submit`, { method: "POST", cookie }), env);
     await transitionStatus(env.DB, await env.DB.prepare("SELECT * FROM bi_form_submissions WHERE id = ?").bind(submission.id).first(), "under_review", { staffEmail: staff.email });
 
@@ -140,6 +144,7 @@ describe("Staff: assisted-completion visibility and completion", () => {
     const submission = await assignForm(client, application, staff);
 
     await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/draft`, { method: "PATCH", cookie, body: { answers: completeAnswers() } }), env);
+    await meetSubmissionPrerequisites(worker, env, submission.id, cookie);
     await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/submit`, { method: "POST", cookie }), env);
     await transitionStatus(env.DB, await env.DB.prepare("SELECT * FROM bi_form_submissions WHERE id = ?").bind(submission.id).first(), "under_review", { staffEmail: staff.email });
 

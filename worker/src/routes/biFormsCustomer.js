@@ -1,10 +1,10 @@
-import { relaxRequiredForConfirmedNotApplicable } from "../../../bi-forms-library/engine/lib/not-applicable.js";
-import { dropInapplicableAnswers } from "../../../bi-forms-library/engine/lib/completeness.js";
+import { dropInapplicableAnswers, sanitizeCustomerAnswers, customerSubmissionErrors, labelOfError } from "../../../bi-forms-library/engine/lib/completeness.js";
+import { listActiveSignatures, publicSignature, createSignature, revokeIfAnswersChanged, revokeSignatures, signatureSubmissionErrors } from "../lib/biFormSignatures.js";
 import { getSessionClient } from "../lib/session.js";
 import { json, requireFields } from "../lib/http.js";
 import { readAndValidateUpload, documentKey, streamObject, HttpError } from "../lib/storage.js";
 import { newId } from "../lib/crypto.js";
-import { getFormConfig, validateAnswers } from "../lib/biFormEngine.js";
+import { getFormConfig } from "../lib/biFormEngine.js";
 import { isInteractiveEnabled, interactiveLayout, customerBackgroundKey } from "../lib/biFormInteractive.js";
 import {
   requireOwnedSubmission,
@@ -109,17 +109,25 @@ export async function handleSaveDraft(request, env, submissionId) {
   if (typeof body.answers !== "object" || body.answers === null || Array.isArray(body.answers)) {
     throw new HttpError(400, "answers must be an object");
   }
-  const answersJson = JSON.stringify(body.answers);
-  if (answersJson.length > MAX_ANSWERS_JSON_BYTES) throw new HttpError(413, "Answers payload too large");
+  if (JSON.stringify(body.answers).length > MAX_ANSWERS_JSON_BYTES) throw new HttpError(413, "Answers payload too large");
 
-  await updateCustomerAnswers(env.DB, submissionId, answersJson);
+  // Ownership is enforced here, not in the browser: only answers to the
+  // form's own customer questions (and the customer's help / N/A choices)
+  // are stored; staff-owned fields and server-managed keys are never taken
+  // from a customer request, and server-managed history is preserved.
+  const { questionnaire } = getFormConfig(submission.bi_form_id);
+  const existing = submission.customer_answers_json ? JSON.parse(submission.customer_answers_json) : {};
+  const clean = sanitizeCustomerAnswers(questionnaire, body.answers, existing);
+  await updateCustomerAnswers(env.DB, submissionId, JSON.stringify(clean));
+  // a signature belongs to the exact answers it was given against
+  const withdrawn = await revokeIfAnswersChanged(env.DB, questionnaire, submissionId, clean);
 
   if (body.preferredLanguage !== undefined) {
     const lang = String(body.preferredLanguage).trim() || null;
     await env.DB.prepare("UPDATE bi_form_submissions SET preferred_language = ? WHERE id = ?").bind(lang, submissionId).run();
   }
 
-  return json({ ok: true });
+  return json({ ok: true, signaturesWithdrawn: withdrawn });
 }
 
 // Directive section 6: the real-time official BI PDF preview, called by
@@ -255,7 +263,7 @@ export async function handleListBiFormDocuments(request, env, submissionId) {
   const submission = await requireOwnedSubmission(env.DB, client, submissionId);
 
   const { results: uploads } = await env.DB.prepare(
-    "SELECT id, original_filename, created_at FROM documents WHERE bi_form_submission_id = ? AND kind = 'client_upload' ORDER BY created_at DESC"
+    "SELECT id, original_filename, created_at, document_type AS documentType FROM documents WHERE bi_form_submission_id = ? AND kind = 'client_upload' ORDER BY created_at DESC"
   )
     .bind(submissionId)
     .all();
@@ -295,20 +303,68 @@ export async function handleUploadBiFormDocument(request, env, submissionId) {
     throw new HttpError(501, "Attaching documents to a BI-form submission with no associated application is not yet supported.");
   }
 
+  // ?documentType=passport_bio marks the dedicated passport upload (the
+  // only way to satisfy the passport requirement); anything else is an
+  // ordinary supporting document.
+  const documentType = new URL(request.url).searchParams.get("documentType") === "passport_bio" ? "passport_bio" : null;
   const { bytes, contentType, filename } = await readAndValidateUpload(request);
+  if (documentType === "passport_bio" && !PASSPORT_TYPES.includes(contentType)) {
+    throw new HttpError(415, "Please upload the passport page as a photo (JPEG, PNG or WebP) or a PDF.");
+  }
   const key = documentKey(client.id, submission.application_id);
   await env.CLIENT_FILES.put(key, bytes, { httpMetadata: { contentType } });
+  // confirm the file is actually stored before recording it
+  const stored = await env.CLIENT_FILES.head(key);
+  if (!stored || stored.size !== bytes.byteLength) throw new HttpError(500, "The upload could not be stored. Please try again.");
 
   const id = newId();
   await env.DB.prepare(
     `INSERT INTO documents
-      (id, application_id, client_id, bi_form_submission_id, r2_key, original_filename, content_type, size_bytes, uploaded_by, kind)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'client', 'client_upload')`
+      (id, application_id, client_id, bi_form_submission_id, r2_key, original_filename, content_type, size_bytes, uploaded_by, kind, document_type)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'client', 'client_upload', ?)`
   )
-    .bind(id, submission.application_id, client.id, submissionId, key, filename, contentType, bytes.byteLength)
+    .bind(id, submission.application_id, client.id, submissionId, key, filename, contentType, bytes.byteLength, documentType)
     .run();
 
-  return json({ id, filename }, { status: 201 });
+  return json({ id, filename, documentType }, { status: 201 });
+}
+
+const PASSPORT_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+
+export async function hasPassportUpload(db, submissionId) {
+  const row = await db
+    .prepare("SELECT id FROM documents WHERE bi_form_submission_id = ? AND kind = 'client_upload' AND document_type = 'passport_bio' LIMIT 1")
+    .bind(submissionId)
+    .first();
+  return !!row;
+}
+
+// ---- certification, consent and electronic signatures ----
+export async function handleListBiFormSignatures(request, env, submissionId) {
+  const client = await requireClient(request, env);
+  const submission = await requireOwnedSubmission(env.DB, client, submissionId);
+  const rows = await listActiveSignatures(env.DB, submissionId);
+  return json({ signatures: rows.map((r) => publicSignature(r, { includeImage: true })), editable: CUSTOMER_EDITABLE_STATUSES.has(submission.status) });
+}
+
+export async function handleCreateBiFormSignature(request, env, submissionId) {
+  const client = await requireClient(request, env);
+  const submission = await requireOwnedSubmission(env.DB, client, submissionId);
+  if (!CUSTOMER_EDITABLE_STATUSES.has(submission.status)) throw new HttpError(409, `This form cannot be signed in its current status (${submission.status}).`);
+  const body = await request.json().catch(() => { throw new HttpError(400, "Invalid request body"); });
+  const { coordinateMap, questionnaire } = getFormConfig(submission.bi_form_id);
+  await createSignature(env, request, { submission, client, coordinateMap, questionnaire, body });
+  const rows = await listActiveSignatures(env.DB, submissionId);
+  return json({ ok: true, signatures: rows.map((r) => publicSignature(r, { includeImage: true })) }, { status: 201 });
+}
+
+export async function handleWithdrawBiFormSignature(request, env, submissionId, role) {
+  const client = await requireClient(request, env);
+  const submission = await requireOwnedSubmission(env.DB, client, submissionId);
+  if (!CUSTOMER_EDITABLE_STATUSES.has(submission.status)) throw new HttpError(409, `Signatures cannot be changed in this status (${submission.status}).`);
+  if (!["applicant", "petitioner"].includes(role)) throw new HttpError(400, "Unknown signatory.");
+  await revokeSignatures(env.DB, submissionId, "withdrawn_by_customer", role);
+  return json({ ok: true });
 }
 
 // Dedicated download path for a BI-form-submission-scoped document,
@@ -341,27 +397,15 @@ export async function handleDownloadBiFormDocument(request, env, submissionId, d
   return response;
 }
 
-// Directive section 7: a question the customer marked "I'm not sure --
-// let FIS help me" must never block submission, and must never be
-// silently treated as "No"/"None"/any other substantive answer -- it's
-// simply exempted from the required-field check here, by relaxing a
-// CLONED copy of the questionnaire (the shared engine's questionnaire.json
-// itself, and validateAnswers() in bi-forms-library/engine, are never
-// mutated). Everything else about validateAnswers' rules -- type checks
-// on whatever the customer DID answer, conditional showIf gating, every
-// other required field -- is completely unchanged.
-function relaxRequiredForUnsureFields(questionnaire, answers) {
-  const unsure = new Set(Array.isArray(answers.__unsureFields) ? answers.__unsureFields : []);
-  if (!unsure.size) return questionnaire;
-  return {
-    ...questionnaire,
-    questions: questionnaire.questions.map((q) => {
-      const key = q.type === "repeatable-group" ? q.groupDataKey : q.dataKey;
-      return unsure.has(key) ? { ...q, required: false } : q;
-    }),
-  };
-}
-
+// Submission rules (shared with final approval and the classic
+// questionnaire): engine/lib/completeness.js customerSubmissionErrors --
+// every required applicable answer present, except a field the customer
+// explicitly delegated to FIS ("I'm not sure", per field / per cell) or
+// confirmed not applicable; every complete date a real calendar date.
+// Plus: the passport biographical page uploaded through the dedicated
+// control, and the certification / consent with the applicant's signing
+// choice. A refusal lists each problem by field so the form can point the
+// customer at it (never a bare "complete all fields").
 export async function handleSubmitBiForm(request, env, submissionId) {
   const client = await requireClient(request, env);
   const submission = await requireOwnedSubmission(env.DB, client, submissionId);
@@ -369,14 +413,16 @@ export async function handleSubmitBiForm(request, env, submissionId) {
     throw new HttpError(409, `This form cannot be submitted from its current status (${submission.status}).`);
   }
 
-  const { questionnaire } = getFormConfig(submission.bi_form_id);
+  const { questionnaire, coordinateMap } = getFormConfig(submission.bi_form_id);
   const answers = submission.customer_answers_json ? JSON.parse(submission.customer_answers_json) : {};
-  // "I'm not sure" and an explicit "not applicable" (only where the form
-  // itself says to write N/A, see lib/not-applicable.js) both satisfy a
-  // required field; a blank never does.
-  const validation = validateAnswers(relaxRequiredForConfirmedNotApplicable(relaxRequiredForUnsureFields(questionnaire, answers), answers), answers);
-  if (!validation.ok) {
-    throw new HttpError(422, `Questionnaire is incomplete: ${validation.errors.join("; ")}`);
+  const errors = customerSubmissionErrors(questionnaire, answers);
+  const problems = errors.map((e) => ({ code: String(e).split(":").slice(1).join(":").trim() || "required", key: String(e).split(":")[0], label: labelOfError(questionnaire, e) }));
+  if (!(await hasPassportUpload(env.DB, submissionId))) problems.push({ code: "passportRequired", key: "__passport", label: "Passport information page" });
+  for (const e of await signatureSubmissionErrors(env.DB, coordinateMap, questionnaire, submission)) problems.push({ code: "signatureRequired", key: "__certification", label: e });
+  if (problems.length) {
+    const err = new HttpError(422, `Questionnaire is incomplete: ${problems.map((p) => (p.key.startsWith("__") ? p.label : `${p.key}: ${p.code}`)).join("; ")}`);
+    err.details = { problems };
+    throw err;
   }
 
   const updated = await transitionStatus(env.DB, submission, "submitted", { clientId: client.id });

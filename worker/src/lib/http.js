@@ -33,7 +33,7 @@ export async function withErrorHandling(handler) {
     return await handler();
   } catch (err) {
     if (err instanceof HttpError) {
-      return json({ error: err.message }, { status: err.status });
+      return json({ error: err.message, ...(err.details || {}) }, { status: err.status });
     }
     // Never leak internals or stack traces to the client; log without PII.
     console.error("Unhandled error:", err.message);

@@ -46,7 +46,8 @@ const { Resvg, initWasm } = require("@resvg/resvg-wasm");
 
 const { fieldsForAudience } = require("./field-permissions");
 const { resolveFieldValues } = require("./field-bindings");
-const { fitCharFontSize, fitFreeTextSize } = require("./pdf-fields");
+const { fitCharFontSize, fitFreeTextSize, isContinuous, printedText, fitPolicyOf } = require("./pdf-fields");
+const CharFit = require("./char-fit");
 const { computeWatermarkPlacement, WATERMARK_COLOR_RGB01 } = require("./watermark");
 const { getRegions, getCanvasDims, mapPointToCanvasTdPt } = require("./canvas-geometry");
 const { applyMetadataStandard } = require("./metadata");
@@ -106,34 +107,34 @@ function buildFieldTextElements(coordinateMap, measureFont, resolved, overflowFi
     const value = resolved.values[key];
     if (value === undefined) continue;
     const f = coordinateMap.charBoxFields[key];
-    const v = String(value ?? "").toUpperCase();
-    const nBoxes = f.colsPt.length - 1;
-    // Same comparison pdf-fields.js's populateCharField uses for the
-    // final-document overflow guard (worker/src/routes/staffBiForms.js's
-    // approveBiForm, commit 756296e) -- this is what "preview and final
-    // validation agree on overflow conditions" means in practice: one
-    // formula (value.length > nBoxes), computed from the same
-    // coordinate-map box count, never two independently-maintained
-    // thresholds that could drift apart. Reported here (not thrown) --
-    // the live preview must never block an in-progress draft; it only
-    // surfaces the SAME fact the final guard will enforce at Approve,
-    // early enough for the customer to self-correct if they want to.
-    if (overflowFields && v.length > nBoxes) {
-      overflowFields.push({ key, label: f.label, length: v.length, maxLength: nBoxes });
+    const v = printedText(key, f, String(value ?? ""));
+    if (!v) continue;
+    const h = f.yTopPt - f.yBottomPt;
+    // The same fitting rules (char-fit.js) the final document and the
+    // interactive editor use: one source of truth for "does it fit".
+    // Reported here (not thrown) -- the live preview must never block an
+    // in-progress draft; the authoritative block is at Approve.
+    if (isContinuous(f)) {
+      const x0 = f.colsPt[0], x1 = f.colsPt[f.colsPt.length - 1];
+      const fit = CharFit.fitLine(v, x1 - x0, h);
+      if (overflowFields && !fit.fits) overflowFields.push({ key, label: f.label, length: v.length, maxLength: null });
+      const baselinePdf = f.yBottomPt + (h - fit.sizePt * 0.718) / 2;
+      const tdPt = mapPointToCanvasTdPt(pageHeightPt, regions, dims, baselinePdf, f.yBottomPt, f.yTopPt, f.page || 0);
+      elements.push(`<text x="${((x0 + CharFit.LINE_PAD) * SCALE).toFixed(2)}" y="${(tdPt * SCALE).toFixed(2)}" font-size="${(fit.sizePt * SCALE).toFixed(2)}" font-family="Liberation Sans" fill="black">${escapeXmlText(v)}</text>`);
+      continue;
     }
-    const chars = v.slice(0, nBoxes).split("");
-    if (!chars.length) continue;
-    const size = fitCharFontSize(measureFont, chars, f.colsPt[1] - f.colsPt[0], f.yTopPt - f.yBottomPt);
-    const capHeight = size * 0.718;
-    const baselinePdf = f.yBottomPt + (f.yTopPt - f.yBottomPt - capHeight) / 2;
+    const fit = CharFit.fitGrid(v, f.colsPt, h, fitPolicyOf(key, f));
+    if (overflowFields && !fit.fits) overflowFields.push({ key, label: f.label, length: v.length, maxLength: f.colsPt.length - 1 });
+    const capHeight = fit.sizePt * 0.718;
+    const baselinePdf = f.yBottomPt + (h - capHeight) / 2;
     const tdPt = mapPointToCanvasTdPt(pageHeightPt, regions, dims, baselinePdf, f.yBottomPt, f.yTopPt, f.page || 0);
-    chars.forEach((ch, i) => {
-      if (!ch || ch === " ") return;
-      const cx = (f.colsPt[i] + f.colsPt[i + 1]) / 2;
+    for (const cell of fit.cells) {
+      if (!cell.text.trim()) continue;
+      const cx = (f.colsPt[cell.box] + f.colsPt[cell.box + 1]) / 2;
       elements.push(
-        `<text x="${(cx * SCALE).toFixed(2)}" y="${(tdPt * SCALE).toFixed(2)}" font-size="${(size * SCALE).toFixed(2)}" text-anchor="middle" font-family="Liberation Sans" fill="black">${escapeXmlText(ch)}</text>`
+        `<text x="${(cx * SCALE).toFixed(2)}" y="${(tdPt * SCALE).toFixed(2)}" font-size="${(fit.sizePt * SCALE).toFixed(2)}" text-anchor="middle" font-family="Liberation Sans" fill="black">${escapeXmlText(cell.text)}</text>`
       );
-    });
+    }
   }
 
   for (const key of Object.keys(customerFields.checkboxFields)) {

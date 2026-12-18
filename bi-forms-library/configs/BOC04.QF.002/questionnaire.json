@@ -43,39 +43,6 @@
       ]
     },
     {
-      "id": "biAccreditationNumber",
-      "type": "text",
-      "dataKey": "biAccreditationNumber",
-      "labels": {
-        "en": "BI Accreditation Number (if applicable)",
-        "zh-CN": "移民局认证编号（如适用）",
-        "zh-Hant": "移民局認證編號（如適用）",
-        "ko": "BI 인가 번호 (해당 시)",
-        "ja": "BI認定番号（該当する場合）",
-        "vi": "Số công nhận BI (nếu có)"
-      },
-      "forFields": [
-        "biAccreditationNumber"
-      ],
-      "required": false
-    },
-    {
-      "id": "nameOfAuthorizedRep",
-      "type": "text",
-      "dataKey": "nameOfAuthorizedRep",
-      "labels": {
-        "en": "Name of Authorized Representative [Last Name, First/Given Name, Middle Name]",
-        "zh-CN": "授权代表姓名（姓、名、中间名）",
-        "zh-Hant": "授權代表姓名（姓、名、中間名）",
-        "ko": "공인 대리인 성명 (성, 이름, 중간 이름)",
-        "ja": "正式代理人氏名（姓、名、ミドルネーム）",
-        "vi": "Tên người đại diện được ủy quyền (Họ, Tên, Tên đệm)"
-      },
-      "forFields": [
-        "nameOfAuthorizedRep"
-      ]
-    },
-    {
       "id": "positionInCompany",
       "type": "text",
       "dataKey": "positionInCompany",
@@ -1475,27 +1442,6 @@
       ]
     },
     {
-      "id": "methodOfApplication",
-      "type": "select",
-      "dataKey": "methodOfApplication",
-      "labels": {
-        "en": "Method of Application",
-        "zh-CN": "申请方式",
-        "zh-Hant": "申請方式",
-        "ko": "신청 방법",
-        "ja": "申請方法",
-        "vi": "Phương thức nộp đơn"
-      },
-      "options": [
-        "Personal",
-        "Authorized Representative"
-      ],
-      "forFields": [
-        "methodPersonal",
-        "methodAuthorizedRep"
-      ]
-    },
-    {
       "id": "sex",
       "type": "select",
       "dataKey": "sex",
@@ -1595,7 +1541,8 @@
         "options": {
           "Personal": "methodPersonal",
           "Authorized Representative": "methodAuthorizedRep"
-        }
+        },
+        "label": "Method of Application"
       },
       {
         "dataKey": "sex",

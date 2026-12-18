@@ -150,3 +150,29 @@ export function authedRequest(path, { method = "GET", cookie, body, headers = {}
   if (body !== undefined) init.body = typeof body === "string" ? body : JSON.stringify(body);
   return new Request(`${SITE_ORIGIN}${path}`, init);
 }
+
+// A fictional, valid PNG large enough to count as a drawn signature.
+export function fictionalSignaturePng() {
+  const bytes = new Uint8Array(400);
+  bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  for (let i = 8; i < bytes.length; i++) bytes[i] = (i * 37) & 0xff;
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return `data:image/png;base64,${btoa(bin)}`;
+}
+
+// The two Dec 2026 submission prerequisites, completed the way a customer
+// does: a passport information page through the dedicated control (a
+// fictional JPEG) and the applicant's consent + electronic signature.
+export async function meetSubmissionPrerequisites(worker, env, submissionId, cookie, { signerName = "FICTIONAL TESTER" } = {}) {
+  const jpeg = new Uint8Array(64);
+  jpeg.set([0xff, 0xd8, 0xff, 0xe0]);
+  const up = await worker.fetch(new Request(`${SITE_ORIGIN}/api/bi-forms/${submissionId}/documents?documentType=passport_bio`, {
+    method: "POST", headers: { Origin: SITE_ORIGIN, Cookie: cookie, "X-Filename": "fictional-passport.jpg" }, body: jpeg,
+  }), env);
+  if (up.status !== 201) throw new Error(`passport upload failed: ${up.status} ${await up.text()}`);
+  const sig = await worker.fetch(authedRequest(`/api/bi-forms/${submissionId}/signatures`, {
+    method: "POST", cookie, body: { role: "applicant", method: "electronic", signerName, consent: true, imagePng: fictionalSignaturePng() },
+  }), env);
+  if (sig.status !== 201) throw new Error(`signature failed: ${sig.status} ${await sig.text()}`);
+}

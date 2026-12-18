@@ -430,7 +430,8 @@
             "ko": "입국일 - 일",
             "ja": "入国日 - 日",
             "vi": "Ngày nhập cảnh - Ngày"
-          }
+          },
+          "required": false
         },
         {
           "id": "arrivalMonth",
@@ -469,7 +470,8 @@
             "ko": "입국 항공편 번호",
             "ja": "入国フライト番号",
             "vi": "Số hiệu chuyến bay đến"
-          }
+          },
+          "required": false
         },
         {
           "id": "departureDay",
@@ -482,7 +484,8 @@
             "ko": "출국일 - 일",
             "ja": "出国日 - 日",
             "vi": "Ngày khởi hành - Ngày"
-          }
+          },
+          "required": false
         },
         {
           "id": "departureMonth",
@@ -521,7 +524,155 @@
             "ko": "출국 항공편 번호",
             "ja": "出国フライト番号",
             "vi": "Số hiệu chuyến bay đi"
+          },
+          "required": false
+        }
+      ],
+      "rowNotApplicable": [
+        {
+          "key": "notDeparted",
+          "subKeys": [
+            "departureDay",
+            "departureMonth",
+            "departureYear",
+            "departureFlight"
+          ],
+          "labels": {
+            "en": "I have not left the Philippines since this arrival",
+            "zh-CN": "此次入境后我尚未离开菲律宾",
+            "zh-Hant": "此次入境後我尚未離開菲律賓",
+            "ko": "이번 입국 이후 아직 필리핀을 떠나지 않았습니다",
+            "ja": "この入国以降、まだフィリピンを出国していません",
+            "vi": "Tôi chưa rời Philippines kể từ lần nhập cảnh này"
           }
+        }
+      ],
+      "note": "Dec 2026 owner direction: the three most recent trips are generally sufficient; fewer rows are fine. Flight numbers and the day of a date are optional (applicants often do not remember them -- never invent one); a missing month or year can be delegated to FIS. A departure that has not happened yet is NOT APPLICABLE (rowNotApplicable notDeparted), never missing information."
+    },
+    {
+      "id": "additionalTrips",
+      "type": "repeatable-group",
+      "groupDataKey": "additionalTrips",
+      "maxCount": 20,
+      "required": false,
+      "informsStaffOnly": true,
+      "labels": {
+        "en": "Additional trips (optional)",
+        "zh-CN": "其他旅行（选填）",
+        "zh-Hant": "其他旅行（選填）",
+        "ko": "추가 여행 (선택 사항)",
+        "ja": "その他の渡航（任意）",
+        "vi": "Các chuyến đi khác (không bắt buộc)"
+      },
+      "note": "Not printed on the official form (it has room for three trips): shown to FIS staff with the submission.",
+      "subQuestions": [
+        {
+          "id": "arrivalDay",
+          "type": "text",
+          "dataKey": "arrivalDay",
+          "labels": {
+            "en": "Arrival Date - DD",
+            "zh-CN": "入境日期 - 日",
+            "zh-Hant": "入境日期 - 日",
+            "ko": "입국일 - 일",
+            "ja": "入国日 - 日",
+            "vi": "Ngày nhập cảnh - Ngày"
+          },
+          "required": false
+        },
+        {
+          "id": "arrivalMonth",
+          "type": "text",
+          "dataKey": "arrivalMonth",
+          "labels": {
+            "en": "Arrival Date - MMM",
+            "zh-CN": "入境日期 - 月",
+            "zh-Hant": "入境日期 - 月",
+            "ko": "입국일 - 월",
+            "ja": "入国日 - 月",
+            "vi": "Ngày nhập cảnh - Tháng"
+          }
+        },
+        {
+          "id": "arrivalYear",
+          "type": "text",
+          "dataKey": "arrivalYear",
+          "labels": {
+            "en": "Arrival Date - YYYY",
+            "zh-CN": "入境日期 - 年",
+            "zh-Hant": "入境日期 - 年",
+            "ko": "입국일 - 년",
+            "ja": "入国日 - 年",
+            "vi": "Ngày nhập cảnh - Năm"
+          }
+        },
+        {
+          "id": "arrivalFlight",
+          "type": "text",
+          "dataKey": "arrivalFlight",
+          "labels": {
+            "en": "Arrival Flight Number",
+            "zh-CN": "入境航班号",
+            "zh-Hant": "入境航班號",
+            "ko": "입국 항공편 번호",
+            "ja": "入国フライト番号",
+            "vi": "Số hiệu chuyến bay đến"
+          },
+          "required": false
+        },
+        {
+          "id": "departureDay",
+          "type": "text",
+          "dataKey": "departureDay",
+          "labels": {
+            "en": "Departure Date - DD",
+            "zh-CN": "离境日期 - 日",
+            "zh-Hant": "離境日期 - 日",
+            "ko": "출국일 - 일",
+            "ja": "出国日 - 日",
+            "vi": "Ngày khởi hành - Ngày"
+          },
+          "required": false
+        },
+        {
+          "id": "departureMonth",
+          "type": "text",
+          "dataKey": "departureMonth",
+          "labels": {
+            "en": "Departure Date - MMM",
+            "zh-CN": "离境日期 - 月",
+            "zh-Hant": "離境日期 - 月",
+            "ko": "출국일 - 월",
+            "ja": "出国日 - 月",
+            "vi": "Ngày khởi hành - Tháng"
+          }
+        },
+        {
+          "id": "departureYear",
+          "type": "text",
+          "dataKey": "departureYear",
+          "labels": {
+            "en": "Departure Date - YYYY",
+            "zh-CN": "离境日期 - 年",
+            "zh-Hant": "離境日期 - 年",
+            "ko": "출국일 - 년",
+            "ja": "出国日 - 年",
+            "vi": "Ngày khởi hành - Năm"
+          }
+        },
+        {
+          "id": "departureFlight",
+          "type": "text",
+          "dataKey": "departureFlight",
+          "labels": {
+            "en": "Departure Flight Number",
+            "zh-CN": "离境航班号",
+            "zh-Hant": "離境航班號",
+            "ko": "출국 항공편 번호",
+            "ja": "出国フライト番号",
+            "vi": "Số hiệu chuyến bay đi"
+          },
+          "required": false
         }
       ]
     },
@@ -530,12 +681,12 @@
       "type": "text",
       "dataKey": "additionalTravelHistory",
       "labels": {
-        "en": "If you need to report more than three trips, describe them here for FIS staff to arrange separately.",
-        "zh-CN": "如果您需要报告超过三次的旅行，请在此说明，以便 FIS 工作人员另行安排。",
-        "zh-Hant": "如果您需要報告超過三次的旅行，請在此說明，以便 FIS 工作人員另行安排。",
-        "ko": "세 건을 초과하는 여행을 신고해야 하는 경우, FIS 담당자가 별도로 처리할 수 있도록 여기에 설명해 주십시오.",
-        "ja": "3件を超える渡航を報告する必要がある場合は、FISスタッフが別途対応できるよう、こちらにご記入ください。",
-        "vi": "Nếu bạn cần báo cáo nhiều hơn ba chuyến đi, vui lòng mô tả tại đây để nhân viên FIS sắp xếp riêng."
+        "en": "Anything else about your travel that FIS should know (optional)",
+        "zh-CN": "关于您的旅行，还有其他需要告知 FIS 的信息吗？（选填）",
+        "zh-Hant": "關於您的旅行，還有其他需要告知 FIS 的資訊嗎？（選填）",
+        "ko": "FIS가 알아야 할 기타 여행 관련 정보 (선택 사항)",
+        "ja": "その他、FISにお伝えしたい渡航に関する情報（任意）",
+        "vi": "Thông tin khác về các chuyến đi mà FIS cần biết (không bắt buộc)"
       },
       "informsStaffOnly": true,
       "required": false

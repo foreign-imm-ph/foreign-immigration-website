@@ -106,29 +106,27 @@
       "yTopPt": 772.92,
       "yBottomPt": 754.8,
       "colsPt": [
-        310.08,
-        318.72,
-        331.8,
-        344.88,
-        357.6,
-        370.68,
-        383.52,
-        396.48,
-        409.2,
-        422.28,
-        435.24,
-        448.08,
-        461.04,
-        474.0,
-        486.84,
-        499.68,
-        512.64,
-        525.6,
-        538.56,
-        551.64,
-        564.48,
-        577.2,
-        593.4
+        318.75,
+        331.75,
+        344.75,
+        357.75,
+        370.5,
+        383.25,
+        396.25,
+        409.25,
+        422.25,
+        435.25,
+        447.75,
+        460.75,
+        473.75,
+        486.75,
+        499.75,
+        512.25,
+        525.25,
+        538.25,
+        551.5,
+        564.25,
+        577.25
       ]
     },
     "admissionDay": {
@@ -1001,6 +999,38 @@
     }
   },
   "signatureBlock": {
+    "electronic": {
+      "allowed": true,
+      "note": "Dec 2026 owner direction: FIS confirmed electronic signatures are acceptable for this workflow. No wet-ink, notarial or personal-appearance requirement is printed on the original (text checked Dec 2026). The applicant may still choose to sign in person at FIS; BI-only signature and approval areas stay protected.",
+      "signatories": [
+        {
+          "role": "applicant",
+          "line": "signatureLine",
+          "printedNameFrom": [
+            "givenName",
+            "lastName"
+          ]
+        }
+      ],
+      "dateLine": "dateLine",
+      "consentBlanks": [
+        {
+          "page": 0,
+          "xStartPt": 43.07,
+          "xEndPt": 233.4,
+          "baselinePt": 191.92,
+          "value": "applicantName"
+        },
+        {
+          "page": 0,
+          "xStartPt": 382.68,
+          "xEndPt": 573.01,
+          "baselinePt": 191.92,
+          "value": "organisation"
+        }
+      ],
+      "organisationName": "FOREIGN IMMIGRATION SERVICES"
+    },
     "note": "Wet-ink signature and date required by the official form, same policy as every other mapped form. Deliberately left blank -- not populated by this automation.",
     "roles": {
       "suppliedBy": "customer_wet_ink",

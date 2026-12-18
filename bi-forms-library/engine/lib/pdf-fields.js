@@ -3,6 +3,8 @@
 // byte-for-byte identical implementations of these functions. No behavior
 // change from what was already approved and committed.
 const { rgb } = require("pdf-lib");
+const CharFit = require("./char-fit");
+const { isContinuous, textCaseOf, printedText, fitPolicyOf } = require("./pdf-fields-meta");
 
 function fitCharFontSize(font, chars, boxW, boxH, maxSize = 13) {
   const hPad = 2.2; // pt padding each side
@@ -28,27 +30,54 @@ function drawCharInBox(page, font, char, x1, x2, yBottom, yTop, size) {
   page.drawText(char, { x, y, size, font, color: rgb(0, 0, 0) });
 }
 
-// Populates one character-box field. Pushes a structured entry to
-// overflowReport (never silently truncates) if the value is longer than
-// the field provides room for.
+// Populates one character-box field through the shared fitting rules
+// (char-fit.js -- the same code the interactive editor and the live
+// preview use). A field mapped as a continuous rectangle
+// (`layout: "continuous"`, e.g. an e-mail box) is written as one line with
+// natural spacing; a character grid keeps one character per box, or, for an
+// "adaptive" field, lets punctuation and up to two characters share a box
+// at one consistent size. Anything that cannot be placed legibly is pushed
+// to overflowReport (approval is refused until staff resolve it) -- never
+// silently dropped.
 function populateCharField(page, font, coordinateMap, fieldKey, value, overflowReport) {
   const f = coordinateMap.charBoxFields[fieldKey];
   if (!f) throw new Error(`Unknown char-box field: ${fieldKey}`);
-  const v = String(value ?? "").toUpperCase();
-  const nBoxes = f.colsPt.length - 1;
-  if (v.length > nBoxes) {
+  const raw = String(value ?? "");
+  if (isContinuous(f)) {
+    const text = printedText(fieldKey, f, raw);
+    if (!text) return;
+    const x0 = f.colsPt[0], x1 = f.colsPt[f.colsPt.length - 1];
+    const h = f.yTopPt - f.yBottomPt;
+    const fit = CharFit.fitLine(text, x1 - x0, h);
+    if (!fit.fits) {
+      overflowReport.push({ field: f.label, issue: `Value "${value}" does not fit on the line even at ${CharFit.MIN_LINE_PT}pt (needs ${fit.overflowPt.toFixed(1)}pt more) -- flag for staff review.` });
+    }
+    const y = f.yBottomPt + (h - fit.sizePt * 0.718) / 2;
+    page.drawText(text, { x: x0 + CharFit.LINE_PAD, y, size: fit.sizePt, font, color: rgb(0, 0, 0) });
+    return;
+  }
+  const v = printedText(fieldKey, f, raw);
+  const fit = CharFit.fitGrid(v, f.colsPt, f.yTopPt - f.yBottomPt, fitPolicyOf(fieldKey, f));
+  if (!fit.fits) {
     overflowReport.push({
       field: f.label,
-      issue: `Value "${value}" is ${v.length} characters but the form provides only ${nBoxes} boxes. Truncated to fit -- flag for staff review.`,
+      issue: `Value "${value}" (${v.length} characters) cannot be printed legibly in the ${f.colsPt.length - 1} boxes on the form -- ${fit.overflow} character(s) would not fit. Flag for staff review.`,
     });
   }
-  const chars = v.slice(0, nBoxes).split("");
-  const size = chars.length
-    ? fitCharFontSize(font, chars, f.colsPt[1] - f.colsPt[0], f.yTopPt - f.yBottomPt)
-    : 13;
-  chars.forEach((ch, i) => {
-    drawCharInBox(page, font, ch, f.colsPt[i], f.colsPt[i + 1], f.yBottomPt, f.yTopPt, size);
-  });
+  for (const cell of fit.cells) {
+    drawTextInBox(page, font, cell.text, f.colsPt[cell.box], f.colsPt[cell.box + 1], f.yBottomPt, f.yTopPt, fit.sizePt);
+  }
+}
+
+// Centers a run of one or two characters inside a box (spaces print as
+// nothing).
+function drawTextInBox(page, font, text, x1, x2, yBottom, yTop, size) {
+  if (!text || !text.trim()) return;
+  const w = CharFit.textWidth(text, size);
+  const capHeight = size * 0.718;
+  const x = x1 + (x2 - x1 - w) / 2;
+  const y = yBottom + (yTop - yBottom - capHeight) / 2;
+  page.drawText(text, { x, y, size, font, color: rgb(0, 0, 0) });
 }
 
 function drawCheckbox(page, font, coordinateMap, fieldKey) {
@@ -124,6 +153,11 @@ function drawWrappedFreeText(page, font, coordinateMap, line1Key, line2Key, text
 }
 
 module.exports = {
+  isContinuous,
+  textCaseOf,
+  fitPolicyOf,
+  printedText,
+  drawTextInBox,
   fitCharFontSize,
   fitFreeTextSize,
   drawCharInBox,

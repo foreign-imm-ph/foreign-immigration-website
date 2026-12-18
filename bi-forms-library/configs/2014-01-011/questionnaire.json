@@ -336,40 +336,6 @@
         "finalDestination"
       ],
       "required": false
-    },
-    {
-      "id": "representativeAccreditationNo",
-      "type": "text",
-      "dataKey": "representativeAccreditationNo",
-      "labels": {
-        "en": "If filed by a representative: Representative Accreditation No.",
-        "zh-CN": "\u5982\u7531\u4ee3\u8868\u63d0\u4ea4\uff1a\u4ee3\u8868\u8ba4\u8bc1\u7f16\u53f7",
-        "zh-Hant": "\u5982\u7531\u4ee3\u8868\u63d0\u4ea4\uff1a\u4ee3\u8868\u8a8d\u8b49\u7de8\u865f",
-        "ko": "\ub300\ub9ac\uc778\uc774 \uc2e0\uccad\ud558\ub294 \uacbd\uc6b0: \ub300\ub9ac\uc778 \uacf5\uc778 \ubc88\ud638",
-        "ja": "\u4ee3\u7406\u4eba\u304c\u7533\u8acb\u3059\u308b\u5834\u5408\uff1a\u4ee3\u7406\u4eba\u8a8d\u5b9a\u756a\u53f7",
-        "vi": "N\u1ebfu do \u0111\u1ea1i di\u1ec7n n\u1ed9p \u0111\u01a1n: S\u1ed1 ch\u1ee9ng nh\u1eadn \u0111\u1ea1i di\u1ec7n"
-      },
-      "forFields": [
-        "representativeAccreditationNo"
-      ],
-      "required": false
-    },
-    {
-      "id": "representativeRelationship",
-      "type": "text",
-      "dataKey": "representativeRelationship",
-      "labels": {
-        "en": "If filed by a representative: Relationship to the Subject",
-        "zh-CN": "\u5982\u7531\u4ee3\u8868\u63d0\u4ea4\uff1a\u4e0e\u7533\u8bf7\u4eba\u7684\u5173\u7cfb",
-        "zh-Hant": "\u5982\u7531\u4ee3\u8868\u63d0\u4ea4\uff1a\u8207\u7533\u8acb\u4eba\u7684\u95dc\u4fc2",
-        "ko": "\ub300\ub9ac\uc778\uc774 \uc2e0\uccad\ud558\ub294 \uacbd\uc6b0: \uc2e0\uccad\uc778\uacfc\uc758 \uad00\uacc4",
-        "ja": "\u4ee3\u7406\u4eba\u304c\u7533\u8acb\u3059\u308b\u5834\u5408\uff1a\u672c\u4eba\u3068\u306e\u95a2\u4fc2",
-        "vi": "N\u1ebfu do \u0111\u1ea1i di\u1ec7n n\u1ed9p \u0111\u01a1n: M\u1ed1i quan h\u1ec7 v\u1edbi \u0111\u01b0\u01a1ng \u0111\u01a1n"
-      },
-      "forFields": [
-        "representativeRelationship"
-      ],
-      "required": false
     }
   ],
   "fieldBindings": {

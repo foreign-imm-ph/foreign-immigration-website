@@ -43,20 +43,20 @@
         "departureDate",
         "finalDestination"
       ]
-    },
+    }
+  ],
+  "staffSections": [
     {
-      "id": "representative",
-      "label": "representative",
+      "id": "fisFiling",
+      "title": "Filing — completed by FIS as authorized representative",
       "fields": [
         "representativeAccreditationNo",
         "representativeRelationship"
       ]
     }
   ],
-  "staffSections": [],
   "hintRefs": {
-    "fullName": "passportName",
-    "representativeAccreditationNo": "documentNumber"
+    "fullName": "passportName"
   },
   "governmentAreas": [
     {

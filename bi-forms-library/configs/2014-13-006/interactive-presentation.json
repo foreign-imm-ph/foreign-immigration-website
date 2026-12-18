@@ -70,6 +70,11 @@
         "departureMonth_3",
         "departureYear_3",
         "departureFlight_3"
+      ],
+      "intro": "travelRecordsGuide",
+      "extras": [
+        "additionalTrips",
+        "additionalTravelHistory"
       ]
     }
   ],
@@ -115,7 +120,19 @@
     "otherName1": "aliasBlank",
     "otherName2": "aliasBlank",
     "placeOfBirth": "placeOfBirth",
-    "passportNumber": "passportNumber"
+    "passportNumber": "passportNumber",
+    "arrivalDay_1": "travelDay",
+    "departureDay_1": "travelDay",
+    "arrivalFlight_1": "travelFlight",
+    "departureFlight_1": "travelFlight",
+    "arrivalDay_2": "travelDay",
+    "departureDay_2": "travelDay",
+    "arrivalFlight_2": "travelFlight",
+    "departureFlight_2": "travelFlight",
+    "arrivalDay_3": "travelDay",
+    "departureDay_3": "travelDay",
+    "arrivalFlight_3": "travelFlight",
+    "departureFlight_3": "travelFlight"
   },
   "governmentAreas": [
     {

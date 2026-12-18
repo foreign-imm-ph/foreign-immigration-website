@@ -16,6 +16,9 @@ import {
   handleGetBiForm,
   handleSaveDraft,
   handleSubmitBiForm,
+  handleListBiFormSignatures,
+  handleCreateBiFormSignature,
+  handleWithdrawBiFormSignature,
   handleListBiFormDocuments,
   handleUploadBiFormDocument,
   handleDownloadBiFormDocument,
@@ -137,6 +140,11 @@ async function route(request, env, path, method, url) {
   if (biFormLayoutMatch && method === "GET") return handleGetInteractiveLayout(request, env, biFormLayoutMatch[1]);
   const biFormBgMatch = path.match(/^\/api\/bi-forms\/([^/]+)\/interactive-background$/);
   if (biFormBgMatch && method === "GET") return handleGetInteractiveBackground(request, env, biFormBgMatch[1]);
+  const biFormSigsMatch = path.match(/^\/api\/bi-forms\/([^/]+)\/signatures$/);
+  if (biFormSigsMatch && method === "GET") return handleListBiFormSignatures(request, env, biFormSigsMatch[1]);
+  if (biFormSigsMatch && method === "POST") return handleCreateBiFormSignature(request, env, biFormSigsMatch[1]);
+  const biFormSigMatch = path.match(/^\/api\/bi-forms\/([^/]+)\/signatures\/(applicant|petitioner)$/);
+  if (biFormSigMatch && method === "DELETE") return handleWithdrawBiFormSignature(request, env, biFormSigMatch[1], biFormSigMatch[2]);
   const biFormSubmitMatch = path.match(/^\/api\/bi-forms\/([^/]+)\/submit$/);
   if (biFormSubmitMatch && method === "POST") return handleSubmitBiForm(request, env, biFormSubmitMatch[1]);
   const biFormDocsMatch = path.match(/^\/api\/bi-forms\/([^/]+)\/documents$/);

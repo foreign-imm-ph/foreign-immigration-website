@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import worker from "../src/index.js";
 import { createSubmission, transitionStatus, getSubmissionById } from "../src/lib/biForms.js";
-import { createTestClient, createSessionCookieFor, createTestApplication, createTestStaff, authedRequest, SITE_ORIGIN } from "./helpers.js";
+import { meetSubmissionPrerequisites, createTestClient, createSessionCookieFor, createTestApplication, createTestStaff, authedRequest, SITE_ORIGIN } from "./helpers.js";
 import { generateTestAccessKeypair, signTestAccessJwt, mockAccessJwksEndpoint } from "./access-jwt-helper.js";
 
 // Interactive official-form editor (prototype, form 2014-13-002): the
@@ -202,7 +202,10 @@ describe("staff interactive editor", () => {
     for (const id of INTERACTIVE_FORM_IDS) {
       const customer = interactiveLayout(id, "customer");
       const staff = interactiveLayout(id, "staff");
-      expect(customer.fields.every((f) => f.owner === "customer")).toBe(true);
+      // FIS-owned fields may be visible on the customer's form (drawn as
+      // completed by FIS) but are never in a customer step
+      const inSteps = new Set(customer.sections.flatMap((s) => s.fieldKeys));
+      expect(customer.fields.filter((f) => f.owner !== "customer").every((f) => !inSteps.has(f.key))).toBe(true);
       expect(customer.sections.every((s) => s.labels && s.labels.en && s.labels["zh-CN"])).toBe(true); // authored, translated
       expect(customer.sections.some((s) => /^extra/.test(s.id))).toBe(false); // every field placed in a section
       expect(staff.fields.length).toBeGreaterThanOrEqual(customer.fields.length);
@@ -300,6 +303,7 @@ describe("staff interactive editor", () => {
     expect(refused.status).toBe(422);
     expect(await refused.text()).toMatch(/spouse/i);
     expect((await save({ ...answers, spouseName: "", __notApplicableFields: ["spouseName"] })).status).toBe(200);
+    await meetSubmissionPrerequisites(worker, env, submission.id, cookie);
     expect((await submit()).status).toBe(200);
     expect((await getSubmissionById(env.DB, submission.id)).status).toBe("submitted");
     void client;

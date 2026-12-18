@@ -14,8 +14,11 @@ import {
 import { composeAndFinalizeCustomerPreview } from "../lib/biFormRaster.js";
 import { isInteractiveEnabled, interactiveLayout, staffBackgroundKey } from "../lib/biFormInteractive.js";
 import interactiveFormSource from "../../../src/assets/js/interactive-form.js";
+import CharFit from "../../../bi-forms-library/engine/lib/char-fit.js";
 import { applyConfirmedNotApplicable, notApplicableRule } from "../../../bi-forms-library/engine/lib/not-applicable.js";
-import { approvalBlockers, hasBlockers, dropInapplicableAnswers } from "../../../bi-forms-library/engine/lib/completeness.js";
+import { approvalBlockers, hasBlockers, dropInapplicableAnswers, customerOwnedAnswers } from "../../../bi-forms-library/engine/lib/completeness.js";
+import { parseCellPath } from "../../../bi-forms-library/engine/lib/questionnaire-answers.js";
+import { listActiveSignatures, signaturesForDocument, answersHash, publicSignature } from "../lib/biFormSignatures.js";
 import {
   createSubmission,
   getSubmissionById,
@@ -46,7 +49,7 @@ function exceptionCountFor(submission) {
   const { coordinateMap, questionnaire } = getFormConfig(submission.bi_form_id);
   const customerAnswers = submission.customer_answers_json ? JSON.parse(submission.customer_answers_json) : {};
   const staffAnswers = submission.staff_answers_json ? JSON.parse(submission.staff_answers_json) : {};
-  const staffFields = staffOwnedFields(coordinateMap);
+  const staffFields = staffOwnedFields(coordinateMap, questionnaire);
   const requiredStaffFields = getRequiredStaffFields(staffFields, questionnaire, customerAnswers);
   const missingStaffFields = requiredStaffFields.filter((f) => !staffAnswers[f.key] || String(staffAnswers[f.key]).trim() === "");
   return unsureFieldSet(customerAnswers).size + missingStaffFields.length;
@@ -251,10 +254,12 @@ export async function viewBiForm(env, staff, submissionId) {
     .bind(submissionId)
     .all();
 
-  const staffFields = staffOwnedFields(coordinateMap);
+  const staffFields = staffOwnedFields(coordinateMap, questionnaire);
   const staffAnswers = submission.staff_answers_json ? JSON.parse(submission.staff_answers_json) : {};
   const staffFieldsFormHtml = staffFields
-    .map((f) => `<label for="sf-${escapeHtml(f.key)}">${escapeHtml(f.label)}</label><input type="text" name="${escapeHtml(f.key)}" id="sf-${escapeHtml(f.key)}" value="${escapeHtml(staffAnswers[f.key] || "")}">`)
+    .map((f) => f.coll === "checkboxGroup"
+      ? `<label for="sf-${escapeHtml(f.key)}">${escapeHtml(f.label)}</label><select name="${escapeHtml(f.key)}" id="sf-${escapeHtml(f.key)}"><option value="">— choose —</option>${f.options.map((o) => `<option value="${escapeHtml(o)}"${staffAnswers[f.key] === o ? " selected" : ""}>${escapeHtml(o)}</option>`).join("")}</select>`
+      : `<label for="sf-${escapeHtml(f.key)}">${escapeHtml(f.label)}</label><input type="text" name="${escapeHtml(f.key)}" id="sf-${escapeHtml(f.key)}" value="${escapeHtml(staffAnswers[f.key] || "")}">`)
     .join("");
 
   // Directive section 7/9: a submission with any field marked "I'm not
@@ -366,9 +371,19 @@ export async function viewInteractiveBiForm(env, staff, submissionId) {
     for (const k of (meta.notApplicable && meta.notApplicable.confirmed) || []) note(k, { ...base, kind: "naConfirmed" });
     for (const k of (meta.notApplicable && meta.notApplicable.withdrawn) || []) note(k, { ...base, kind: "naWithdrawn" });
   }
+  const { coordinateMap, questionnaire } = getFormConfig(submission.bi_form_id);
+  const customerAnswersNow = submission.customer_answers_json ? JSON.parse(submission.customer_answers_json) : {};
+  const currentHash = await answersHash(questionnaire, customerAnswersNow);
+  const sigRows = await listActiveSignatures(env.DB, submissionId);
+  const signatures = sigRows.map((r) => ({ ...publicSignature(r, { includeImage: true }), current: r.answers_sha256 === currentHash, declaration: r.declaration }));
+  const passportDocs = (await env.DB.prepare("SELECT id, original_filename, created_at FROM documents WHERE bi_form_submission_id = ? AND kind = 'client_upload' AND document_type = 'passport_bio' ORDER BY created_at DESC").bind(submissionId).all()).results || [];
   const data = {
     layout: interactiveLayout(submission.bi_form_id, "staff"),
-    customerAnswers: submission.customer_answers_json ? JSON.parse(submission.customer_answers_json) : {},
+    signatures,
+    signatureRoles: (coordinateMap.signatureBlock && coordinateMap.signatureBlock.electronic && coordinateMap.signatureBlock.electronic.allowed) ? coordinateMap.signatureBlock.electronic.signatories.map((x) => ({ role: x.role, optional: !!x.optional })) : [],
+    passport: passportDocs.map((d) => ({ id: d.id, filename: d.original_filename, uploadedAt: d.created_at, href: `/staff/bi-forms/${submissionId}/documents/${d.id}/download` })),
+    tasks: staffTasksFor(questionnaire, customerAnswersNow, signatures, coordinateMap),
+    customerAnswers: customerAnswersNow,
     staffAnswers: submission.staff_answers_json ? JSON.parse(submission.staff_answers_json) : {},
     canEdit,
     history,
@@ -381,6 +396,7 @@ export async function viewInteractiveBiForm(env, staff, submissionId) {
     `${back}${header}
      <div id="fif-root"></div>
      <script type="application/json" id="fif-data">${jsonForScript(data)}</script>
+     <script src="/staff/assets/char-fit.js"></script>
      <script src="/staff/assets/interactive-form.js"></script>
      <script>
      (function () {
@@ -422,6 +438,10 @@ export async function viewInteractiveBiForm(env, staff, submissionId) {
          title: d.title,
          hideTitle: true,
          history: d.history,
+         signatures: d.signatures,
+         signatureRoles: d.signatureRoles,
+         passport: d.passport,
+         tasks: d.tasks,
          onStaffSave: function (changes) {
            var customer = Object.assign({}, changes.customer);
            if (changes.resolveAssistance && changes.resolveAssistance.length) customer.__resolveAssistance = changes.resolveAssistance.join(",");
@@ -436,12 +456,39 @@ export async function viewInteractiveBiForm(env, staff, submissionId) {
   );
 }
 
+// Clearly identified follow-up work for staff that is not a field on the
+// form (never blocks approval by itself).
+function staffTasksFor(questionnaire, answers, signatures, coordinateMap) {
+  const tasks = [];
+  const rows = (key) => (Array.isArray(answers[key]) ? answers[key].filter((r) => r && Object.values(r).some((v) => typeof v === "string" && v.trim())) : []);
+  const kids = answers.moreThanTwoChildren === true ? rows("additionalChildren") : [];
+  if (kids.length) tasks.push({ kind: "supplementaryForm", text: `Prepare the official supplementary form for ${kids.length} additional child${kids.length === 1 ? "" : "ren"} (the form has room for two; details are under “Answers not printed on the form”).` });
+  const trips = rows("additionalTrips");
+  if (trips.length) tasks.push({ kind: "additionalTrips", text: `${trips.length} additional trip${trips.length === 1 ? "" : "s"} beyond the form's three rows — include them in the travel-records request (listed under “Answers not printed on the form”).` });
+  const el = coordinateMap.signatureBlock && coordinateMap.signatureBlock.electronic;
+  if (el && el.allowed) {
+    for (const s of el.signatories) {
+      const sig = signatures.find((x) => x.role === s.role);
+      const who = s.role === "petitioner" ? "Petitioner" : "Applicant";
+      if (!sig) tasks.push({ kind: "signature", text: `${who} signature not given yet${s.optional ? " — arrange the petitioner's own signature (in person, or electronically in their own session)" : ""}.` });
+      else if (sig.method === "in_person") tasks.push({ kind: "signature", text: `${who} chose to sign the printed form in person at FIS.` });
+      else if (!sig.current) tasks.push({ kind: "signature", text: `${who}'s electronic signature was given on an earlier version of the answers — it is not printed; ask them to sign again.` });
+    }
+  }
+  return tasks;
+}
+
 export async function interactiveStaffBackground(env, staff, submissionId) {
   const submission = await requireSubmission(env, submissionId);
   if (!isInteractiveEnabled(submission.bi_form_id)) return notFound();
   const object = await env.BI_FORMS_LIBRARY.get(staffBackgroundKey(submission.bi_form_id));
   if (!object) return notFound();
   return new Response(object.body, { headers: { "Content-Type": "image/png", "Cache-Control": "private, max-age=600", "X-Content-Type-Options": "nosniff" } });
+}
+
+export function charFitScript() {
+  const source = `(function (root) { root.FisCharFit = (${CharFit.factorySource})(); })(self);\n`;
+  return new Response(source, { headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "private, max-age=300" } });
 }
 
 export function interactiveFormScript() {
@@ -463,12 +510,17 @@ export async function saveStaffFields(request, env, staff, submissionId) {
   if (!["under_review", "revision_requested", "approved"].includes(submission.status)) {
     throw new HttpError(409, `Staff fields cannot be edited in status "${submission.status}".`);
   }
-  const { coordinateMap } = getFormConfig(submission.bi_form_id);
-  const allowedKeys = new Set(staffOwnedFields(coordinateMap).map((f) => f.key));
+  const { coordinateMap, questionnaire } = getFormConfig(submission.bi_form_id);
+  const staffFields = staffOwnedFields(coordinateMap, questionnaire);
   const form = await request.formData();
   const existing = submission.staff_answers_json ? JSON.parse(submission.staff_answers_json) : {};
-  for (const key of allowedKeys) {
-    if (form.has(key)) existing[key] = String(form.get(key) || "");
+  for (const f of staffFields) {
+    if (!form.has(f.key)) continue;
+    const value = String(form.get(f.key) || "");
+    // a staff-owned choice (e.g. Method of Application) takes one of its
+    // printed options, or blank to clear it
+    if (f.coll === "checkboxGroup" && value && !f.options.includes(value)) throw new HttpError(400, `${f.label}: choose one of ${f.options.join(", ")}`);
+    existing[f.key] = value;
   }
   await updateStaffAnswers(env.DB, submissionId, JSON.stringify(existing));
   return redirectToSubmission(request, submissionId);
@@ -527,11 +579,13 @@ export async function saveCustomerFields(request, env, staff, submissionId) {
     let items;
     try { items = JSON.parse(String(form.get(field) || "[]")); } catch { throw new HttpError(400, `${q.labels.en}: rows must be valid JSON`); }
     const subKeys = new Set((q.subQuestions || []).map((x) => x.dataKey));
+    const flagKeys = new Set((q.rowNotApplicable || []).map((x) => x.key));
     if (!Array.isArray(items) || items.length > (q.maxCount || 0)) throw new HttpError(400, `${q.labels.en}: at most ${q.maxCount} rows`);
     const clean = items.map((it) => {
       if (!it || typeof it !== "object" || Array.isArray(it)) throw new HttpError(400, `${q.labels.en}: each row must be an object`);
       const row = {};
       for (const [k, v] of Object.entries(it)) {
+        if (flagKeys.has(k)) { if (typeof v !== "boolean") throw new HttpError(400, `${q.labels.en}: "${k}" must be true or false`); if (v) row[k] = true; continue; }
         if (!subKeys.has(k)) throw new HttpError(400, `${q.labels.en}: unknown column "${k}"`);
         if (v !== null && typeof v !== "string") throw new HttpError(400, `${q.labels.en}: values must be text`);
         if (v && v.length > 200) throw new HttpError(400, `${q.labels.en}: value too long`);
@@ -543,6 +597,11 @@ export async function saveCustomerFields(request, env, staff, submissionId) {
     if (JSON.stringify(existing[q.groupDataKey] || []) !== JSON.stringify(clean)) changed.push(q.groupDataKey);
     existing[q.groupDataKey] = clean;
     if (clean.length) unsure.delete(q.groupDataKey);
+    // a help request on one cell closes when staff fill that cell
+    for (const key of [...unsure]) {
+      const cell = parseCellPath(key);
+      if (cell && cell.groupDataKey === q.groupDataKey && clean[cell.index] && String(clean[cell.index][cell.subKey] || "").trim()) unsure.delete(key);
+    }
   }
   for (const key of allowedKeys) {
     if (!form.has(key)) continue;
@@ -555,7 +614,7 @@ export async function saveCustomerFields(request, env, staff, submissionId) {
   // Staff resolving an assistance request without changing the value
   // (e.g. the answer was right after all, or it is confirmed N/A below).
   if (form.has("__resolveAssistance")) {
-    for (const key of String(form.get("__resolveAssistance") || "").split(",").map((k) => k.trim()).filter(Boolean)) unsure.delete(key);
+    for (const key of String(form.get("__resolveAssistance") || "").split(",").map((k) => k.trim()).filter(Boolean)) if (unsure.has(key)) unsure.delete(key);
   }
   // Confirmed-not-applicable list (lib/not-applicable.js), limited to the
   // form's own officialNotApplicable keys; absent = unchanged.
@@ -645,7 +704,7 @@ export async function approveBiForm(request, env, staff, submissionId) {
     throw new HttpError(501, `The customer preview background for "${submission.bi_form_id}" is missing (expected at ${backgroundKey} in the fis-bi-forms-library bucket), so this document cannot be approved yet. Nothing was generated or saved. Upload the form's background (see bi-forms-library/engine/scripts/generate-blank-backgrounds.js), then approve again.`);
   }
 
-  const staffFields = staffOwnedFields(coordinateMap);
+  const staffFields = staffOwnedFields(coordinateMap, questionnaire);
   const staffAnswers = submission.staff_answers_json ? JSON.parse(submission.staff_answers_json) : {};
   const customerAnswers = submission.customer_answers_json ? JSON.parse(submission.customer_answers_json) : {};
   // Same rules for every approval path (classic staff view and interactive
@@ -681,11 +740,18 @@ export async function approveBiForm(request, env, staff, submissionId) {
   // staff editor) print the value; unanswered fields stay blank.
   // Answers to questions whose controlling yes/no no longer applies are
   // left out (stored answers are kept for history, never printed).
-  const data = applyConfirmedNotApplicable(questionnaire, dropInapplicableAnswers(questionnaire, { ...customerAnswers, ...staffAnswers }));
+  // Ownership: only the customer's own answer keys come from the customer
+  // record (a forged staff-owned key in old data can never print); staff
+  // values come only from staff_answers_json.
+  const data = applyConfirmedNotApplicable(questionnaire, dropInapplicableAnswers(questionnaire, { ...customerOwnedAnswers(questionnaire, customerAnswers), ...staffAnswers }));
   const bindings = questionnaire.fieldBindings || {};
+  // Signatures are drawn only from server records given against these
+  // exact customer answers (a stale one never prints).
+  const currentHash = await answersHash(questionnaire, customerAnswers);
+  const signatures = signaturesForDocument((await listActiveSignatures(env.DB, submissionId)).filter((r) => r.answers_sha256 === currentHash || r.method === "in_person"));
 
   const { buildStaffDocument } = await getDocumentBuilders();
-  const staffDoc = await buildStaffDocument(originalBytes, coordinateMap, bindings, data);
+  const staffDoc = await buildStaffDocument(originalBytes, coordinateMap, bindings, data, { signatures });
 
   // "FIS Smart Application System" directive, non-negotiable requirement:
   // "Never silently truncate... customer information. If a field cannot

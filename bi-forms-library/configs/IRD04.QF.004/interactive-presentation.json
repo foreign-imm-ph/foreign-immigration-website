@@ -3,16 +3,6 @@
   "note": "Presentation-only metadata for the interactive official-form editor (engine/lib/interactive-layout.js): sections and hints reference existing coordinate-map field keys only; section names and hints come from the shared, translated engine/lib/interactive-vocabulary.json (native-speaker review pending). No geometry of its own except approximate governmentAreas: staff-view outlines of the printed BI-only sections and wet-ink signature lines, located from the original's own text (\"DO NOT FILL OUT THIS PORTION\", \"To be filled out by ... Personnel Only\", claim stubs, signature captions) and checked to overlap no field. Never drawn on any generated PDF.",
   "sections": [
     {
-      "id": "filing",
-      "label": "filing",
-      "fields": [
-        "methodPersonal",
-        "methodAuthorizedRep",
-        "nameOfAuthorizedRep",
-        "biAccreditationNumber"
-      ]
-    },
-    {
       "id": "extension",
       "label": "extension",
       "fields": [
@@ -116,7 +106,18 @@
       ]
     }
   ],
-  "staffSections": [],
+  "staffSections": [
+    {
+      "id": "fisFiling",
+      "title": "Filing — completed by FIS as authorized representative",
+      "fields": [
+        "methodPersonal",
+        "methodAuthorizedRep",
+        "nameOfAuthorizedRep",
+        "biAccreditationNumber"
+      ]
+    }
+  ],
   "hintRefs": {
     "lastName": "passportName",
     "firstName": "passportName",
@@ -125,9 +126,7 @@
     "birthplace": "placeOfBirth",
     "passportTravelDocNo": "passportNumber",
     "acrNumber": "documentNumber",
-    "ssrn": "documentNumber",
-    "biAccreditationNumber": "documentNumber",
-    "nameOfAuthorizedRep": "personName"
+    "ssrn": "documentNumber"
   },
   "governmentAreas": [
     {

@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import worker from "../src/index.js";
 import { createSubmission, transitionStatus } from "../src/lib/biForms.js";
-import { createTestClient, createSessionCookieFor, createTestApplication, createTestStaff, authedRequest, SITE_ORIGIN } from "./helpers.js";
+import { createTestClient, createSessionCookieFor, createTestApplication, createTestStaff, authedRequest, SITE_ORIGIN, meetSubmissionPrerequisites } from "./helpers.js";
 import { generateTestAccessKeypair, signTestAccessJwt, mockAccessJwksEndpoint } from "./access-jwt-helper.js";
 
 // Directive section 9: "exception-based operations -- where all required
@@ -52,6 +52,7 @@ describe("Staff: BI Forms list is exception-based", () => {
     const readyApp = await createTestApplication(readyClient);
     const readySubmission = await assignForm(readyClient, readyApp, staff);
     await worker.fetch(authedRequest(`/api/bi-forms/${readySubmission.id}/draft`, { method: "PATCH", cookie: readyCookie, body: { answers: completeAnswers() } }), env);
+    await meetSubmissionPrerequisites(worker, env, readySubmission.id, readyCookie);
     await worker.fetch(authedRequest(`/api/bi-forms/${readySubmission.id}/submit`, { method: "POST", cookie: readyCookie }), env);
     await transitionStatus(env.DB, await env.DB.prepare("SELECT * FROM bi_form_submissions WHERE id = ?").bind(readySubmission.id).first(), "under_review", { staffEmail: staff.email });
     // CCS-A-CDR-2016 has 4 required STAFF-owned fields (landline, mobile,
@@ -73,6 +74,7 @@ describe("Staff: BI Forms list is exception-based", () => {
     delete incompleteAnswers.citizenship;
     incompleteAnswers.__unsureFields = ["citizenship"];
     await worker.fetch(authedRequest(`/api/bi-forms/${exceptionSubmission.id}/draft`, { method: "PATCH", cookie: exceptionCookie, body: { answers: incompleteAnswers } }), env);
+    await meetSubmissionPrerequisites(worker, env, exceptionSubmission.id, exceptionCookie);
     await worker.fetch(authedRequest(`/api/bi-forms/${exceptionSubmission.id}/submit`, { method: "POST", cookie: exceptionCookie }), env);
     await transitionStatus(env.DB, await env.DB.prepare("SELECT * FROM bi_form_submissions WHERE id = ?").bind(exceptionSubmission.id).first(), "under_review", { staffEmail: staff.email });
 

@@ -198,7 +198,7 @@ describe("staff-facing BI-form routes", () => {
     // the one precondition check this harness genuinely cannot get past.
     resp = await staffRequest(`/staff/bi-forms/${submission.id}/staff-fields`, {
       method: "POST", staffEmail: staff.email,
-      body: { applicationNumber: "" },
+      body: { applicationNumber: "", methodOfApplication: "Authorized Representative", biAccreditationNumber: "CA-000000000", nameOfAuthorizedRep: "TESTER, FIS STAFF" },
     });
     expect(resp.status).toBe(303);
 
@@ -237,7 +237,7 @@ describe("staff-facing BI-form routes", () => {
     // (see the file-level comment above).
     resp = await staffRequest(`/staff/bi-forms/${submission.id}/staff-fields`, {
       method: "POST", staffEmail: staff.email,
-      body: { applicationNumber: "" },
+      body: { applicationNumber: "", methodOfApplication: "Authorized Representative", biAccreditationNumber: "CA-000000000", nameOfAuthorizedRep: "TESTER, FIS STAFF" },
     });
     expect(resp.status).toBe(303);
 
@@ -269,7 +269,7 @@ describe("staff-facing BI-form routes", () => {
     // get past (see the file-level comment above).
     resp = await staffRequest(`/staff/bi-forms/${submission.id}/staff-fields`, {
       method: "POST", staffEmail: staff.email,
-      body: { applicationNumber: "" },
+      body: { applicationNumber: "", methodOfApplication: "Authorized Representative", biAccreditationNumber: "CA-000000000", nameOfAuthorizedRep: "TESTER, FIS STAFF" },
     });
     expect(resp.status).toBe(303);
 
@@ -301,7 +301,7 @@ describe("staff-facing BI-form routes", () => {
     // get past (see the file-level comment above).
     resp = await staffRequest(`/staff/bi-forms/${submission.id}/staff-fields`, {
       method: "POST", staffEmail: staff.email,
-      body: { applicationNumber: "" },
+      body: { applicationNumber: "", methodOfApplication: "Authorized Representative", biAccreditationNumber: "CA-000000000", nameOfAuthorizedRep: "TESTER, FIS STAFF" },
     });
     expect(resp.status).toBe(303);
 
@@ -376,7 +376,8 @@ describe("staff-facing BI-form routes", () => {
       .bind(JSON.stringify({
         lastName: "SMITH", firstName: "JONATHAN", gender: "M", middleName: "M", otherName1: "N/A", otherName2: "N/A",
         dobDay: "15", dobMonth: "MAR", dobYear: "1985", placeOfBirth: "X", citizenship: "X", address1: "X", barangay: "X",
-        provinceZip: "X", passportNumber: "PA1", requestingAgencyApplies: false, courtLegalApplies: false, trips: [],
+        provinceZip: "X", passportNumber: "PA1", requestingAgencyApplies: false, courtLegalApplies: false,
+        trips: [{ arrivalMonth: "MAR", arrivalYear: "2024", notDeparted: true }],
       }), submission.id)
       .run();
     submission = await transitionStatus(env.DB, submission, "submitted", { clientId: client.id });

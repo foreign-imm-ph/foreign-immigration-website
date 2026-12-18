@@ -482,10 +482,9 @@
     "representativeAccreditationNo": {
       "label": "Representative Accreditation No. (if filed by a representative)",
       "roles": {
-        "suppliedBy": "customer",
+        "suppliedBy": "staff",
         "editableBy": [
-          "customer_before_submission",
-          "staff_with_audit_after"
+          "staff"
         ],
         "approvedBy": "staff",
         "visibleTo": [
@@ -493,6 +492,7 @@
           "staff"
         ]
       },
+      "roleNote": "FIS-controlled (Dec 2026 owner direction): FIS files as the applicant's BI-accredited authorized representative, so method of application, accreditation number and representative name are completed by FIS staff only. Shown to the customer as completed by FIS; never asked of, or accepted from, the customer (enforced server-side).",
       "xStartPt": 216.0,
       "xEndPt": 366.0,
       "baselinePt": 145.76,
@@ -501,10 +501,9 @@
     "representativeRelationship": {
       "label": "Relationship to the Subject (if filed by a representative)",
       "roles": {
-        "suppliedBy": "customer",
+        "suppliedBy": "staff",
         "editableBy": [
-          "customer_before_submission",
-          "staff_with_audit_after"
+          "staff"
         ],
         "approvedBy": "staff",
         "visibleTo": [
@@ -512,6 +511,7 @@
           "staff"
         ]
       },
+      "roleNote": "FIS-controlled (Dec 2026 owner direction): FIS files as the applicant's BI-accredited authorized representative, so method of application, accreditation number and representative name are completed by FIS staff only. Shown to the customer as completed by FIS; never asked of, or accepted from, the customer (enforced server-side).",
       "xStartPt": 216.0,
       "xEndPt": 366.0,
       "baselinePt": 132.56,
@@ -519,6 +519,20 @@
     }
   },
   "signatureBlock": {
+    "electronic": {
+      "allowed": true,
+      "note": "Dec 2026 owner direction: FIS confirmed electronic signatures are acceptable for this workflow. No wet-ink, notarial or personal-appearance requirement is printed on the original (text checked Dec 2026). The applicant may still choose to sign in person at FIS; BI-only signature and approval areas stay protected.",
+      "signatories": [
+        {
+          "role": "applicant",
+          "line": "signatureLine",
+          "printedNameFrom": [
+            "fullName"
+          ]
+        }
+      ],
+      "dateLine": "dateLine"
+    },
     "note": "Wet-ink signature required (the applicant's own, and conditionally a representative's). Deliberately left blank -- not populated by this automation.",
     "roles": {
       "suppliedBy": "customer_wet_ink",

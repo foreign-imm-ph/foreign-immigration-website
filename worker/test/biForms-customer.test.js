@@ -2,15 +2,18 @@ import { env } from "cloudflare:workers";
 import { describe, it, expect } from "vitest";
 import worker from "../src/index.js";
 import { createSubmission, transitionStatus } from "../src/lib/biForms.js";
-import { createTestClient, createSessionCookieFor, createTestApplication, createTestStaff, authedRequest, SITE_ORIGIN } from "./helpers.js";
+import { createTestClient, createSessionCookieFor, createTestApplication, createTestStaff, authedRequest, SITE_ORIGIN, meetSubmissionPrerequisites } from "./helpers.js";
 
 function fakePdfBytes() {
   return new TextEncoder().encode("%PDF-1.7\n% fake but correctly-signed test content\n");
 }
 
 async function assignForm(client, application, staff, overrides = {}) {
+  // every real submission (checkout or staff assignment) belongs to an
+  // application; documents (e.g. the required passport page) attach to it
+  const app = application || (overrides.noApplication ? null : await createTestApplication(client));
   return createSubmission(env.DB, {
-    applicationId: application ? application.id : null,
+    applicationId: app ? app.id : null,
     clientId: client.id,
     biFormId: overrides.biFormId || "CCS-A-CDR-2016",
     assignedByStaffEmail: staff.email,
@@ -225,6 +228,7 @@ describe("customer-facing BI-form routes", () => {
     const submission = await assignForm(client, null, staff);
     await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/draft`, { method: "PATCH", cookie, body: { answers: { lastName: "SMITH" } } }), env);
 
+    await meetSubmissionPrerequisites(worker, env, submission.id, cookie);
     const resp = await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/submit`, { method: "POST", cookie }), env);
     expect(resp.status).toBe(422);
     const body = await resp.json();
@@ -243,6 +247,7 @@ describe("customer-facing BI-form routes", () => {
     };
     await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/draft`, { method: "PATCH", cookie, body: { answers: completeAnswers } }), env);
 
+    await meetSubmissionPrerequisites(worker, env, submission.id, cookie);
     const resp = await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/submit`, { method: "POST", cookie }), env);
     expect(resp.status).toBe(200);
     const body = await resp.json();
@@ -334,7 +339,7 @@ describe("customer-facing BI-form routes", () => {
     const client = await createTestClient();
     const cookie = await createSessionCookieFor(client);
     const staff = await createTestStaff();
-    const submission = await assignForm(client, null, staff); // no application
+    const submission = await assignForm(client, null, staff, { noApplication: true }); // no application
 
     const uploadReq = new Request(`${SITE_ORIGIN}/api/bi-forms/${submission.id}/documents`, {
       method: "POST",
@@ -383,6 +388,7 @@ describe("customer-facing BI-form routes: 2014-13-002", () => {
       address1: "12 ORCHID STREET", barangay: "BRGY BEL AIR MAKATI", provinceZip: "METRO MANILA 1209", passportNumber: "TK4455667",
     };
     await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/draft`, { method: "PATCH", cookie, body: { answers: completeAnswers } }), env);
+    await meetSubmissionPrerequisites(worker, env, submission.id, cookie);
     const resp = await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/submit`, { method: "POST", cookie }), env);
     expect(resp.status).toBe(200);
   });
@@ -406,6 +412,7 @@ describe("customer-facing BI-form routes: 2014-13-006 (conditional questions + r
     const submission = await assignForm(client, null, staff, { biFormId: "2014-13-006" });
     await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/draft`, { method: "PATCH", cookie, body: { answers: baseAnswers() } }), env);
 
+    await meetSubmissionPrerequisites(worker, env, submission.id, cookie);
     const resp = await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/submit`, { method: "POST", cookie }), env);
     expect(resp.status).toBe(200);
   });
@@ -418,6 +425,7 @@ describe("customer-facing BI-form routes: 2014-13-006 (conditional questions + r
     const incomplete = { ...baseAnswers(), courtLegalApplies: true }; // courtName/courtBranchPlace/courtContactNumber still unanswered
     await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/draft`, { method: "PATCH", cookie, body: { answers: incomplete } }), env);
 
+    await meetSubmissionPrerequisites(worker, env, submission.id, cookie);
     let resp = await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/submit`, { method: "POST", cookie }), env);
     expect(resp.status).toBe(422);
     const body = await resp.json();
@@ -425,6 +433,7 @@ describe("customer-facing BI-form routes: 2014-13-006 (conditional questions + r
 
     const complete = { ...incomplete, courtName: "Regional Trial Court", courtBranchPlace: "Branch 1, Manila", courtContactNumber: "09170000000" };
     await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/draft`, { method: "PATCH", cookie, body: { answers: complete } }), env);
+    await meetSubmissionPrerequisites(worker, env, submission.id, cookie);
     resp = await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/submit`, { method: "POST", cookie }), env);
     expect(resp.status).toBe(200);
   });
