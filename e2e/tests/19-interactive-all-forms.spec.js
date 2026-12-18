@@ -205,7 +205,7 @@ for (const formId of FORMS) {
 
       if (!hasRealOriginal(formId)) {
         await expect(page.locator("body")).toContainText(/Original BI template .* was not found/);
-        expect(d1Json(`SELECT COUNT(*) AS n FROM documents WHERE bi_form_submission_id = '${submissionId}'`)[0].n).toBe(0);
+        expect(d1Json(`SELECT COUNT(*) AS n FROM documents WHERE bi_form_submission_id = '${submissionId}' AND kind IN ('staff_pdf', 'customer_preview')`)[0].n).toBe(0) // generated documents (the customer's passport upload is not one);
         test.info().annotations.push({ type: "skip-reason", description: "No original PDF: approval refused cleanly, nothing written; PDFs not generated." });
         return;
       }

@@ -577,7 +577,7 @@ test.describe("Journey 18: interactive official application form", () => {
     await page.click("[data-fif-approve]");
     if (!REAL_ORIGINAL) {
       await expect(page.locator("body")).toContainText(/Original BI template .* was not found/);
-      expect(d1Json(`SELECT COUNT(*) AS n FROM documents WHERE bi_form_submission_id = '${submissionId}'`)[0].n).toBe(0);
+      expect(d1Json(`SELECT COUNT(*) AS n FROM documents WHERE bi_form_submission_id = '${submissionId}' AND kind IN ('staff_pdf', 'customer_preview')`)[0].n).toBe(0) // generated documents (the customer's passport upload is not one);
       test.info().annotations.push({ type: "skip-reason", description: "No original PDF available: approval refused cleanly with nothing written; PDF generation not exercised." });
       return;
     }
