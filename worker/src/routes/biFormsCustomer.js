@@ -5,6 +5,7 @@ import { json, requireFields } from "../lib/http.js";
 import { readAndValidateUpload, documentKey, streamObject, HttpError } from "../lib/storage.js";
 import { newId } from "../lib/crypto.js";
 import { getFormConfig } from "../lib/biFormEngine.js";
+import { signingInfo } from "../../../bi-forms-library/engine/lib/interactive-layout.js";
 import { isInteractiveEnabled, interactiveLayout, customerBackgroundKey } from "../lib/biFormInteractive.js";
 import {
   requireOwnedSubmission,
@@ -85,6 +86,8 @@ export async function handleGetBiForm(request, env, submissionId) {
     // coordinate map (field positions, staff-only field names), which the
     // customer has no legitimate reason to see.
     questionnaire: { formId: questionnaire.formId, languages: questionnaire.languages, questions: questionnaire.questions },
+    // who signs, and how (certification / consent / electronic signatures)
+    signing: signingInfo(getFormConfig(submission.bi_form_id).coordinateMap),
     // The client never sees a staff-authored note until staff publishes
     // it -- same principle as application_status_history's client_visible
     // gate. For now, every history row's note is surfaced as-is since BI-

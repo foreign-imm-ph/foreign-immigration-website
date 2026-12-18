@@ -91,6 +91,13 @@ async function drawSignatures(doc, font, coordinateMap, signatures, opts = {}) {
     drawLineText(pages[dl.page || 0], font, formatSigningDate(applicant.createdAt), dl, 9);
   }
   if (applicant) {
+    // the form's own consent tick box (affirmative consent was given)
+    const box = el.consentCheckbox;
+    if (box) {
+      const size = Math.min(9, box.yTopPt - box.yBottomPt - 2);
+      const w = CharFit.textWidth("X", size);
+      pages[box.page || 0].drawText("X", { x: box.xLeftPt + (box.xRightPt - box.xLeftPt - w) / 2, y: box.yBottomPt + (box.yTopPt - box.yBottomPt - size * 0.718) / 2, size, font, color: rgb(0, 0, 0) });
+    }
     for (const blank of el.consentBlanks || []) {
       const text = blank.value === "organisation" ? el.organisationName : String(applicant.signerName || "").toUpperCase();
       drawLineText(pages[blank.page || 0], font, text, blank, 9);

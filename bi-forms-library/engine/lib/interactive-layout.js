@@ -29,6 +29,7 @@ const { getRegions, getCanvasDimsForRegions, mapPointToCanvasTdPt } = require(".
 const { fieldsForAudience } = require("./field-permissions");
 const { notApplicableRule } = require("./not-applicable");
 const { isContinuous, textCaseOf, fitPolicyOf } = require("./pdf-fields-meta");
+const { signatureConfig } = require("./signature-config");
 
 const LAYOUT_VERSION = 1;
 const FIELD_COLLECTIONS = [
@@ -330,6 +331,10 @@ function buildInteractiveLayout(coordinateMap, questionnaire, opts = {}) {
     supplementaryQuestionIds,
   };
 
+  // Certification / consent / electronic signatures (signatureBlock.electronic):
+  // who may sign and how the printed name is composed -- no geometry.
+  layout.signing = signingInfo(coordinateMap);
+
   // Form-specific "Write N/A if not applicable" rule (lib/not-applicable.js),
   // limited to the listed customer dataKeys that actually have a field here.
   const naRule = notApplicableRule(questionnaire);
@@ -356,6 +361,16 @@ function buildInteractiveLayout(coordinateMap, questionnaire, opts = {}) {
     layout.staffFieldRequirements = questionnaire.staffFieldRequirements || {};
   }
   return layout;
+}
+
+function signingInfo(coordinateMap) {
+  const el = signatureConfig(coordinateMap);
+  if (!el) return null;
+  return {
+    signatories: el.signatories.map((s) => ({ role: s.role, optional: !!s.optional, printedNameFrom: s.printedNameFrom || [] })),
+    sworn: !!el.sworn,
+    organisationName: el.organisationName || null,
+  };
 }
 
 // Evaluates one field's `source` against an answers object -- the browser
@@ -423,4 +438,4 @@ function customerRestrictedRects(coordinateMap, presentation) {
   return out;
 }
 
-module.exports = { buildInteractiveLayout, staffRegions, valueForField, pageCountOf, LAYOUT_VERSION, expandPresentation, customerRestrictedRects };
+module.exports = { signingInfo, buildInteractiveLayout, staffRegions, valueForField, pageCountOf, LAYOUT_VERSION, expandPresentation, customerRestrictedRects };

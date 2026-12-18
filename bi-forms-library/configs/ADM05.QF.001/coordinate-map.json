@@ -473,7 +473,8 @@
           "value": "organisation"
         }
       ],
-      "organisationName": "FOREIGN IMMIGRATION SERVICES"
+      "organisationName": "FOREIGN IMMIGRATION SERVICES",
+      "consentCheckbox": {"page": 0, "xLeftPt": 65.8, "xRightPt": 75.8, "yBottomPt": 492.5, "yTopPt": 502.0}
     },
     "note": "Wet-ink signature required (the applicant's own). Deliberately left blank -- not populated by this automation.",
     "roles": {

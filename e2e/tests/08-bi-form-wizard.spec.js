@@ -11,7 +11,7 @@
 // maintained Staff Portal "Add an Offering" form, which is not what this
 // journey is testing.
 const { test, expect } = require("@playwright/test");
-const {
+const { uploadFictionalPassportIfOffered, signCertificationIfOffered,
   WORKER_BASE,
   ensureTestStaffAdmin,
   uniqueSuffix,
@@ -96,7 +96,9 @@ test.describe("Journey 8: BI-form wizard + assisted-completion intake", () => {
     await expect(page.locator('[data-answer-key="passportNumber"]')).toHaveValue("P1234567");
 
     await page.click(".portal-wizard-continue"); // -> documents
+    await uploadFictionalPassportIfOffered(page); // required now (Dec 2026)
     await page.click(".portal-wizard-continue"); // -> review
+    await signCertificationIfOffered(page);
     await page.click(".portal-bi-form-submit");
 
     // instant-services-apply.js polls the order every 2.5s and moves on

@@ -759,12 +759,12 @@
         (lastNote ? '<p class="muted">' + escapeHtml(lastNote.note) + '</p>' : "") + '</div>';
     }
 
-    var uploadsHtml = (docsData.uploads || [])
-      .map(function (u) { return '<li>' + escapeHtml(u.original_filename) + '</li>'; })
-      .join("") || '<li class="muted">' + escapeHtml(t(lang, "noDocumentsUploaded")) + '</li>';
-    var uploadsBlockHtml = '<h3>' + escapeHtml(t(lang, "documentsLabel")) + '</h3>' +
+    var uploadsHtml = otherUploadsHtml(lang, docsData);
+    var uploadsBlockHtml = passportBlockHtml(lang, docsData, editable) +
+      '<section class="portal-other-docs"><h3>' + escapeHtml(fifT(lang, "additionalDocsTitle")) + '</h3>' +
       '<ul class="portal-bi-form-uploads">' + uploadsHtml + '</ul>' +
-      (editable ? '<p class="muted">' + escapeHtml(t(lang, "documentsOptionalNotice")) + '</p><label class="portal-upload-label">' + escapeHtml(t(lang, "uploadLabel")) + '<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" class="portal-bi-form-upload"></label>' : "");
+      (editable ? '<p class="muted">' + escapeHtml(fifT(lang, "additionalDocsNote")) + '</p><label class="portal-upload-label">' + escapeHtml(t(lang, "uploadLabel")) + '<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" class="portal-bi-form-upload"></label>' : "") +
+      '</section>';
 
     var previewHtml = "";
     if (submission.publishedAt && docsData.documents && docsData.documents.length) {
@@ -908,7 +908,9 @@
           '<dl class="portal-review-list">' + reviewRowsHtml + '</dl>' +
           '<button type="button" class="btn btn-secondary portal-review-edit" data-goto-step="0">' + escapeHtml(t(lang, "editSectionLabel")) + ' — ' + escapeHtml(t(lang, stepLabelKeys.info)) + '</button> ' +
           (split.step2.length ? '<button type="button" class="btn btn-secondary portal-review-edit" data-goto-step="1">' + escapeHtml(t(lang, "editSectionLabel")) + ' — ' + escapeHtml(t(lang, stepLabelKeys.service)) + '</button>' : "") +
-          uploadsReadOnlyHtml;
+          uploadsReadOnlyHtml +
+          passportBlockHtml(lang, docsData, false) +
+          '<div class="portal-bi-form-cert"></div>';
         navHtml = '<div class="enquiry-form-actions">' +
           '<button type="button" class="btn btn-secondary portal-wizard-back">' + escapeHtml(t(lang, "backButton")) + '</button>' +
           '<button type="button" class="btn btn-secondary portal-bi-form-save">' + escapeHtml(t(lang, "saveDraft")) + '</button>' +
@@ -949,6 +951,64 @@
       bodyHtml +
       previewHtml +
       '</div>';
+  }
+
+  // Customer strings shared with the interactive form (one source of
+  // truth for the passport / certification wording in six languages).
+  function fifT(lang, key) {
+    var S = window.FisInteractiveForm && window.FisInteractiveForm.STRINGS;
+    if (!S) return key;
+    return (S[lang] && S[lang][key]) || (S.en && S.en[key]) || key;
+  }
+  function latestPassport(docsData) {
+    return (docsData.uploads || []).filter(function (u) { return u.documentType === "passport_bio"; })[0] || null;
+  }
+  function otherUploadsHtml(lang, docsData) {
+    return (docsData.uploads || []).filter(function (u) { return u.documentType !== "passport_bio"; })
+      .map(function (u) { return '<li>' + escapeHtml(u.original_filename) + '</li>'; })
+      .join("") || '<li class="muted">' + escapeHtml(t(lang, "noDocumentsUploaded")) + '</li>';
+  }
+  // "Required now -- Passport": its own control; a generic supporting
+  // document never satisfies it (the server checks the same).
+  function passportBlockHtml(lang, docsData, editable) {
+    var pp = latestPassport(docsData);
+    return '<section class="portal-passport" data-passport="' + (pp ? "ok" : "missing") + '">' +
+      '<h3>' + escapeHtml(fifT(lang, "passportTitle")) + '</h3>' +
+      '<p class="muted">' + escapeHtml(fifT(lang, "passportExplain")) + '</p>' +
+      '<p class="portal-passport-status ' + (pp ? "" : "portal-passport-status--missing") + '">' + escapeHtml(pp ? fifT(lang, "passportUploaded").replace("{name}", pp.original_filename) : fifT(lang, "passportMissing")) + '</p>' +
+      (editable ? '<label class="portal-upload-label portal-passport-label">' + escapeHtml(fifT(lang, pp ? "passportReplace" : "passportUpload")) +
+        '<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp,application/pdf" class="portal-bi-form-passport-upload"></label>' +
+        '<div class="portal-passport-progress" aria-live="polite"></div>' : "") +
+      '</section>';
+  }
+  // Upload with progress (XHR: fetch has no upload progress events).
+  function uploadWithProgress(path, file, onProgress) {
+    return new Promise(function (resolve) {
+      var xhr = new XMLHttpRequest();
+      xhr.open("POST", window.PORTAL_API_BASE + path);
+      xhr.withCredentials = true;
+      xhr.setRequestHeader("X-Filename", file.name);
+      xhr.upload.onprogress = function (ev) { if (ev.lengthComputable && onProgress) onProgress(Math.round((ev.loaded / ev.total) * 100)); };
+      xhr.onload = function () { resolve(xhr.status >= 200 && xhr.status < 300); };
+      xhr.onerror = function () { resolve(false); };
+      xhr.send(file);
+    });
+  }
+  function signingApi(submissionId) {
+    function asJson(r) { return r.json().then(function (b) { if (!r.ok) { var e = new Error(b.error || ("HTTP " + r.status)); throw e; } return b; }); }
+    return {
+      list: function () { return window.portalFetch("/api/bi-forms/" + submissionId + "/signatures").then(asJson).then(function (b) { return b.signatures; }); },
+      sign: function (body) { return window.portalFetch("/api/bi-forms/" + submissionId + "/signatures", { method: "POST", body: JSON.stringify(body) }).then(asJson).then(function (b) { return b.signatures; }); },
+      withdraw: function (role) { return window.portalFetch("/api/bi-forms/" + submissionId + "/signatures/" + role, { method: "DELETE" }).then(asJson); }
+    };
+  }
+  // A refused submission: the server lists each problem by field.
+  function submitError(resp, lang) {
+    return resp.json().catch(function () { return {}; }).then(function (b) {
+      var err = new Error(t(lang, "submitError"));
+      err.problems = b.problems || [];
+      throw err;
+    });
   }
 
   function uploadFile(path, file) {
@@ -1049,10 +1109,15 @@
               return window.portalFetch("/api/bi-forms/" + submissionId + "/submit", { method: "POST" });
             })
             .then(function (resp) {
-              if (!resp.ok) throw new Error(t(lang, "submitError"));
+              if (!resp.ok) return submitError(resp, lang);
               destroyInteractive();
               openBiFormDetail(containerEl, submissionId, onBack, lang);
             });
+        },
+        signing: signingApi(submissionId),
+        passport: {
+          get: function () { var pp = latestPassport(data.docsData || {}); return { uploaded: !!pp, name: pp ? pp.original_filename : "" }; },
+          focus: function () { var inp = containerEl.querySelector(".portal-bi-form-passport-upload"); if (inp) { inp.scrollIntoView({ block: "center", behavior: "smooth" }); inp.focus(); } }
         },
         onUseClassic: switchToClassic,
       });
@@ -1072,6 +1137,7 @@
         data.submission.answers = interactiveInstance.getAnswers();
         destroyInteractive();
       }
+      data.docsData = docsData;
       containerEl.innerHTML = renderBiFormDetailHtml(lang, data, docsData, ui);
       var root = containerEl.querySelector(".portal-bi-form-detail");
       var statusEl = root.querySelector(".portal-bi-form-status");
@@ -1396,7 +1462,11 @@
               statusEl.textContent = t(lang, "submitted");
               openBiFormDetail(containerEl, submissionId, onBack);
             } else {
-              statusEl.textContent = t(lang, "submitError");
+              // show exactly what is still needed (same rules as the server)
+              resp.json().catch(function () { return {}; }).then(function (b) {
+                var labels = (b.problems || []).map(function (p) { return p.label; });
+                statusEl.textContent = labels.length ? fifT(lang, "submitProblems") + " " + labels.join("; ") : t(lang, "submitError");
+              });
             }
           })
           .catch(function () { statusEl.textContent = t(lang, "submitError"); });
@@ -1480,7 +1550,46 @@
 
         var submitBtn = root.querySelector(".portal-bi-form-submit");
         if (submitBtn) submitBtn.addEventListener("click", function () { submitWithAnswers(data.submission.answers || {}); });
+        // the same certification, consent and signature step as the
+        // interactive form (shared component)
+        var certHost = root.querySelector(".portal-bi-form-cert");
+        if (certHost && data.signing && window.FisInteractiveForm && window.FisInteractiveForm.mountCertification) {
+          window.FisInteractiveForm.mountCertification(certHost, { lang: lang, signing: data.signing, getAnswers: function () { return data.submission.answers || {}; }, api: signingApi(submissionId), editable: true, cacheKey: "classic-" + submissionId });
+        }
       }
+
+      // ---- Passport (required now): dedicated control with progress,
+      // success, replacement and error states ----
+      function wirePassport() {
+        var input = root.querySelector(".portal-bi-form-passport-upload");
+        if (!input) return;
+        input.addEventListener("change", function () {
+          var file = input.files[0];
+          if (!file) return;
+          var progressEl = root.querySelector(".portal-passport-progress");
+          if (progressEl) progressEl.textContent = fifT(lang, "uploading").replace("{p}", "0");
+          input.disabled = true;
+          uploadWithProgress("/api/bi-forms/" + submissionId + "/documents?documentType=passport_bio", file, function (pct) {
+            if (progressEl) progressEl.textContent = fifT(lang, "uploading").replace("{p}", String(pct));
+          }).then(function (ok) {
+            input.disabled = false;
+            if (!ok) { if (progressEl) progressEl.textContent = fifT(lang, "uploadFailed"); input.value = ""; return; }
+            return window.portalFetch("/api/bi-forms/" + submissionId + "/documents").then(function (r) { return r.json(); }).then(function (fresh) {
+              docsData.uploads = fresh.uploads;
+              data.docsData = docsData;
+              var section = root.querySelector(".portal-passport");
+              if (section) {
+                var tmp = document.createElement("div");
+                tmp.innerHTML = passportBlockHtml(lang, docsData, true);
+                section.parentNode.replaceChild(tmp.firstChild, section);
+                wirePassport();
+              }
+              if (interactiveInstance && interactiveInstance.refresh) interactiveInstance.refresh();
+            });
+          });
+        });
+      }
+      wirePassport();
 
       // ---- Uploads (available on the Documents step, the review step,
       // and the assisted-intake screen alike) ----
@@ -1504,11 +1613,7 @@
                 .then(function (freshDocsData) {
                   docsData.uploads = freshDocsData.uploads;
                   var uploadsEl = root.querySelector(".portal-bi-form-uploads");
-                  if (uploadsEl) {
-                    uploadsEl.innerHTML =
-                      (freshDocsData.uploads || []).map(function (u) { return "<li>" + escapeHtml(u.original_filename) + "</li>"; }).join("") ||
-                      '<li class="muted">' + escapeHtml(t(lang, "noDocumentsUploaded")) + "</li>";
-                  }
+                  if (uploadsEl) uploadsEl.innerHTML = otherUploadsHtml(lang, freshDocsData);
                 });
             })
             .catch(function () { statusEl.textContent = t(lang, "uploadError"); });

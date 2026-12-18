@@ -20,7 +20,8 @@ function printedNameFor(coordinateMap, role, answers) {
   const el = signatureConfig(coordinateMap);
   const s = el && el.signatories.find((x) => x.role === role);
   if (!s) return "";
-  return (s.printedNameFrom || []).map((k) => String((answers && answers[k]) || "").trim()).filter(Boolean).join(" ").toUpperCase();
+  // "N/A" placeholders (e.g. no middle name) are never part of a printed name
+  return (s.printedNameFrom || []).map((k) => String((answers && answers[k]) || "").trim()).filter((v) => v && !/^n\/?a$/i.test(v)).join(" ").toUpperCase();
 }
 
 module.exports = { CONSENT_VERSION, signatureConfig, signatoryRoles, printedNameFor };

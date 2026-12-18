@@ -30,7 +30,7 @@ const { test, expect } = require("@playwright/test");
 const { execFileSync } = require("child_process");
 const path = require("path");
 const fs = require("fs");
-const {
+const { uploadFictionalPassportIfOffered, signCertificationIfOffered,
   WORKER_BASE,
   ensureTestStaffAdmin,
   uniqueSuffix,
@@ -69,8 +69,10 @@ async function fillQuestionnaireMarkingOneFieldUnsure(page, unsureKey) {
 
   let markedUnsure = false;
   for (let guard = 0; guard < 12; guard++) {
+    await uploadFictionalPassportIfOffered(page);
     const submitBtn = page.locator(".portal-bi-form-submit");
     if (await submitBtn.count()) {
+      await signCertificationIfOffered(page);
       await submitBtn.click();
       return markedUnsure;
     }

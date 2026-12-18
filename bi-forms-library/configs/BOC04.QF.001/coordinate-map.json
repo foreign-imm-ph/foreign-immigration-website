@@ -3152,7 +3152,8 @@
           "value": "organisation"
         }
       ],
-      "organisationName": "FOREIGN IMMIGRATION SERVICES"
+      "organisationName": "FOREIGN IMMIGRATION SERVICES",
+      "consentCheckbox": {"page": 1, "xLeftPt": 43.0, "xRightPt": 57.5, "yBottomPt": 248.5, "yTopPt": 258.5}
     },
     "note": "Wet-ink signatures and date required by the official form -- this form uniquely requires THREE wet-ink elements (Date, Petitioner's Signature, Applicant's Signature), unlike every other mapped form's two. Deliberately left blank -- not populated by this automation. The inline consent-paragraph name blanks ('I, ___, personally or through my agent/representative ___') on page 2 follow the same policy and are not separately mapped.",
     "roles": {

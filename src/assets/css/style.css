@@ -942,7 +942,14 @@ summary:focus-visible {
 }
 
 .processing-tier-option {
-  display: block;
+  /* radio | text: an explicit column gap keeps the label clear of the
+     radio (owner acceptance, Dec 2026) -- a later generic
+     ".enquiry-form input[type=radio] { margin: 0 }" rule used to cancel
+     the radio's own margin, leaving the label touching it */
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.85rem;
+  align-items: start;
   border: 1px solid rgba(13, 61, 37, 0.18);
   border-radius: var(--radius);
   padding: 1rem 1.1rem;
@@ -955,12 +962,16 @@ summary:focus-visible {
   background: var(--color-green-tint);
 }
 
+.enquiry-form .processing-tier-option input[type="radio"],
 .processing-tier-option input[type="radio"] {
-  margin-right: 0.5rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0.15rem 0 0;
 }
 
 .processing-tier-option__body {
-  display: inline;
+  display: block;
+  min-width: 0;
 }
 
 .processing-tier-option__label {
@@ -975,7 +986,7 @@ summary:focus-visible {
 
 .processing-tier-option__leadtime {
   display: block;
-  margin: 0.35rem 0 0 1.5rem;
+  margin: 0.35rem 0 0;
   color: var(--color-grey);
   font-size: 0.92rem;
 }
@@ -2608,7 +2619,8 @@ body.language-gateway-open {
    container, and the detail card's header is a single compact row.
    ------------------------------------------------------------------ */
 .fis-fif-active #instant-services-apply-content { max-width: none; }
-.fis-fif-active .wrap.prose { max-width: min(1040px, 100%); }
+/* wide enough for the field editor to sit BESIDE the form (never on it) */
+.fis-fif-active .wrap.prose { max-width: min(1440px, 100%); }
 .fis-fif-active #instant-services-apply-content > .card {
   background: none;
   border: 0;

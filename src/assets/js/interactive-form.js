@@ -24,6 +24,14 @@
   "use strict";
 
   var LANGS = ["en", "zh-CN", "zh-Hant", "ko", "ja", "vi"];
+  // The ONE fitting implementation shared with the PDF engine and the live
+  // preview (bi-forms-library/engine/lib/char-fit.js): loaded before this
+  // file as /assets/js/char-fit.js (site) or /staff/assets/char-fit.js.
+  function charFit() {
+    if (typeof self !== "undefined" && self.FisCharFit) return self.FisCharFit;
+    if (typeof module === "object" && module.exports && typeof require === "function") return require("../../../bi-forms-library/engine/lib/char-fit.js");
+    throw new Error("char-fit.js must be loaded before interactive-form.js");
+  }
   var MONTH_CODES = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
   // ---------------------------------------------------------------------
@@ -89,7 +97,49 @@
       keyboardHint: "Tab or Enter: next field · Shift+Tab: previous · Esc: close",
       naCount: "{n} field(s) marked not applicable",
       guidanceFor: "Guidance",
-      naRequired: "The official form says not to leave this blank: enter it, choose “Not applicable”, or tick “I'm not sure”."
+      naRequired: "The official form says not to leave this blank: enter it, choose “Not applicable”, or tick “I'm not sure”.",
+      clearSelection: "Clear selection",
+      pickDate: "Pick from a calendar",
+      datePickerLabel: "Date",
+      assistLegend: "Blue dashed outline = FIS will help with that field. Red = still needed.",
+      assistUndo: "Cancel the help request — I'll answer it myself",
+      fisCompletes: "Completed by FIS (your authorized representative)",
+      addRow: "Add another",
+      removeRow: "Remove",
+      entryN: "Entry {n}",
+      passportTitle: "Required now — Passport",
+      passportExplain: "Upload a clear, complete photo or scan of your passport's information page (the page with your photo). Your application cannot be submitted without it.",
+      passportUploaded: "Passport page uploaded: {name}",
+      passportMissing: "Passport information page — not uploaded yet",
+      passportUpload: "Upload passport page",
+      passportReplace: "Replace passport page",
+      uploading: "Uploading… {p}%",
+      uploadFailed: "The upload failed. Please try again with a JPEG, PNG or PDF file.",
+      certTitle: "Certification and consent",
+      certIntro: "By signing, you confirm the certification and consent printed on the official form: the information you have given is true and complete, your documents are genuine, and you consent to the Bureau of Immigration and FIS using your personal data for this application.",
+      certSworn: "This is a sworn application: by signing, you swear or affirm that all the information you have given is true and correct.",
+      consentBox: "I have read and agree to the certification and consent.",
+      printedName: "Your full name, printed under your signature",
+      signHere: "Sign in the box with your mouse, trackpad or finger",
+      clearPad: "Clear",
+      signNow: "Sign",
+      signAgain: "Sign again",
+      withdrawSig: "Remove signature",
+      signInPerson: "I prefer to sign the printed form in person at FIS",
+      signedAt: "Signed electronically ({date})",
+      signedInPerson: "You will sign the printed form in person at FIS.",
+      orgLine: "Authorized representative (filled in by FIS): FOREIGN IMMIGRATION SERVICES",
+      signatureNeeded: "Please confirm the certification and sign — or choose to sign in person — before submitting.",
+      emptySignature: "Please draw your signature in the box first.",
+      signingFailed: "Your signature could not be saved. Please try again.",
+      petitionerTitle: "Petitioner's signature",
+      petitionerExplain: "Only the petitioner may sign here, personally. If the petitioner is not with you now, leave this — FIS will arrange their signature.",
+      petitionerName: "Petitioner's full name",
+      petitionerDeclare: "I am the petitioner named on this form and I am signing personally, for myself.",
+      submitProblems: "The form could not be submitted yet:",
+      notApplicableRow: "Not applicable",
+      additionalDocsTitle: "Additional supporting documents",
+      additionalDocsNote: "You may upload the other documents you have now and provide the rest later."
     },
     "zh-CN": {
       sectionOf: "第 {n} 部分，共 {total} 部分",
@@ -148,7 +198,49 @@
       keyboardHint: "Tab 或 Enter：下一栏 · Shift+Tab：上一栏 · Esc：关闭",
       naCount: "{n} 个栏位标记为不适用",
       guidanceFor: "说明",
-      naRequired: "官方表格要求此项不得留空：请填写、选择“不适用”，或勾选“我不确定”。"
+      naRequired: "官方表格要求此项不得留空：请填写、选择“不适用”，或勾选“我不确定”。",
+      clearSelection: "清除选择",
+      pickDate: "从日历中选择",
+      datePickerLabel: "日期",
+      assistLegend: "蓝色虚线框 = FIS 将协助填写该项；红色 = 仍需填写。",
+      assistUndo: "取消协助请求——我自己填写",
+      fisCompletes: "由 FIS（您的授权代表）填写",
+      addRow: "再添加一项",
+      removeRow: "删除",
+      entryN: "第 {n} 项",
+      passportTitle: "必须现在提供——护照",
+      passportExplain: "请上传护照资料页（带照片的一页）清晰、完整的照片或扫描件。未上传则无法提交申请。",
+      passportUploaded: "护照资料页已上传：{name}",
+      passportMissing: "护照资料页——尚未上传",
+      passportUpload: "上传护照资料页",
+      passportReplace: "更换护照资料页",
+      uploading: "正在上传… {p}%",
+      uploadFailed: "上传失败，请使用 JPEG、PNG 或 PDF 文件重试。",
+      certTitle: "声明与同意",
+      certIntro: "签名即表示您确认官方表格上印有的声明与同意内容：您提供的信息真实完整，您的文件真实有效，并同意移民局和 FIS 为本申请使用您的个人资料。",
+      certSworn: "这是一份宣誓申请：签名即表示您宣誓或郑重声明所提供的全部信息真实无误。",
+      consentBox: "我已阅读并同意上述声明与同意内容。",
+      printedName: "您的全名（将印在签名下方）",
+      signHere: "请用鼠标、触控板或手指在框内签名",
+      clearPad: "清除",
+      signNow: "签名",
+      signAgain: "重新签名",
+      withdrawSig: "删除签名",
+      signInPerson: "我希望到 FIS 当面在打印的表格上签名",
+      signedAt: "已电子签名（{date}）",
+      signedInPerson: "您将到 FIS 当面在打印的表格上签名。",
+      orgLine: "授权代表（由 FIS 填写）：FOREIGN IMMIGRATION SERVICES",
+      signatureNeeded: "提交前请确认声明并签名，或选择当面签名。",
+      emptySignature: "请先在框内签名。",
+      signingFailed: "签名未能保存，请重试。",
+      petitionerTitle: "申请担保人签名",
+      petitionerExplain: "只有担保人本人可以在此亲自签名。如担保人现在不在您身边，请跳过此处——FIS 会安排其签名。",
+      petitionerName: "担保人全名",
+      petitionerDeclare: "我是本表格所列的担保人，由本人亲自签名。",
+      submitProblems: "表格暂时无法提交：",
+      notApplicableRow: "不适用",
+      additionalDocsTitle: "其他证明文件",
+      additionalDocsNote: "其他文件可先上传现有的，其余稍后再提供。"
     },
     "zh-Hant": {
       sectionOf: "第 {n} 部分，共 {total} 部分",
@@ -207,7 +299,49 @@
       keyboardHint: "Tab 或 Enter：下一欄 · Shift+Tab：上一欄 · Esc：關閉",
       naCount: "{n} 個欄位標記為不適用",
       guidanceFor: "說明",
-      naRequired: "官方表格要求此項不得留空：請填寫、選擇「不適用」，或勾選「我不確定」。"
+      naRequired: "官方表格要求此項不得留空：請填寫、選擇「不適用」，或勾選「我不確定」。",
+      clearSelection: "清除選擇",
+      pickDate: "從日曆中選擇",
+      datePickerLabel: "日期",
+      assistLegend: "藍色虛線框 = FIS 將協助填寫該項；紅色 = 仍需填寫。",
+      assistUndo: "取消協助請求——我自己填寫",
+      fisCompletes: "由 FIS（您的授權代表）填寫",
+      addRow: "再新增一項",
+      removeRow: "刪除",
+      entryN: "第 {n} 項",
+      passportTitle: "必須現在提供——護照",
+      passportExplain: "請上傳護照資料頁（有照片的一頁）清晰、完整的照片或掃描檔。未上傳則無法提交申請。",
+      passportUploaded: "護照資料頁已上傳：{name}",
+      passportMissing: "護照資料頁——尚未上傳",
+      passportUpload: "上傳護照資料頁",
+      passportReplace: "更換護照資料頁",
+      uploading: "正在上傳… {p}%",
+      uploadFailed: "上傳失敗，請使用 JPEG、PNG 或 PDF 檔案重試。",
+      certTitle: "聲明與同意",
+      certIntro: "簽名即表示您確認官方表格上印有的聲明與同意內容：您提供的資料真實完整，您的文件真實有效，並同意移民局和 FIS 為本申請使用您的個人資料。",
+      certSworn: "這是一份宣誓申請：簽名即表示您宣誓或鄭重聲明所提供的全部資料真實無誤。",
+      consentBox: "我已閱讀並同意上述聲明與同意內容。",
+      printedName: "您的全名（將印在簽名下方）",
+      signHere: "請用滑鼠、觸控板或手指在框內簽名",
+      clearPad: "清除",
+      signNow: "簽名",
+      signAgain: "重新簽名",
+      withdrawSig: "刪除簽名",
+      signInPerson: "我希望到 FIS 當面在列印的表格上簽名",
+      signedAt: "已電子簽名（{date}）",
+      signedInPerson: "您將到 FIS 當面在列印的表格上簽名。",
+      orgLine: "授權代表（由 FIS 填寫）：FOREIGN IMMIGRATION SERVICES",
+      signatureNeeded: "提交前請確認聲明並簽名，或選擇當面簽名。",
+      emptySignature: "請先在框內簽名。",
+      signingFailed: "簽名未能儲存，請重試。",
+      petitionerTitle: "申請擔保人簽名",
+      petitionerExplain: "只有擔保人本人可以在此親自簽名。如擔保人現在不在您身邊，請略過此處——FIS 會安排其簽名。",
+      petitionerName: "擔保人全名",
+      petitionerDeclare: "我是本表格所列的擔保人，由本人親自簽名。",
+      submitProblems: "表格暫時無法提交：",
+      notApplicableRow: "不適用",
+      additionalDocsTitle: "其他證明文件",
+      additionalDocsNote: "其他文件可先上傳現有的，其餘稍後再提供。"
     },
     ko: {
       sectionOf: "{total}개 중 {n}번째 섹션",
@@ -266,7 +400,49 @@
       keyboardHint: "Tab 또는 Enter: 다음 항목 · Shift+Tab: 이전 항목 · Esc: 닫기",
       naCount: "해당 없음으로 표시된 항목 {n}개",
       guidanceFor: "안내",
-      naRequired: "공식 양식은 이 항목을 비워 두지 말라고 합니다. 입력하거나 “해당 없음”을 선택하거나 “잘 모르겠습니다”를 선택하세요."
+      naRequired: "공식 양식은 이 항목을 비워 두지 말라고 합니다. 입력하거나 “해당 없음”을 선택하거나 “잘 모르겠습니다”를 선택하세요.",
+      clearSelection: "선택 해제",
+      pickDate: "달력에서 선택",
+      datePickerLabel: "날짜",
+      assistLegend: "파란 점선 = FIS가 해당 항목을 도와드립니다. 빨간색 = 아직 입력이 필요합니다.",
+      assistUndo: "도움 요청 취소 — 직접 입력하겠습니다",
+      fisCompletes: "FIS(귀하의 위임 대리인)가 작성합니다",
+      addRow: "항목 추가",
+      removeRow: "삭제",
+      entryN: "{n}번째 항목",
+      passportTitle: "지금 필요 — 여권",
+      passportExplain: "여권 정보면(사진이 있는 면)의 선명하고 전체가 보이는 사진 또는 스캔본을 업로드해 주십시오. 업로드하지 않으면 신청서를 제출할 수 없습니다.",
+      passportUploaded: "여권 정보면 업로드됨: {name}",
+      passportMissing: "여권 정보면 — 아직 업로드되지 않음",
+      passportUpload: "여권 정보면 업로드",
+      passportReplace: "여권 정보면 교체",
+      uploading: "업로드 중… {p}%",
+      uploadFailed: "업로드에 실패했습니다. JPEG, PNG 또는 PDF 파일로 다시 시도해 주십시오.",
+      certTitle: "확인 및 동의",
+      certIntro: "서명하시면 공식 양식에 인쇄된 확인 및 동의 내용을 확인하는 것입니다. 제공하신 정보가 사실이며 완전하고, 서류가 진본이며, 이 신청을 위해 이민국과 FIS가 귀하의 개인정보를 사용하는 데 동의합니다.",
+      certSworn: "이 신청서는 선서 신청서입니다. 서명하시면 제공하신 모든 정보가 사실이며 정확함을 선서하거나 확약하는 것입니다.",
+      consentBox: "확인 및 동의 내용을 읽었으며 이에 동의합니다.",
+      printedName: "서명 아래에 인쇄될 성명",
+      signHere: "마우스, 트랙패드 또는 손가락으로 상자 안에 서명해 주십시오",
+      clearPad: "지우기",
+      signNow: "서명",
+      signAgain: "다시 서명",
+      withdrawSig: "서명 삭제",
+      signInPerson: "FIS를 방문하여 인쇄된 양식에 직접 서명하겠습니다",
+      signedAt: "전자 서명 완료 ({date})",
+      signedInPerson: "FIS를 방문하여 인쇄된 양식에 직접 서명하시게 됩니다.",
+      orgLine: "위임 대리인 (FIS가 기재): FOREIGN IMMIGRATION SERVICES",
+      signatureNeeded: "제출하기 전에 확인 및 동의를 체크하고 서명하시거나, 직접 서명을 선택해 주십시오.",
+      emptySignature: "먼저 상자 안에 서명해 주십시오.",
+      signingFailed: "서명을 저장하지 못했습니다. 다시 시도해 주십시오.",
+      petitionerTitle: "청원인 서명",
+      petitionerExplain: "청원인 본인만 이곳에 직접 서명할 수 있습니다. 청원인이 지금 함께 있지 않다면 비워 두십시오. FIS가 서명을 받도록 처리합니다.",
+      petitionerName: "청원인 성명",
+      petitionerDeclare: "본인은 이 양식에 기재된 청원인이며, 직접 서명합니다.",
+      submitProblems: "아직 양식을 제출할 수 없습니다:",
+      notApplicableRow: "해당 없음",
+      additionalDocsTitle: "기타 증빙 서류",
+      additionalDocsNote: "다른 서류는 지금 가지고 있는 것만 먼저 업로드하고 나머지는 나중에 제출하셔도 됩니다."
     },
     ja: {
       sectionOf: "セクション {n} / {total}",
@@ -325,7 +501,49 @@
       keyboardHint: "Tab または Enter：次の項目 · Shift+Tab：前の項目 · Esc：閉じる",
       naCount: "該当なしの項目：{n} 件",
       guidanceFor: "案内",
-      naRequired: "公式様式では空欄にしないよう求められています。入力するか、「該当なし」を選ぶか、「わからない」にチェックしてください。"
+      naRequired: "公式様式では空欄にしないよう求められています。入力するか、「該当なし」を選ぶか、「わからない」にチェックしてください。",
+      clearSelection: "選択を解除",
+      pickDate: "カレンダーから選択",
+      datePickerLabel: "日付",
+      assistLegend: "青い点線の枠 = FISがその項目をサポートします。赤 = まだ入力が必要です。",
+      assistUndo: "サポート依頼を取り消す（自分で入力します）",
+      fisCompletes: "FIS（お客様の授権代理人）が記入します",
+      addRow: "さらに追加",
+      removeRow: "削除",
+      entryN: "{n}件目",
+      passportTitle: "今すぐ必要 — パスポート",
+      passportExplain: "パスポートの身分事項ページ（顔写真のあるページ）を、鮮明で全体が写った写真またはスキャンでアップロードしてください。アップロードがないと申請を送信できません。",
+      passportUploaded: "パスポートの身分事項ページをアップロード済み：{name}",
+      passportMissing: "パスポートの身分事項ページ — 未アップロード",
+      passportUpload: "パスポートのページをアップロード",
+      passportReplace: "パスポートのページを差し替え",
+      uploading: "アップロード中… {p}%",
+      uploadFailed: "アップロードに失敗しました。JPEG、PNG または PDF ファイルでもう一度お試しください。",
+      certTitle: "宣誓および同意",
+      certIntro: "署名により、公式様式に記載された宣誓および同意の内容を確認したことになります。ご提供の情報は真実かつ完全であり、書類は真正であり、本申請のために入国管理局およびFISがお客様の個人情報を使用することに同意します。",
+      certSworn: "これは宣誓による申請です。署名により、ご提供のすべての情報が真実かつ正確であることを宣誓または確約したことになります。",
+      consentBox: "宣誓および同意の内容を読み、同意します。",
+      printedName: "署名の下に印字される氏名",
+      signHere: "マウス、トラックパッドまたは指で枠内に署名してください",
+      clearPad: "消去",
+      signNow: "署名する",
+      signAgain: "署名し直す",
+      withdrawSig: "署名を削除",
+      signInPerson: "FISで印刷された様式に直接署名します",
+      signedAt: "電子署名済み（{date}）",
+      signedInPerson: "FISで印刷された様式に直接署名していただきます。",
+      orgLine: "授権代理人（FISが記入）：FOREIGN IMMIGRATION SERVICES",
+      signatureNeeded: "送信する前に、宣誓および同意を確認して署名するか、直接署名を選択してください。",
+      emptySignature: "まず枠内に署名してください。",
+      signingFailed: "署名を保存できませんでした。もう一度お試しください。",
+      petitionerTitle: "申請保証人の署名",
+      petitionerExplain: "ここには申請保証人ご本人のみが直接署名できます。申請保証人が今ご一緒でない場合は空欄のままにしてください。FISが署名の手配をいたします。",
+      petitionerName: "申請保証人の氏名",
+      petitionerDeclare: "私はこの様式に記載された申請保証人本人であり、自ら署名します。",
+      submitProblems: "まだ送信できません：",
+      notApplicableRow: "該当なし",
+      additionalDocsTitle: "その他の提出書類",
+      additionalDocsNote: "その他の書類は、今お持ちのものだけ先にアップロードし、残りは後日ご提出いただけます。"
     },
     vi: {
       sectionOf: "Phần {n} / {total}",
@@ -384,7 +602,49 @@
       keyboardHint: "Tab hoặc Enter: mục tiếp theo · Shift+Tab: mục trước · Esc: đóng",
       naCount: "{n} mục được đánh dấu không áp dụng",
       guidanceFor: "Hướng dẫn",
-      naRequired: "Mẫu đơn chính thức yêu cầu không để trống mục này: hãy điền, chọn “Không áp dụng”, hoặc đánh dấu “Tôi không chắc”."
+      naRequired: "Mẫu đơn chính thức yêu cầu không để trống mục này: hãy điền, chọn “Không áp dụng”, hoặc đánh dấu “Tôi không chắc”.",
+      clearSelection: "Bỏ chọn",
+      pickDate: "Chọn từ lịch",
+      datePickerLabel: "Ngày",
+      assistLegend: "Khung viền xanh đứt nét = FIS sẽ hỗ trợ mục đó. Màu đỏ = vẫn cần điền.",
+      assistUndo: "Hủy yêu cầu hỗ trợ — tôi sẽ tự điền",
+      fisCompletes: "Do FIS (người đại diện được ủy quyền của quý khách) điền",
+      addRow: "Thêm mục",
+      removeRow: "Xóa",
+      entryN: "Mục {n}",
+      passportTitle: "Cần ngay bây giờ — Hộ chiếu",
+      passportExplain: "Vui lòng tải lên ảnh chụp hoặc bản quét rõ nét, đầy đủ trang thông tin hộ chiếu (trang có ảnh). Không thể nộp hồ sơ nếu chưa tải lên.",
+      passportUploaded: "Đã tải lên trang hộ chiếu: {name}",
+      passportMissing: "Trang thông tin hộ chiếu — chưa tải lên",
+      passportUpload: "Tải lên trang hộ chiếu",
+      passportReplace: "Thay trang hộ chiếu",
+      uploading: "Đang tải lên… {p}%",
+      uploadFailed: "Tải lên không thành công. Vui lòng thử lại với tệp JPEG, PNG hoặc PDF.",
+      certTitle: "Cam kết và đồng ý",
+      certIntro: "Khi ký, quý khách xác nhận nội dung cam kết và đồng ý in trên mẫu đơn chính thức: thông tin quý khách cung cấp là đúng sự thật và đầy đủ, giấy tờ là thật, và quý khách đồng ý để Cục Di trú và FIS sử dụng dữ liệu cá nhân của quý khách cho hồ sơ này.",
+      certSworn: "Đây là đơn có tuyên thệ: khi ký, quý khách tuyên thệ hoặc cam đoan rằng mọi thông tin đã cung cấp là đúng sự thật và chính xác.",
+      consentBox: "Tôi đã đọc và đồng ý với nội dung cam kết và đồng ý.",
+      printedName: "Họ tên đầy đủ của quý khách, in bên dưới chữ ký",
+      signHere: "Ký vào khung bằng chuột, bàn di chuột hoặc ngón tay",
+      clearPad: "Xóa",
+      signNow: "Ký",
+      signAgain: "Ký lại",
+      withdrawSig: "Xóa chữ ký",
+      signInPerson: "Tôi muốn ký trực tiếp trên mẫu đơn in tại FIS",
+      signedAt: "Đã ký điện tử ({date})",
+      signedInPerson: "Quý khách sẽ ký trực tiếp trên mẫu đơn in tại FIS.",
+      orgLine: "Người đại diện được ủy quyền (do FIS điền): FOREIGN IMMIGRATION SERVICES",
+      signatureNeeded: "Vui lòng xác nhận cam kết và ký — hoặc chọn ký trực tiếp — trước khi nộp.",
+      emptySignature: "Vui lòng ký vào khung trước.",
+      signingFailed: "Không lưu được chữ ký. Vui lòng thử lại.",
+      petitionerTitle: "Chữ ký của người bảo lãnh",
+      petitionerExplain: "Chỉ người bảo lãnh mới được tự mình ký tại đây. Nếu người bảo lãnh không có mặt lúc này, hãy để trống — FIS sẽ sắp xếp để họ ký.",
+      petitionerName: "Họ tên đầy đủ của người bảo lãnh",
+      petitionerDeclare: "Tôi là người bảo lãnh có tên trên mẫu đơn này và tôi tự mình ký.",
+      submitProblems: "Chưa thể nộp mẫu đơn:",
+      notApplicableRow: "Không áp dụng",
+      additionalDocsTitle: "Các giấy tờ bổ sung khác",
+      additionalDocsNote: "Các giấy tờ khác, quý khách có thể tải lên những gì hiện có và cung cấp phần còn lại sau."
     }
   };
 
@@ -503,6 +763,7 @@
     if (d && !/^\d{1,2}$/.test(d)) return "dayFormat";
     if (d && (+d < 1 || +d > 31)) return "dayFormat";
     if (y && !/^\d{4}$/.test(y)) return "yearFormat";
+    if (String(month || "").trim() && !m) return "monthFormat"; // same as engine/lib/dates.js
     if (!d || !m || !y) return null;
     var mi = MONTH_CODES.indexOf(m);
     var dt = new Date(Date.UTC(+y, mi, +d));
@@ -512,11 +773,25 @@
     return null;
   }
 
-  // Same rule as the final approval guard (value.length > nBoxes).
+  // The printed form of a value (upper case unless the field preserves
+  // case, e.g. an e-mail address).
+  function printed(field, text) {
+    var t = String(text === undefined || text === null ? "" : text);
+    return field.textCase === "preserve" ? t : t.toUpperCase();
+  }
+  // Same rule as the final approval guard: the shared fitting rules
+  // (char-fit.js) decide what cannot be printed legibly.
+  function fitOf(field, text) {
+    var CF = charFit();
+    if (field.kind === "line") return CF.fitLine(printed(field, text), field.rect.wPt, field.rect.hPt);
+    return CF.fitGrid(printed(field, text), field.colsPt, field.rect.hPt, field.fitPolicy || "strict");
+  }
   function overflowCount(field, text) {
-    if (field.kind !== "charBox") return 0;
-    var n = String(text === undefined || text === null ? "" : text).toUpperCase().length - field.nBoxes;
-    return n > 0 ? n : 0;
+    if (field.kind !== "charBox" && field.kind !== "line") return 0;
+    if (text === undefined || text === null || text === "") return 0;
+    var fit = fitOf(field, text);
+    if (field.kind === "line") return fit.fits ? 0 : 1;
+    return fit.overflow;
   }
 
   function questionKey(q) { return q.unsureKey || (q.type === "repeatable-group" ? q.groupDataKey : q.dataKey); }
@@ -566,13 +841,50 @@
     ".fif-field[data-error=true]{outline:2px solid var(--fif-red);background:rgba(179,38,30,.07)}",
     ".fif-field[data-disabled=true]{background:repeating-linear-gradient(45deg,rgba(98,104,98,.12) 0 4px,transparent 4px 8px)}",
     ".fif-char{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-family:Helvetica,Arial,'Liberation Sans',sans-serif;color:var(--fif-ink);pointer-events:none;line-height:1}",
-    ".fif-char[data-caret=true]{background:rgba(195,150,59,.35)}",
+    ".fif-char[data-sel=true]{background:rgba(47,93,138,.28)}",
+    ".fif-caret{position:absolute;top:12%;bottom:12%;width:2px;margin-left:-1px;background:var(--fif-green);pointer-events:none;animation:fif-blink 1.05s steps(1) infinite}",
+    "@keyframes fif-blink{50%{opacity:0}}",
+    ".fif-field[data-kind=charBox][data-editable=true]{cursor:text;user-select:none;-webkit-user-select:none}",
+    ".fif-input.fif-input--line{opacity:1;color:var(--fif-ink);caret-color:var(--fif-green);background:transparent;outline:none;font-family:Helvetica,Arial,'Liberation Sans',sans-serif;padding:0 0 0 calc(var(--s) * 3px);line-height:1}",
+    ".fif-input.fif-input--line[data-upper=true]{text-transform:uppercase}",
+    ".fif-input.fif-input--line::selection{background:rgba(47,93,138,.3)}",
+    ".fif-field[data-assist=true]{outline:2px dashed var(--fif-blue);outline-offset:1px;background:rgba(47,93,138,.08)}",
+    ".fif-field[data-assist=true]::before{content:'';position:absolute;left:-1px;top:-1px;border-style:solid;border-width:7px 7px 0 0;border-color:var(--fif-blue) transparent transparent transparent;pointer-events:none}",
+    ".fif-field[data-na=true],.fif-field[data-rowna=true]{background:repeating-linear-gradient(45deg,rgba(107,107,107,.12) 0 4px,transparent 4px 8px)}",
+    ".fif-field[data-owner=staff][data-fis=true]{background:repeating-linear-gradient(135deg,rgba(13,61,37,.07) 0 5px,transparent 5px 10px);box-shadow:inset 0 0 0 1px rgba(13,61,37,.35)}",
+    ".fif-legend-line{font-size:.8rem;color:#4d524d;margin:-4px 0 8px}",
+    ".fif-side{display:none;position:relative;flex:0 0 330px;align-self:stretch}",
+    ".fif[data-side=true] .fif-side{display:block}",
+    ".fif-side .fif-pop{position:absolute;left:0;width:100%}",
+    ".fif-intro{background:var(--fif-cream);border-left:4px solid var(--fif-gold);border-radius:4px;padding:8px 12px;margin:0 0 10px;font-size:.92rem}",
+    ".fif-extras{display:grid;gap:8px;margin-top:12px;max-width:720px}",
+    ".fif-extras>strong{color:var(--fif-green)}",
+    ".fif-q{display:grid;gap:4px}",
+    ".fif-q>label{font-weight:600}",
+    ".fif-q input[type=text],.fif-q select,.fif-q textarea{font:inherit;font-size:16px;padding:7px 10px;border:1px solid #c9c1b1;border-radius:4px;min-height:42px;background:#fff;width:100%;max-width:520px}",
+    ".fif-rows{display:grid;gap:8px}",
+    ".fif-rowcard{border:1px solid #e3ddd0;border-radius:6px;padding:8px 10px;display:grid;gap:6px;background:#fff}",
+    ".fif-rowcard-head{display:flex;justify-content:space-between;align-items:center;font-weight:600;color:var(--fif-green)}",
+    ".fif-rowgrid{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end}",
+    ".fif-rowgrid label{display:grid;gap:2px;font-size:.82rem;flex:1 1 130px}",
+    ".fif-rowgrid input,.fif-rowgrid select{font:inherit;font-size:16px;padding:6px 8px;border:1px solid #c9c1b1;border-radius:4px;min-height:40px;background:#fff;width:100%}",
+    ".fif-cert{margin-top:12px;border:1px solid #d8cdb5;border-top:3px solid var(--fif-gold);border-radius:6px;padding:12px 14px;background:#fff;display:grid;gap:8px;max-width:760px}",
+    ".fif-cert h3,.fif-cert h4{margin:0;color:var(--fif-green)}",
+    ".fif-cert .fif-check-row{display:flex;gap:8px;align-items:flex-start}",
+    ".fif-cert .fif-check-row input{width:20px;height:20px;margin:2px 0 0;flex:none}",
+    ".fif-pad{width:100%;max-width:520px;height:150px;border:2px dashed #b8ad97;border-radius:6px;background:#fffdf8;touch-action:none;cursor:crosshair;display:block}",
+    ".fif-sigimg{max-width:280px;max-height:90px;border-bottom:1px solid #333;display:block;background:#fff}",
+    ".fif-passport{margin-top:10px;border:1px solid #e3ddd0;border-radius:6px;padding:10px 12px;background:#fff;display:grid;gap:6px;max-width:760px}",
+    ".fif-passport[data-ok=false]{border-color:#efc6c3;background:#fff8f7}",
+    ".fif-q[data-missing=true] select,.fif-q[data-missing=true] input,.fif-rowgrid label[data-missing=true] input,.fif-rowgrid label[data-missing=true] select{border-color:var(--fif-red);box-shadow:0 0 0 1px var(--fif-red)}",
+    ".fif-tasks{margin:0 0 10px;border:1px solid #cfdccf;background:#f3f8f3;border-radius:6px;padding:8px 12px;font-size:.86rem}",
+    ".fif-tasks ul{margin:4px 0 0;padding-left:18px}",
+    ".fif-staff-evidence{margin-top:12px;border:1px solid #e3ddd0;border-radius:6px;padding:10px 12px;background:#fff;display:grid;gap:8px;font-size:.88rem}",
     ".fif-char[data-auto=true]{color:#7a7a7a}",
     ".fif-free{position:absolute;left:0;right:0;white-space:nowrap;overflow:hidden;font-family:Helvetica,Arial,'Liberation Sans',sans-serif;color:var(--fif-ink);pointer-events:none}",
     ".fif-check{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:Helvetica,Arial,sans-serif;font-weight:700;color:var(--fif-ink);pointer-events:none}",
     ".fif-over{position:absolute;top:50%;transform:translateY(-50%);left:calc(100% + 2px);background:var(--fif-red);color:#fff;font-size:11px;font-weight:700;border-radius:8px;padding:1px 5px;white-space:nowrap;pointer-events:none;z-index:2}",
-    ".fif-badge{position:absolute;top:-9px;right:0;background:var(--fif-blue);color:#fff;font-size:10px;line-height:1.5;border-radius:6px;padding:0 5px;white-space:nowrap;pointer-events:none;z-index:2}",
-    ".fif-badge[data-kind=na]{background:#6b6b6b}",
+    ".fif-badge{display:none}",
     ".fif-input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;margin:0;padding:0;font-size:16px;cursor:text;background:transparent}",
     ".fif-input.fif-input--free{opacity:1;color:transparent;caret-color:var(--fif-green);background:transparent;outline:none;font-family:Helvetica,Arial,sans-serif;padding-left:calc(var(--s)*3px)}",
     "select.fif-input{cursor:pointer}",
@@ -737,6 +1049,148 @@
   function isBlank(v) { return v === undefined || v === null || String(v).trim() === ""; }
 
   // ---------------------------------------------------------------------
+  // Certification, consent and electronic signatures -- shared by the
+  // interactive form's review step and the classic questionnaire.
+  //   cfg.signing   { signatories:[{role, optional, printedNameFrom}], sworn, organisationName }
+  //   cfg.api       { list(): Promise<sigs>, sign(body): Promise<sigs>, withdraw(role): Promise }
+  //   cfg.getAnswers(), cfg.lang, cfg.editable, cfg.onChange()
+  // Every signing act is sent to the server, which checks consent, role,
+  // the petitioner's own declaration and binds the signature to the
+  // current answers; nothing is ever signed automatically.
+  // ---------------------------------------------------------------------
+  var certCache = {};
+  function mountCertification(host, cfg) {
+    injectStyles();
+    var lang = LANGS.indexOf(cfg.lang) !== -1 ? cfg.lang : "en";
+    var S = Object.assign({}, STRINGS.en, STRINGS[lang]);
+    var key = cfg.cacheKey || "default";
+    var st = certCache[key] || (certCache[key] = { sigs: null, loading: false });
+    var box = el("div", { class: "fif-cert", "data-fif-cert": "" });
+    host.innerHTML = "";
+    host.appendChild(box);
+    function nameFor(sig) {
+      var a = cfg.getAnswers() || {};
+      return (sig.printedNameFrom || []).map(function (k) { return String(a[k] || "").trim(); }).filter(function (v) { return v && !/^n\/?a$/i.test(v); }).join(" ").toUpperCase();
+    }
+    function load() {
+      if (st.loading) return;
+      st.loading = true;
+      Promise.resolve(cfg.api.list()).then(function (sigs) { st.sigs = sigs || []; st.loading = false; draw(); if (cfg.onChange) cfg.onChange(); }, function () { st.sigs = st.sigs || []; st.loading = false; draw(); });
+    }
+    function activeFor(role) { return (st.sigs || []).filter(function (x) { return x.role === role; })[0] || null; }
+    function fmtDate(v) { try { var d = new Date(String(v).replace(" ", "T") + "Z"); return d.toLocaleString(lang); } catch (e) { return String(v); } }
+    function pad() {
+      var canvas = el("canvas", { class: "fif-pad", "data-fif-pad": "", "aria-label": S.signHere, role: "img" });
+      var ctx = null, drawing = false, ink = false, last = null, bounds = null;
+      function size() {
+        var r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+        if (!r.width) return;
+        canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+        ctx = canvas.getContext("2d"); ctx.scale(dpr, dpr);
+        ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#111";
+      }
+      function pos(ev) { var r = canvas.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
+      function grow(p) { if (!bounds) bounds = { x0: p.x, y0: p.y, x1: p.x, y1: p.y }; else { bounds.x0 = Math.min(bounds.x0, p.x); bounds.y0 = Math.min(bounds.y0, p.y); bounds.x1 = Math.max(bounds.x1, p.x); bounds.y1 = Math.max(bounds.y1, p.y); } }
+      canvas.addEventListener("pointerdown", function (ev) {
+        if (!ctx) size();
+        drawing = true; last = pos(ev); grow(last);
+        try { canvas.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+        ctx.beginPath(); ctx.arc(last.x, last.y, 1.1, 0, Math.PI * 2); ctx.fillStyle = "#111"; ctx.fill();
+        ev.preventDefault();
+      });
+      canvas.addEventListener("pointermove", function (ev) {
+        if (!drawing) return;
+        var p = pos(ev); grow(p);
+        ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+        last = p; ink = true; ev.preventDefault();
+      });
+      ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { canvas.addEventListener(n, function () { drawing = false; }); });
+      return {
+        el: canvas,
+        init: function () { size(); },
+        clear: function () { if (!ctx) size(); ctx.clearRect(0, 0, canvas.width, canvas.height); ink = false; bounds = null; },
+        hasInk: function () { return ink; },
+        // the drawn strokes only, cropped (transparent background)
+        toPng: function () {
+          var dpr = window.devicePixelRatio || 1, padPx = 6;
+          var b = bounds || { x0: 0, y0: 0, x1: canvas.width / dpr, y1: canvas.height / dpr };
+          var x = Math.max(0, (b.x0 - padPx) * dpr), y = Math.max(0, (b.y0 - padPx) * dpr);
+          var w = Math.min(canvas.width - x, (b.x1 - b.x0 + 2 * padPx) * dpr), h = Math.min(canvas.height - y, (b.y1 - b.y0 + 2 * padPx) * dpr);
+          var out = document.createElement("canvas");
+          out.width = Math.max(1, Math.round(w)); out.height = Math.max(1, Math.round(h));
+          out.getContext("2d").drawImage(canvas, x, y, w, h, 0, 0, out.width, out.height);
+          return out.toDataURL("image/png");
+        }
+      };
+    }
+    function signatoryBlock(sig) {
+      var wrap = el("div", { class: "fif-q", "data-fif-signatory": sig.role });
+      var petitioner = sig.role === "petitioner";
+      wrap.appendChild(el("h4", { text: petitioner ? S.petitionerTitle : S.certTitle }));
+      if (petitioner) wrap.appendChild(el("div", { class: "fif-msg fif-msg--info", text: S.petitionerExplain }));
+      var cur = activeFor(sig.role);
+      if (cur) {
+        wrap.appendChild(el("div", { class: "fif-msg", "data-fif-signed": cur.method, text: cur.method === "in_person" ? S.signedInPerson : fmt(S.signedAt, { date: fmtDate(cur.signedAt) }) }));
+        if (cur.method === "electronic" && cur.imagePngBase64) wrap.appendChild(el("img", { class: "fif-sigimg", alt: cur.signerName, src: "data:image/png;base64," + cur.imagePngBase64 }));
+        wrap.appendChild(el("div", { class: "fif-msg", text: cur.signerName }));
+        if (cfg.editable) wrap.appendChild(el("div", { class: "fif-row" }, [
+          el("button", { type: "button", class: "fif-mini", "data-fif-sig-withdraw": sig.role, text: S.withdrawSig, onclick: function () {
+            Promise.resolve(cfg.api.withdraw(sig.role)).then(function () { st.sigs = (st.sigs || []).filter(function (x) { return x.role !== sig.role; }); draw(); if (cfg.onChange) cfg.onChange(); });
+          } })
+        ]));
+        return wrap;
+      }
+      if (!cfg.editable) { wrap.appendChild(el("div", { class: "fif-msg fif-msg--warn", text: S.signatureNeeded })); return wrap; }
+      var consent = el("input", { type: "checkbox", "data-fif-consent": sig.role });
+      var declare = petitioner ? el("input", { type: "checkbox", "data-fif-declare": sig.role }) : null;
+      var nameInp = el("input", { type: "text", "data-fif-signer-name": sig.role, autocomplete: "name", autocapitalize: "characters", spellcheck: "false" });
+      nameInp.value = nameFor(sig);
+      wrap.appendChild(el("label", { class: "fif-check-row" }, [consent, el("span", { text: S.consentBox })]));
+      if (declare) wrap.appendChild(el("label", { class: "fif-check-row" }, [declare, el("span", { text: S.petitionerDeclare })]));
+      wrap.appendChild(el("label", { text: petitioner ? S.petitionerName : S.printedName }));
+      wrap.appendChild(nameInp);
+      wrap.appendChild(el("div", { class: "fif-msg fif-msg--info", text: S.signHere }));
+      var p = pad();
+      wrap.appendChild(p.el);
+      var msg = el("div", { class: "fif-msg fif-msg--err", role: "alert" });
+      var send = function (method) {
+        msg.textContent = "";
+        if (!consent.checked || (declare && !declare.checked)) { msg.textContent = S.signatureNeeded; return; }
+        if (!nameInp.value.trim()) { nameInp.focus(); msg.textContent = S.signatureNeeded; return; }
+        if (method === "electronic" && !p.hasInk()) { msg.textContent = S.emptySignature; return; }
+        var body = { role: sig.role, method: method, signerName: nameInp.value.trim(), consent: true };
+        if (declare) body.declaration = true;
+        if (method === "electronic") body.imagePng = p.toPng();
+        Promise.resolve(cfg.api.sign(body)).then(function (sigs) { st.sigs = sigs; draw(); if (cfg.onChange) cfg.onChange(); }, function (err) { msg.textContent = (err && err.message) || S.signingFailed; });
+      };
+      var btns = el("div", { class: "fif-row" }, [
+        el("button", { type: "button", class: "fif-mini", "data-fif-pad-clear": sig.role, text: S.clearPad, onclick: function () { p.clear(); } }),
+        el("button", { type: "button", class: "fif-mini fif-mini--solid", "data-fif-sign": sig.role, text: S.signNow, onclick: function () { send("electronic"); } })
+      ]);
+      if (!petitioner) btns.appendChild(el("button", { type: "button", class: "fif-mini", "data-fif-sign-in-person": "", text: S.signInPerson, onclick: function () { send("in_person"); } }));
+      wrap.appendChild(btns);
+      wrap.appendChild(msg);
+      requestAnimationFrame(function () { p.init(); });
+      return wrap;
+    }
+    function draw() {
+      box.innerHTML = "";
+      box.appendChild(el("h3", { text: S.certTitle }));
+      box.appendChild(el("p", { class: "fif-msg", text: S.certIntro }));
+      if (cfg.signing.sworn) box.appendChild(el("p", { class: "fif-msg", style: "font-weight:600", text: S.certSworn }));
+      if (cfg.signing.organisationName) box.appendChild(el("p", { class: "fif-msg fif-msg--info", text: S.orgLine }));
+      if (st.sigs === null) { box.appendChild(el("p", { class: "fif-msg", text: "…" })); return; }
+      cfg.signing.signatories.forEach(function (sig) { box.appendChild(signatoryBlock(sig)); });
+    }
+    draw();
+    if (st.sigs === null) load();
+    return {
+      isComplete: function () { return !!activeFor("applicant"); },
+      refresh: function () { st.sigs = null; draw(); load(); }
+    };
+  }
+
+  // ---------------------------------------------------------------------
   // mount()
   //
   // The official form is the editing surface. Selecting a field (click,
@@ -812,6 +1266,12 @@
         if (!f) return;
         if (f.source.type === "repeatItem" && f.questionId && questionsById[f.questionId] && questionsById[f.questionId].type === "repeatable-group") {
           out.push(repeatEntry(f, questionsById[f.questionId]));
+        } else if (f.owner === "staff" && f.source.type === "checkboxOption") {
+          // a staff-owned choice (e.g. Method of Application): one entry
+          var gid = "g:" + f.source.dataKey;
+          if (seen[gid]) return;
+          seen[gid] = true;
+          out.push({ id: gid, question: null, choice: f.source.dataKey, choiceLabel: String(f.source.dataKey).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, function (c) { return c.toUpperCase(); }), fields: L.fields.filter(function (x) { return x.owner === "staff" && x.source.type === "checkboxOption" && x.source.dataKey === f.source.dataKey; }) });
         } else if (f.owner === "customer" && f.questionId && questionsById[f.questionId]) {
           if (seen[f.questionId]) return;
           seen[f.questionId] = true;
@@ -830,12 +1290,14 @@
       var sub = (group.subQuestions || []).filter(function (x) { return x.dataKey === src.subKey; })[0] || { labels: { en: src.subKey }, type: "text" };
       var labels = {};
       Object.keys(sub.labels).forEach(function (l) { labels[l] = sub.labels[l] + " (" + (src.index + 1) + ")"; });
-      var q = { id: group.id + "." + (src.index + 1) + "." + src.subKey, type: sub.type || "text", dataKey: null, labels: labels, required: !!sub.required, datePart: sub.datePart || null, options: sub.options, unsureKey: group.groupDataKey };
+      // assistance is requested for THIS cell only ("trips[1].departureFlight"),
+      // never for the whole group (that was the Travel Records defect)
+      var q = { id: group.id + "." + (src.index + 1) + "." + src.subKey, type: sub.type || "text", dataKey: null, labels: labels, required: sub.required !== false, datePart: sub.datePart || null, options: sub.options, unsureKey: group.groupDataKey + "[" + src.index + "]." + src.subKey };
       return { id: "r:" + f.key, question: q, fields: [f], repeat: { dataKey: src.dataKey, index: src.index, subKey: src.subKey }, group: group, sub: sub };
     }
     var sections = L.sections.map(function (s, i) {
       var t = s.labels ? tr(s.labels, "section:" + s.id) : { text: fmt(S.sectionOf, { n: i + 1, total: L.sections.length }), pending: false };
-      return { id: s.id, title: t.text, titlePending: t.pending, fieldKeys: s.fieldKeys, entries: entriesForSection(s) };
+      return { id: s.id, title: t.text, titlePending: t.pending, fieldKeys: s.fieldKeys, entries: entriesForSection(s), intro: s.intro || null, extras: (s.extras || []).map(function (id) { return questionsById[id]; }).filter(Boolean) };
     });
     var entryById = {};
     sections.forEach(function (s, si) { s.entries.forEach(function (e) { e.sectionIndex = si; entryById[e.id] = e; }); });
@@ -867,15 +1329,44 @@
       if (on) list.push(key);
       state.answers[name] = list;
     }
-    function isUnsureQ(q) { return !!(q && listHas("__unsureFields", questionKey(q)) && !state.resolvePending[questionKey(q)]); }
+    function isUnsureQ(q) { return !!(q && (listHas("__unsureFields", questionKey(q)) || legacyGroupUnsure(q)) && !state.resolvePending[questionKey(q)]); }
+    // classic questionnaire (and older drafts): one request for a whole group
+    function legacyGroupUnsure(q) { return !!(q && q.unsureKey && /\[\d+\]\./.test(q.unsureKey) && listHas("__unsureFields", q.unsureKey.split("[")[0])); }
+    // A date is one logical answer: asking FIS for help with it covers its
+    // day, month and year together (and nothing else).
+    function unsureKeysFor(e) {
+      if (!e.question || !e.question.datePart) return [questionKey(e.question)];
+      if (e.repeat) {
+        var prefix = e.sub.labels.en.replace(/\s*-\s*(DD|MMM|YYYY)$/, "");
+        return (e.group.subQuestions || []).filter(function (x) { return x.datePart && x.labels.en.replace(/\s*-\s*(DD|MMM|YYYY)$/, "") === prefix; })
+          .map(function (x) { return e.repeat.dataKey + "[" + e.repeat.index + "]." + x.dataKey; });
+      }
+      var g = dateGroupOf(e.question);
+      return ["day", "month", "year"].filter(function (k) { return g.parts[k]; }).map(function (k) { return g.parts[k].dataKey; });
+    }
+    // Row-level "not applicable" (e.g. 2014-13-006: not yet departed)
+    function rowFlagsFor(e) { return (e && e.repeat && e.group && e.group.rowNotApplicable) || []; }
+    function rowFlagOn(e, flag) { var it = repeatItems(e)[e.repeat.index]; return !!(it && it[flag.key] === true); }
+    function rowNotApplicable(e) {
+      return rowFlagsFor(e).some(function (fl) { return rowFlagOn(e, fl) && fl.subKeys.indexOf(e.repeat.subKey) !== -1; });
+    }
+    function setRowFlag(e, flag, on) {
+      var items = repeatItems(e).map(function (x) { return Object.assign({}, x); });
+      while (items.length <= e.repeat.index) items.push({});
+      if (on) items[e.repeat.index][flag.key] = true; else delete items[e.repeat.index][flag.key];
+      state.answers[e.repeat.dataKey] = items;
+      if (on) flag.subKeys.forEach(function (k) { listSet("__unsureFields", e.repeat.dataKey + "[" + e.repeat.index + "]." + k, false); });
+      if (mode === "staff") state.dirtyGroups[e.repeat.dataKey] = true;
+      afterChange(e);
+    }
     function naEligible(e) { return !!(NA && e && e.question && NA.dataKeys.indexOf(e.question.dataKey) !== -1); }
     function isNA(e) { return naEligible(e) && listHas("__notApplicableFields", e.question.dataKey) && isBlank(state.answers[e.question.dataKey]); }
 
     function entryLabel(e) {
       if (e.question) return tr(e.question.labels, "question:" + e.question.id);
-      return { text: e.fields[0].label, pending: false };
+      return { text: e.choice ? e.choiceLabel : e.fields[0].label, pending: false };
     }
-    function entryOfficial(e) { return e.question ? e.question.labels.en : e.fields[0].label; }
+    function entryOfficial(e) { return e.question ? e.question.labels.en : e.choice ? e.choiceLabel : e.fields[0].label; }
     function entryHint(e) {
       var f = e.fields[0];
       var parts = [];
@@ -898,19 +1389,19 @@
         return f.source.type === "direct" || f.source.type === "checkboxOption";
       }
       if (f.owner === "staff") {
-        return !!opts.canEditStaff && (f.source.type === "direct" || (f.source.type === "conditionalFallback" && !!data()[f.source.gateDataKey]) || (f.source.type === "wrappedLine" && data()[f.source.dataKey] == null));
+        return !!opts.canEditStaff && (f.source.type === "direct" || f.source.type === "checkboxOption" || (f.source.type === "conditionalFallback" && !!data()[f.source.gateDataKey]) || (f.source.type === "wrappedLine" && data()[f.source.dataKey] == null));
       }
       if (!opts.canEditCustomer || !e.question) return false;
       if (e.repeat) return true;
       if (["text", "date", "select"].indexOf(e.question.type) === -1) return false;
       return f.source.type === "direct" || f.source.type === "checkboxOption";
     }
-    function writeKey(e) { return e.question ? e.question.dataKey : e.fields[0].key; }
+    function writeKey(e) { return e.question ? e.question.dataKey : e.choice ? e.choice : e.fields[0].key; }
     function repeatItems(e) { var v = state.answers[e.repeat.dataKey]; return Array.isArray(v) ? v : []; }
     function readValue(e) {
       if (e.repeat) { var it = repeatItems(e)[e.repeat.index]; var rv = it ? it[e.repeat.subKey] : undefined; return rv === undefined || rv === null ? "" : rv; }
       if (e.question) { var v = state.answers[e.question.dataKey]; return v === undefined || v === null ? "" : v; }
-      var sv = state.staffAnswers[e.fields[0].key];
+      var sv = state.staffAnswers[writeKey(e)];
       return sv === undefined || sv === null ? "" : sv;
     }
 
@@ -931,7 +1422,7 @@
       renderProgress();
       renderEditor();
       renderFootMessage();
-      if (mode === "customer") scheduleSave(); else { renderIssues(); renderStaffBar(); }
+      if (mode === "customer") { renderIntro(); scheduleSave(); } else { renderIssues(); renderStaffBar(); }
     }
 
     function setValue(e, value) {
@@ -962,9 +1453,12 @@
     }
 
     function setUnsure(e, on) {
-      listSet("__unsureFields", questionKey(e.question), on);
+      unsureKeysFor(e).forEach(function (k) { listSet("__unsureFields", k, on); });
+      // cancelling also cancels an older whole-group request for this row
+      if (!on && e.repeat) listSet("__unsureFields", e.repeat.dataKey, false);
       if (on && naEligible(e)) listSet("__notApplicableFields", e.question.dataKey, false);
       afterChange(e);
+      if (e.question.datePart) allEntries().forEach(function (x) { if (x !== e && x.question && x.question.datePart) x.fields.forEach(renderField); });
     }
 
     function setNA(e, on) {
@@ -1014,17 +1508,20 @@
       if (code === "yearFormat" && e.question.datePart !== "year") return null;
       return code;
     }
-    function entryApplicable(e) { return !e.question || isGateSatisfied(e.question.showIf, state.answers); }
-    function rowHasValue(item) { return !!item && Object.keys(item).some(function (k) { return !isBlank(item[k]); }); }
+    function entryApplicable(e) { return !e.question || (isGateSatisfied(e.question.showIf, state.answers) && !rowNotApplicable(e)); }
+    // same rule as the server (questionnaire-answers.js rowHasValue): a row
+    // is started when any of its text columns has a value
+    function rowHasValue(item) { return !!item && Object.keys(item).some(function (k) { return typeof item[k] === "string" && !isBlank(item[k]); }); }
     function entryMissing(e) {
       if (e.repeat) {
         // A started row must be complete; a required group needs one row.
-        if (!e.question.required || isUnsureQ(e.question)) return false;
+        if (!e.question.required || isUnsureQ(e.question) || rowNotApplicable(e)) return false;
+        if (e.group.showIf && !isGateSatisfied(e.group.showIf, state.answers)) return false;
         var items = repeatItems(e);
         var item = items[e.repeat.index];
         if (!isBlank(item && item[e.repeat.subKey])) return false;
         if (rowHasValue(item)) return true;
-        return !!e.group.required && e.repeat.index === 0 && !items.some(rowHasValue);
+        return e.group.required !== false && e.repeat.index === 0 && !items.some(rowHasValue);
       }
       if (!e.question || !entryApplicable(e) || isUnsureQ(e.question) || isNA(e)) return false;
       // the form says "write N/A / do not leave blank": an eligible field
@@ -1041,10 +1538,11 @@
     function staffMissing(e) {
       var f = e.fields[0];
       if (e.question || f.owner !== "staff") return false;
-      var req = (L.staffFieldRequirements || {})[f.key];
+      var key = writeKey(e);
+      var req = (L.staffFieldRequirements || {})[key];
       if (req && req.required === false) return false;
       if (req && req.requiredIf && state.answers[req.requiredIf.customerAnswerKey] !== req.requiredIf.equals) return false;
-      return isBlank(state.staffAnswers[f.key]);
+      return isBlank(state.staffAnswers[key]);
     }
     function showMissingFor(e) { return (mode === "staff" || state.validateSection[e.sectionIndex] || state.validateAll) && entryMissing(e); }
 
@@ -1101,11 +1599,17 @@
     paper.appendChild(img);
     paper.appendChild(layer);
     viewport.appendChild(paper);
+    var introEl = el("div", { class: "fif-intro", "data-fif-intro": "", hidden: true });
+    var legendEl = el("p", { class: "fif-legend-line", "data-fif-legend": "", hidden: true });
     var trStrip = el("div", { class: "fif-trstrip", "data-fif-trstrip": "", "aria-live": "polite" });
     var docRow = el("div", { class: "fif-docrow" });
     var rail = el("div", { class: "fif-rail", "data-fif-rail": "", "aria-hidden": "true" });
     docRow.appendChild(viewport);
     docRow.appendChild(rail);
+    var sideEl = el("div", { class: "fif-side", "data-fif-side": "" });
+    docRow.appendChild(sideEl);
+    rootEl.appendChild(introEl);
+    rootEl.appendChild(legendEl);
     rootEl.appendChild(trStrip);
     rootEl.appendChild(docRow);
 
@@ -1146,6 +1650,7 @@
     var fieldEls = {};
     function entryForField(f) {
       if (entryById["r:" + f.key]) return entryById["r:" + f.key];
+      if (f.owner === "staff" && f.source.type === "checkboxOption" && entryById["g:" + f.source.dataKey]) return entryById["g:" + f.source.dataKey];
       if (f.owner === "customer" && f.questionId && entryById["q:" + f.questionId]) return entryById["q:" + f.questionId];
       return entryById["f:" + f.key] || null;
     }
@@ -1171,7 +1676,7 @@
         } else if (f.kind === "checkbox") {
           box.appendChild(el("button", {
             type: "button", class: "fif-cb", role: "radio", "data-fif-input": f.key, "aria-label": label + ": " + optionLabel(e.question, f.source.value),
-            onclick: function () { setActive(e); setValue(e, f.source.value); },
+            onclick: function () { setActive(e); setValue(e, String(readValue(e)) === String(f.source.value) ? "" : f.source.value); },
             onfocus: function () { setActive(e); },
             onkeydown: function (ev) { navKey(ev, e); }
           }));
@@ -1185,25 +1690,30 @@
           box.appendChild(sel);
         } else {
           var isFree = f.kind === "freeText";
+          var isLine = f.kind === "line";
+          var isMail = /mail/i.test(f.key + " " + f.label);
           var numeric = e.question && (e.question.datePart === "day" || e.question.datePart === "year");
           var inp = el("input", {
-            type: "text", class: "fif-input" + (isFree ? " fif-input--free" : ""), "data-fif-input": f.key,
-            "aria-label": label, autocomplete: "off", spellcheck: "false", autocapitalize: isFree ? "sentences" : "characters", translate: "no",
-            inputmode: numeric ? "numeric" : null,
+            type: "text", class: "fif-input" + (isFree ? " fif-input--free" : "") + (isLine ? " fif-input--line" : ""), "data-fif-input": f.key,
+            "aria-label": label, autocomplete: "off", spellcheck: "false", translate: "no",
+            autocapitalize: isMail ? "off" : isFree ? "sentences" : "characters",
+            inputmode: numeric ? "numeric" : isMail ? "email" : null,
+            "data-upper": isLine && f.textCase !== "preserve" ? "true" : null,
             maxlength: e.question && e.question.datePart === "day" ? "2" : e.question && e.question.datePart === "year" ? "4" : null,
             style: isFree ? "font-size:calc(var(--s) * 11px)" : null
           });
-          inp.addEventListener("focus", function () { setActive(e); updateCaret(f, inp); });
-          inp.addEventListener("blur", function () { clearCaret(f); padDay(e, inp); if (mode === "staff") renderField(f); });
+          inp.addEventListener("focus", function () { setActive(e); showCaret(f, true); });
+          inp.addEventListener("blur", function () { showCaret(f, false); padDay(e, inp); if (mode === "staff") renderField(f); });
           inp.addEventListener("input", function () {
             var v = inp.value;
             if (numeric) { var digits = v.replace(/\D/g, ""); if (digits !== v) inp.value = v = digits; }
             setValue(e, v);
-            updateCaret(f, inp);
+            drawCaret(f);
           });
-          ["keyup", "click", "select"].forEach(function (ev) { inp.addEventListener(ev, function () { updateCaret(f, inp); }); });
+          ["keyup", "click", "select"].forEach(function (ev) { inp.addEventListener(ev, function () { drawCaret(f); }); });
           inp.addEventListener("keydown", function (ev) { navKey(ev, e); });
           box.appendChild(inp);
+          if (f.kind === "charBox") wireGridEditing(f, box, inp);
         }
       }
       fieldEls[f.key] = { box: box, ink: ink, entry: e };
@@ -1240,17 +1750,29 @@
       var ink = rec.ink;
       ink.innerHTML = "";
       if (f.kind === "charBox") {
-        var text = v && v.text !== undefined ? String(v.text).toUpperCase() : "";
+        var text = v && v.text !== undefined ? printed(f, v.text) : "";
         var auto = f.source.type === "conditionalFallback" && !data()[f.source.gateDataKey];
         if (na && isBlank(text)) { text = NA.value; auto = true; }
-        var over = overflowCount(f, text);
-        var size = charFontPt(f);
+        // the same placement and size the PDF engine will use (char-fit.js)
+        var fit = fitOf(f, text);
+        rec.fit = fit; rec.text = text;
+        var cellAt = {};
+        fit.cells.forEach(function (c) { cellAt[c.box] = c; });
         for (var i = 0; i < f.nBoxes; i++) {
-          var ch = text.charAt(i);
+          var c = cellAt[i];
           var left = f.colsPt[i] - f.colsPt[0], w = f.colsPt[i + 1] - f.colsPt[i];
-          ink.appendChild(el("span", { class: "fif-char", "data-i": String(i), "data-auto": auto ? "true" : null, style: "left:" + pct(left, f.rect.wPt) + ";width:" + pct(w, f.rect.wPt) + ";font-size:calc(var(--s) * " + size.toFixed(2) + "px)", text: ch === " " ? "" : ch }));
+          ink.appendChild(el("span", { class: "fif-char", "data-i": String(i), "data-start": c ? String(c.start) : null, "data-end": c ? String(c.end) : null, "data-auto": auto ? "true" : null, style: "left:" + pct(left, f.rect.wPt) + ";width:" + pct(w, f.rect.wPt) + ";font-size:calc(var(--s) * " + fit.sizePt.toFixed(2) + "px)", text: c && c.text.trim() ? c.text : "" }));
         }
-        if (over) ink.appendChild(el("span", { class: "fif-over", "data-fif-overflow": f.key, text: "+" + over }));
+        if (fit.overflow) ink.appendChild(el("span", { class: "fif-over", "data-fif-overflow": f.key, text: "+" + fit.overflow }));
+        if (rec.caretShown) drawCaret(f);
+      } else if (f.kind === "line") {
+        var lt = v && v.text !== undefined ? String(v.text) : "";
+        var lfit = fitOf(f, lt);
+        rec.fit = lfit;
+        var lin = rec.box.querySelector("input.fif-input--line");
+        if (lin) lin.style.fontSize = "calc(var(--s) * " + lfit.sizePt.toFixed(2) + "px)";
+        else ink.appendChild(el("div", { class: "fif-free", style: "top:0;bottom:0;display:flex;align-items:center;padding-left:calc(var(--s) * 3px);font-size:calc(var(--s) * " + lfit.sizePt.toFixed(2) + "px)", text: printed(f, lt) }));
+        if (!lfit.fits && !isBlank(lt)) ink.appendChild(el("span", { class: "fif-over", "data-fif-overflow": f.key, text: "!" }));
       } else if (f.kind === "checkbox") {
         if (v && v.marked) ink.appendChild(el("span", { class: "fif-check", style: "font-size:calc(var(--s) * " + Math.min(12, f.rect.hPt - 4).toFixed(2) + "px)", text: "X" }));
         var cb = rec.box.querySelector(".fif-cb");
@@ -1279,12 +1801,13 @@
       box.setAttribute("data-error", e && entryError(e) ? "true" : "false");
       box.setAttribute("data-disabled", e && !entryApplicable(e) ? "true" : "false");
       box.setAttribute("data-na", na ? "true" : "false");
-      var oldMark = box.querySelector(".fif-badge");
-      if (oldMark) oldMark.remove();
-      if (e && e.question && f === e.fields[0]) {
-        if (isUnsureQ(e.question)) box.appendChild(el("span", { class: "fif-badge", "data-kind": "assist", text: mode === "staff" ? T.assistanceBadge : S.notSureBadge }));
-        else if (na && mode === "staff") box.appendChild(el("span", { class: "fif-badge", "data-kind": "na", text: T.issueNa }));
-      }
+      box.setAttribute("data-rowna", e && rowNotApplicable(e) ? "true" : "false");
+      // delegated to FIS: an outline around the boxes (never a label over
+      // the form's own text or the answer); the review lists them too
+      var assist = !!(e && e.question && isUnsureQ(e.question));
+      box.setAttribute("data-assist", assist ? "true" : "false");
+      if (assist) box.setAttribute("title", mode === "staff" ? T.assistanceBadge : S.notSureBadge); else box.removeAttribute("title");
+      if (f.owner === "staff" && mode === "customer") { box.setAttribute("data-fis", "true"); box.setAttribute("title", S.fisCompletes); }
       if (mode === "staff") {
         var dirty = e && (e.repeat ? state.dirtyGroups[e.repeat.dataKey] : e.question ? state.dirtyCustomer[e.question.dataKey] : state.dirtyStaff[f.key]);
         box.setAttribute("data-dirty", dirty ? "true" : "false");
@@ -1292,17 +1815,65 @@
       }
     }
 
-    function updateCaret(f, inp) {
-      if (f.kind !== "charBox") return;
-      clearCaret(f);
-      var pos = Math.min(inp.selectionStart || 0, f.nBoxes - 1);
-      var span = fieldEls[f.key].ink.querySelector('.fif-char[data-i="' + pos + '"]');
-      if (span) span.setAttribute("data-caret", "true");
-    }
-    function clearCaret(f) {
+    // ---- conventional text editing on the character boxes ----
+    // The answer lives in an ordinary (invisible) text input laid over the
+    // boxes, so typing, Backspace / Delete anywhere, arrow keys, Home / End,
+    // selection, copy, cut and paste all behave as in any text field; the
+    // boxes show the caret and selection where the characters really are
+    // (the same placement the PDF uses, so it also works when two
+    // characters share a box). Clicking a box puts the caret there.
+    function showCaret(f, on) {
       var rec = fieldEls[f.key];
       if (!rec) return;
-      Array.prototype.forEach.call(rec.ink.querySelectorAll("[data-caret]"), function (s) { s.removeAttribute("data-caret"); });
+      rec.caretShown = !!on;
+      drawCaret(f);
+    }
+    function drawCaret(f) {
+      var rec = fieldEls[f.key];
+      if (!rec || f.kind !== "charBox") return;
+      Array.prototype.forEach.call(rec.ink.querySelectorAll(".fif-caret"), function (n) { n.remove(); });
+      Array.prototype.forEach.call(rec.ink.querySelectorAll("[data-sel]"), function (n) { n.removeAttribute("data-sel"); });
+      var inp = rec.box.querySelector("input[data-fif-input]");
+      if (!rec.caretShown || !inp || document.activeElement !== inp || !rec.fit) return;
+      var a = Math.min(inp.selectionStart || 0, inp.selectionEnd || 0), b = Math.max(inp.selectionStart || 0, inp.selectionEnd || 0);
+      if (a !== b) {
+        rec.fit.cells.forEach(function (c) {
+          if (c.start < b && c.end > a) { var sp = rec.ink.querySelector('.fif-char[data-i="' + c.box + '"]'); if (sp) sp.setAttribute("data-sel", "true"); }
+        });
+        return;
+      }
+      if (a > rec.text.length) a = rec.text.length;
+      var x = charFit().xFromCaret(rec.fit, f.colsPt, a, rec.fit.sizePt);
+      x = Math.max(1, Math.min(f.rect.wPt - 1, x));
+      rec.ink.appendChild(el("span", { class: "fif-caret", "data-fif-caret": String(a), style: "left:" + pct(x, f.rect.wPt) }));
+    }
+    function caretIndexAt(f, inp, clientX) {
+      var rec = fieldEls[f.key];
+      var r = rec.box.getBoundingClientRect();
+      var xPt = (clientX - r.left) * f.rect.wPt / Math.max(1, r.width);
+      var fit = rec.fit || fitOf(f, inp.value);
+      return Math.max(0, Math.min(inp.value.length, charFit().caretFromX(fit, f.colsPt, xPt, inp.value.length)));
+    }
+    function setSel(inp, anchor, focus) {
+      try { inp.setSelectionRange(Math.min(anchor, focus), Math.max(anchor, focus), focus < anchor ? "backward" : "forward"); } catch (err) { /* not focusable */ }
+    }
+    function wireGridEditing(f, box, inp) {
+      box.addEventListener("mousedown", function (ev) {
+        if (ev.button !== 0 || inp.disabled) return;
+        ev.preventDefault(); // the browser would put the caret at the end of the invisible text
+        var idx = caretIndexAt(f, inp, ev.clientX);
+        var had = document.activeElement === inp;
+        inp.focus({ preventScroll: true });
+        var anchor = idx;
+        if (ev.shiftKey && had) anchor = inp.selectionDirection === "backward" ? inp.selectionEnd : inp.selectionStart;
+        setSel(inp, anchor, idx);
+        drawCaret(f);
+        function move(mv) { setSel(inp, anchor, caretIndexAt(f, inp, mv.clientX)); drawCaret(f); }
+        function up() { document.removeEventListener("mousemove", move); document.removeEventListener("mouseup", up); }
+        document.addEventListener("mousemove", move);
+        document.addEventListener("mouseup", up);
+      });
+      box.addEventListener("dblclick", function () { inp.focus({ preventScroll: true }); inp.select(); drawCaret(f); });
     }
 
     // ---- rows (for guidance indicators and translated row labels) ----
@@ -1489,7 +2060,12 @@
     // form view, following the active field -- the page itself never
     // scrolls sideways).
     function isCrop() { return mode === "customer" && compact && currentStep().kind === "section"; }
+    // Wide screens: the field editor sits in a column beside the form, so it
+    // never covers the form's own text or answers.
+    function sideMode() { return !compact && rootEl.clientWidth >= (mode === "staff" ? 1180 : 1080); }
     function layoutPaper() {
+      var side = sideMode();
+      if ((rootEl.getAttribute("data-side") === "true") !== side) rootEl.setAttribute("data-side", side ? "true" : "false");
       var avail = viewport.clientWidth;
       if (!avail) return;
       if (!isCrop()) {
@@ -1589,15 +2165,26 @@
 
     // ---- footer: section navigation, review summary, submit ----
     var footMsgEl = el("div", { class: "fif-foot-msg", "data-fif-section-alert": "" });
+    function renderIntro() {
+      var st = currentStep();
+      var intro = mode === "customer" && st.kind === "section" ? sections[st.index].intro : null;
+      introEl.hidden = !intro;
+      introEl.textContent = intro ? tr(intro, "intro:" + sections[st.index].id).text : "";
+      var anyAssist = (state.answers.__unsureFields || []).length > 0;
+      legendEl.hidden = !(mode === "customer" && anyAssist);
+      legendEl.textContent = S.assistLegend;
+    }
     function renderFoot() {
       if (mode !== "customer") return;
       footEl.innerHTML = "";
       summaryEl.innerHTML = "";
+      renderIntro();
       var st = currentStep();
       var backBtn = el("button", { type: "button", class: "fif-btn fif-btn--ghost", "data-fif-back": "", text: S.back, disabled: state.step === 0 && !opts.onBack ? true : null, onclick: function () { if (state.step === 0) { if (opts.onBack) flushSave().then(opts.onBack); } else goToStep(state.step - 1); } });
       footEl.appendChild(backBtn);
       footEl.appendChild(footMsgEl);
       if (st.kind === "section") {
+        renderExtras(st.index);
         footEl.appendChild(el("button", { type: "button", class: "fif-btn", "data-fif-next": "", text: S.next, onclick: function () { nextFromSection(st.index); } }));
       } else if (st.kind === "supplementary") {
         renderSupplementary();
@@ -1624,6 +2211,14 @@
     function nextFromSection(si) {
       state.validateSection[si] = true;
       sections[si].entries.forEach(function (e) { e.fields.forEach(renderField); });
+      if (missingExtras(si).length && sectionComplete(si)) {
+        state.validateExtras = true;
+        renderFoot();
+        footMsgEl.appendChild(el("div", { class: "fif-alert fif-alert--err", role: "alert", text: S.sectionIncomplete }));
+        var firstQ = summaryEl.querySelector('[data-missing="true"] input, [data-missing="true"] select');
+        if (firstQ) firstQ.focus();
+        return;
+      }
       if (!sectionComplete(si)) {
         renderFootMessage();
         var first = sections[si].entries.filter(function (e) { return entryMissing(e) || entryError(e); })[0];
@@ -1633,41 +2228,140 @@
       goToStep(state.step + 1);
     }
 
+    // One control per question asked off the printed form: a yes/no, a
+    // choice, text, or a repeatable list of entries (add / remove rows).
+    function questionBlock(q, idPrefix, rerender) {
+      var wrap = el("div", { class: "fif-q", "data-fif-q": q.id });
+      var lab = tr(q.labels, "question:" + q.id);
+      var id = idPrefix + q.id;
+      var showErr = state.validateAll || state.validateExtras;
+      if (q.type === "repeatable-group") {
+        wrap.appendChild(el("label", { text: lab.text + (q.required ? "" : " (" + S.optional + ")") }));
+        var rowsEl = el("div", { class: "fif-rows", "data-fif-rows": q.groupDataKey });
+        var items = Array.isArray(state.answers[q.groupDataKey]) ? state.answers[q.groupDataKey] : [];
+        var shown = items.length ? items : [{}];
+        shown.forEach(function (item, i) {
+          var card = el("div", { class: "fif-rowcard", "data-fif-row": String(i) });
+          card.appendChild(el("div", { class: "fif-rowcard-head" }, [el("span", { text: fmt(S.entryN, { n: i + 1 }) }),
+            el("button", { type: "button", class: "fif-mini", "data-fif-row-remove": String(i), text: S.removeRow, onclick: function () {
+              var next = (state.answers[q.groupDataKey] || []).slice(); next.splice(i, 1); state.answers[q.groupDataKey] = next; scheduleSave(); rerender();
+            } })]));
+          var grid = el("div", { class: "fif-rowgrid" });
+          (q.subQuestions || []).forEach(function (sub) {
+            var sid = id + "-" + i + "-" + sub.dataKey;
+            var v = item[sub.dataKey];
+            var ctrl;
+            if (sub.datePart === "month") {
+              ctrl = el("select", { id: sid, "data-fif-sub": sub.dataKey });
+              ctrl.appendChild(el("option", { value: "", text: "—" }));
+              MONTH_CODES.forEach(function (c) { ctrl.appendChild(el("option", { value: c, text: monthLabel(c) })); });
+              ctrl.value = normalizeMonth(v);
+            } else {
+              var numeric = sub.datePart === "day" || sub.datePart === "year";
+              ctrl = el("input", { id: sid, type: "text", "data-fif-sub": sub.dataKey, inputmode: numeric ? "numeric" : null, maxlength: sub.datePart === "day" ? "2" : sub.datePart === "year" ? "4" : null, autocomplete: "off", autocapitalize: "characters", spellcheck: "false" });
+              ctrl.value = v == null ? "" : String(v);
+            }
+            var write = function () {
+              var next = (state.answers[q.groupDataKey] || []).map(function (x) { return Object.assign({}, x); });
+              while (next.length <= i) next.push({});
+              var val = ctrl.value;
+              if (sub.datePart === "day" || sub.datePart === "year") { val = val.replace(/\D/g, ""); if (val !== ctrl.value) ctrl.value = val; }
+              next[i][sub.dataKey] = val;
+              state.answers[q.groupDataKey] = next;
+              scheduleSave();
+            };
+            ctrl.addEventListener(ctrl.tagName === "SELECT" ? "change" : "input", write);
+            var subLab = tr(sub.labels, "question:" + q.id + "." + sub.dataKey).text;
+            var labEl = el("label", { for: sid }, [el("span", { text: subLab + (sub.required === false ? " (" + S.optional + ")" : "") }), ctrl]);
+            if (showErr && rowHasValue(item) && sub.required !== false && isBlank(v)) labEl.setAttribute("data-missing", "true");
+            grid.appendChild(labEl);
+          });
+          card.appendChild(grid);
+          (q.rowNotApplicable || []).forEach(function (fl) {
+            var cb = el("input", { type: "checkbox" });
+            cb.checked = !!item[fl.key];
+            cb.addEventListener("change", function () {
+              var next = (state.answers[q.groupDataKey] || []).map(function (x) { return Object.assign({}, x); });
+              while (next.length <= i) next.push({});
+              if (cb.checked) next[i][fl.key] = true; else delete next[i][fl.key];
+              state.answers[q.groupDataKey] = next; scheduleSave();
+            });
+            card.appendChild(el("label", { class: "fif-unsure" }, [cb, el("span", { text: tr(fl.labels, "rowflag:" + fl.key).text })]));
+          });
+          rowsEl.appendChild(card);
+        });
+        wrap.appendChild(rowsEl);
+        if (items.length < (q.maxCount || 1)) wrap.appendChild(el("button", { type: "button", class: "fif-mini", "data-fif-row-add": q.groupDataKey, text: S.addRow, onclick: function () {
+          var next = (state.answers[q.groupDataKey] || []).slice(); if (!next.length) next.push({}); next.push({}); state.answers[q.groupDataKey] = next; rerender();
+          var last = document.querySelector('[data-fif-rows="' + q.groupDataKey + '"] [data-fif-row="' + (next.length - 1) + '"] input, [data-fif-rows="' + q.groupDataKey + '"] [data-fif-row="' + (next.length - 1) + '"] select');
+          if (last) last.focus();
+        } }));
+      } else {
+        wrap.appendChild(el("label", { for: id, text: lab.text + (q.required ? "" : " (" + S.optional + ")") }));
+        var cur = state.answers[q.dataKey];
+        var c;
+        if (q.type === "yesno") {
+          c = el("select", { id: id });
+          c.appendChild(el("option", { value: "", text: S.selectOption }));
+          c.appendChild(el("option", { value: "true", text: S.yes }));
+          c.appendChild(el("option", { value: "false", text: S.no }));
+          c.value = cur === true ? "true" : cur === false ? "false" : "";
+          c.addEventListener("change", function () { state.answers[q.dataKey] = c.value === "" ? undefined : c.value === "true"; scheduleSave(); refreshAllFields(); rerender(); var again = document.getElementById(id); if (again) again.focus(); });
+        } else if (q.type === "select") {
+          c = el("select", { id: id });
+          c.appendChild(el("option", { value: "", text: S.selectOption }));
+          (q.options || []).forEach(function (o) { c.appendChild(el("option", { value: o, text: o })); });
+          c.value = cur || "";
+          c.addEventListener("change", function () { state.answers[q.dataKey] = c.value; scheduleSave(); });
+        } else {
+          c = el("input", { id: id, type: "text" });
+          c.value = cur == null ? "" : String(cur);
+          c.addEventListener("input", function () { state.answers[q.dataKey] = c.value; scheduleSave(); });
+        }
+        wrap.appendChild(c);
+        if (showErr && questionMissing(q)) wrap.setAttribute("data-missing", "true");
+      }
+      return wrap;
+    }
+    // Same rule as the server for questions asked off the form.
+    function questionMissing(q) {
+      if (!isGateSatisfied(q.showIf, state.answers) || isUnsureQ(q)) return false;
+      if (q.type === "repeatable-group") {
+        var items = Array.isArray(state.answers[q.groupDataKey]) ? state.answers[q.groupDataKey] : [];
+        if (q.required && !items.some(rowHasValue)) return true;
+        return items.some(function (it) {
+          if (!rowHasValue(it)) return false;
+          var na = {};
+          (q.rowNotApplicable || []).forEach(function (fl) { if (it[fl.key] === true) fl.subKeys.forEach(function (k) { na[k] = true; }); });
+          return (q.subQuestions || []).some(function (sub) { return sub.required !== false && !na[sub.dataKey] && isBlank(it[sub.dataKey]); });
+        });
+      }
+      return !!q.required && !hasValue(q, state.answers);
+    }
     function renderSupplementary() {
       var box = el("div", { class: "fif-supp" }, [el("strong", { text: S.supplementary })]);
       supplementary.forEach(function (q) {
         if (!isGateSatisfied(q.showIf, state.answers)) return;
-        var lab = tr(q.labels, "question:" + q.id);
-        var id = "fif-supp-" + q.id;
-        box.appendChild(el("label", { for: id, text: lab.text + (q.required ? "" : " (" + S.optional + ")") }));
-        var cur = state.answers[q.dataKey];
-        var ctrl;
-        if (q.type === "yesno") {
-          ctrl = el("select", { id: id });
-          ctrl.appendChild(el("option", { value: "", text: S.selectOption }));
-          ctrl.appendChild(el("option", { value: "true", text: S.yes }));
-          ctrl.appendChild(el("option", { value: "false", text: S.no }));
-          ctrl.value = cur === true ? "true" : cur === false ? "false" : "";
-          ctrl.addEventListener("change", function () { state.answers[q.dataKey] = ctrl.value === "" ? undefined : ctrl.value === "true"; scheduleSave(); refreshAllFields(); renderFoot(); var again = document.getElementById(id); if (again) again.focus(); });
-        } else if (q.type === "select") {
-          ctrl = el("select", { id: id });
-          ctrl.appendChild(el("option", { value: "", text: S.selectOption }));
-          (q.options || []).forEach(function (o) { ctrl.appendChild(el("option", { value: o, text: o })); });
-          ctrl.value = cur || "";
-          ctrl.addEventListener("change", function () { state.answers[q.dataKey] = ctrl.value; scheduleSave(); });
-        } else if (q.type === "text" || q.type === "date") {
-          ctrl = el("input", { id: id, type: "text", value: cur || "" });
-          ctrl.addEventListener("input", function () { state.answers[q.dataKey] = ctrl.value; scheduleSave(); });
-        } else {
-          ctrl = el("div", { class: "fif-msg", text: "—" });
-        }
-        box.appendChild(ctrl);
+        box.appendChild(questionBlock(q, "fif-supp-", function () { renderFoot(); }));
       });
       summaryEl.appendChild(box);
     }
+    function renderExtras(si) {
+      var ex = sections[si].extras;
+      if (!ex || !ex.length) return;
+      var box = el("div", { class: "fif-extras", "data-fif-extras": sections[si].id });
+      var holder = { el: box };
+      var draw = function () {
+        box.innerHTML = "";
+        ex.forEach(function (q) { if (isGateSatisfied(q.showIf, state.answers)) box.appendChild(questionBlock(q, "fif-ex-", draw)); });
+      };
+      draw();
+      summaryEl.appendChild(holder.el);
+    }
+    function missingExtras(si) { return (sections[si].extras || []).filter(questionMissing); }
 
     function missingSupplementary() {
-      return supplementary.filter(function (q) { return q.required && isGateSatisfied(q.showIf, state.answers) && !isUnsureQ(q) && !hasValue(q, state.answers); });
+      return supplementary.filter(questionMissing);
     }
 
     function linkList(items, attr) {
@@ -1691,15 +2385,34 @@
       if (overs.length) { summaryEl.appendChild(el("div", { class: "fif-msg fif-msg--warn", "data-fif-review-overflow": String(overs.length), text: fmt(S.overflowCount, { n: overs.length }) })); summaryEl.appendChild(linkList(overs)); }
       if (unsure.length) { summaryEl.appendChild(el("div", { class: "fif-msg", text: fmt(S.unsureCount, { n: unsure.length }) })); summaryEl.appendChild(linkList(unsure)); }
       if (nas.length) { summaryEl.appendChild(el("div", { class: "fif-msg fif-msg--info", "data-fif-review-na": String(nas.length), text: fmt(S.naCount, { n: nas.length }) })); summaryEl.appendChild(linkList(nas)); }
-      var ok = !missing.length && !errors.length && !suppMissing.length;
-      if (ok) summaryEl.appendChild(el("div", { class: "fif-alert fif-alert--ok", text: S.readyToSubmit }));
+      var extrasMissing = [];
+      sections.forEach(function (sec, si) { extrasMissing = extrasMissing.concat(missingExtras(si)); });
+      var formOk = !missing.length && !errors.length && !suppMissing.length && !extrasMissing.length;
+      // Required now: the passport information page (uploaded below the
+      // form) -- the server refuses submission without it too.
+      var pass = opts.passport ? opts.passport.get() : { uploaded: true };
+      var passBox = el("div", { class: "fif-passport", "data-fif-passport": pass.uploaded ? "ok" : "missing", "data-ok": pass.uploaded ? "true" : "false" }, [
+        el("strong", { text: S.passportTitle }),
+        el("div", { class: "fif-msg" + (pass.uploaded ? "" : " fif-msg--err"), text: pass.uploaded ? fmt(S.passportUploaded, { name: pass.name || "" }) : S.passportMissing })
+      ]);
+      if (!pass.uploaded && opts.passport && opts.passport.focus) passBox.appendChild(el("button", { type: "button", class: "fif-mini", text: S.passportUpload, onclick: function () { opts.passport.focus(); } }));
+      summaryEl.appendChild(passBox);
+      // Certification, consent and signatures
+      var certHost = el("div", { "data-fif-cert-host": "" });
+      summaryEl.appendChild(certHost);
+      var cert = opts.signing && L.signing ? mountCertification(certHost, { lang: lang, signing: L.signing, getAnswers: function () { return state.answers; }, api: opts.signing, editable: opts.editable, onChange: function () { renderFoot(); } }) : null;
+      var certOk = !cert || cert.isComplete();
+      var ok = formOk && pass.uploaded && certOk;
+      if (ok) summaryEl.insertBefore(el("div", { class: "fif-alert fif-alert--ok", text: S.readyToSubmit }), summaryEl.firstChild);
       var submitBtn = el("button", { type: "button", class: "fif-btn", "data-fif-submit": "", text: S.submit });
       submitBtn.addEventListener("click", function () {
         if (!ok) {
           state.validateAll = true;
+          state.validateExtras = true;
           refreshAllFields();
           footMsgEl.innerHTML = "";
-          footMsgEl.appendChild(el("div", { class: "fif-alert fif-alert--err", role: "alert", "data-fif-submit-result": "", text: S.missingBeforeSubmit }));
+          var why = !formOk ? S.missingBeforeSubmit : !pass.uploaded ? S.passportExplain : S.signatureNeeded;
+          footMsgEl.appendChild(el("div", { class: "fif-alert fif-alert--err", role: "alert", "data-fif-submit-result": "", text: why }));
           return;
         }
         submitBtn.disabled = true;
@@ -1708,12 +2421,34 @@
           submitBtn.disabled = false;
           submitBtn.textContent = S.submit;
           footMsgEl.innerHTML = "";
-          footMsgEl.appendChild(el("div", { class: "fif-alert fif-alert--err", role: "alert", "data-fif-submit-result": "", text: (err && err.message) || String(err) }));
+          // the server's own list (same rules), each problem linked to its field
+          var problems = (err && err.problems) || [];
+          var box = el("div", { class: "fif-alert fif-alert--err", role: "alert", "data-fif-submit-result": "" }, [problems.length ? S.submitProblems : ((err && err.message) || String(err))]);
+          if (problems.length) {
+            var ul = el("ul", { class: "fif-linklist" });
+            problems.forEach(function (pr) {
+              var target = entryForProblem(pr.key);
+              ul.appendChild(el("li", null, [target ? el("button", { type: "button", class: "fif-link", text: entryLabel(target).text, onclick: function () { focusEntry(target); } }) : el("span", { text: pr.label })]));
+            });
+            box.appendChild(ul);
+          }
+          footMsgEl.appendChild(box);
         });
       });
       footEl.appendChild(submitBtn);
     }
 
+    // "trips[1].departureDay" / "dobDay" -> the entry on the form
+    function entryForProblem(key) {
+      var m = /^([^[]+)\[(\d+)\]\.(.+)$/.exec(String(key || ""));
+      var list = allEntries();
+      for (var i = 0; i < list.length; i++) {
+        var e = list[i];
+        if (m && e.repeat && e.group.id === m[1] && e.repeat.index === +m[2] && e.repeat.subKey === m[3]) return e;
+        if (!m && e.question && (e.question.id === key || e.question.dataKey === key)) return e;
+      }
+      return null;
+    }
     function refreshAllFields() { L.fields.forEach(renderField); renderProgress(); renderEditor(); if (mode === "staff") { renderIssues(); renderStaffSupplementary(); renderStaffBar(); } else if (currentStep().kind === "review") renderFoot(); }
 
     // ---- staff: issues summary + save bar ----
@@ -1744,12 +2479,27 @@
       else if (q.required !== false && !hasValue(q, state.answers)) out.push({ severity: "warn", text: T.issueMissing });
       return out;
     }
+    var offForm = supplementary.concat([].concat.apply([], sections.map(function (sec) { return sec.extras || []; })));
     function renderStaffSupplementary() {
       if (mode !== "staff") return;
       staffSuppEl.innerHTML = "";
-      if (!supplementary.length) return;
+      renderStaffEvidence();
+      if (!offForm.length) return;
       staffSuppEl.appendChild(el("strong", { text: T.suppTitle }));
-      supplementary.forEach(function (q) {
+      offForm.forEach(function (q) {
+        if (q.type === "repeatable-group") {
+          var rows = (state.answers[q.groupDataKey] || []).filter(rowHasValue);
+          var gwrap = el("div", { class: "fif-supp-row", "data-fif-supp-group": q.groupDataKey });
+          gwrap.appendChild(el("label", { text: q.labels.en + " (" + rows.length + ")" }));
+          if (!isGateSatisfied(q.showIf, state.answers)) gwrap.appendChild(el("div", { class: "fif-msg fif-msg--info", text: T.suppNotApplicable }));
+          rows.forEach(function (r, i) {
+            var parts = (q.subQuestions || []).map(function (sub) { return isBlank(r[sub.dataKey]) ? null : sub.labels.en.replace(/\s*-\s*(DD|MMM|YYYY)$/, "") + ": " + r[sub.dataKey]; }).filter(Boolean);
+            (q.rowNotApplicable || []).forEach(function (fl) { if (r[fl.key]) parts.push(fl.labels.en); });
+            gwrap.appendChild(el("div", { class: "fif-msg", text: (i + 1) + ". " + parts.join(" · ") }));
+          });
+          staffSuppEl.appendChild(gwrap);
+          return;
+        }
         var key = q.dataKey;
         if (!key) return;
         var row = el("div", { class: "fif-supp-row", "data-fif-supp-q": q.id, "data-error": suppIssues(q).some(function (x) { return x.severity !== "info"; }) ? "true" : "false" });
@@ -1792,13 +2542,47 @@
         staffSuppEl.appendChild(row);
       });
     }
+    var evidenceEl = el("div", { class: "fif-staff-evidence", "data-fif-staff-evidence": "" });
+    function renderStaffEvidence() {
+      if (mode !== "staff" || (!opts.signatureRoles && !opts.passport)) return;
+      evidenceEl.innerHTML = "";
+      evidenceEl.appendChild(el("strong", { text: "Signatures and required documents" }));
+      (opts.signatureRoles || []).forEach(function (r) {
+        var sig = (opts.signatures || []).filter(function (x) { return x.role === r.role; })[0];
+        var who = r.role === "petitioner" ? "Petitioner" : "Applicant";
+        var line = el("div", { "data-fif-staff-sig": r.role });
+        if (!sig) line.appendChild(el("div", { class: "fif-msg fif-msg--warn", text: who + ": not signed yet" + (r.optional ? " (optional at submission — staff task)" : "") }));
+        else if (sig.method === "in_person") line.appendChild(el("div", { class: "fif-msg", text: who + ": " + sig.signerName + " — chose to sign the printed form in person at FIS (consent given " + sig.signedAt + ")" }));
+        else {
+          line.appendChild(el("div", { class: "fif-msg" + (sig.current ? "" : " fif-msg--warn"), text: who + ": " + sig.signerName + " — signed electronically " + sig.signedAt + " · consent " + sig.consentVersion + (sig.current ? "" : " · given on an EARLIER version of the answers — not printed") + (sig.declaration ? " · " + sig.declaration : "") }));
+          if (sig.imagePngBase64) line.appendChild(el("img", { class: "fif-sigimg", alt: who + " signature", src: "data:image/png;base64," + sig.imagePngBase64 }));
+        }
+        evidenceEl.appendChild(line);
+      });
+      var pp = opts.passport || [];
+      if (Array.isArray(pp)) {
+        if (!pp.length) evidenceEl.appendChild(el("div", { class: "fif-msg fif-msg--warn", "data-fif-staff-passport": "missing", text: "Passport information page: not uploaded" }));
+        pp.forEach(function (d) { var a = el("a", { href: d.href, target: "_blank", rel: "noopener", text: "Passport information page: " + d.filename + " (" + d.uploadedAt + ")" }); evidenceEl.appendChild(el("div", { "data-fif-staff-passport": "ok" }, [a])); });
+      }
+      staffSuppEl.appendChild(evidenceEl);
+    }
     function alertStaffNotice(msg) { staffAlertEl = el("div", { class: "fif-alert fif-alert--err", role: "alert", text: msg }); renderStaffBar(); }
+    var tasksEl = el("div", { class: "fif-tasks", "data-fif-tasks": "", hidden: true });
     function renderIssues() {
       if (mode !== "staff") return;
+      if (opts.tasks && opts.tasks.length) {
+        tasksEl.hidden = false;
+        tasksEl.innerHTML = "";
+        tasksEl.appendChild(el("strong", { text: "Staff tasks (not fields on the form):" }));
+        var ul = el("ul");
+        opts.tasks.forEach(function (t) { ul.appendChild(el("li", { "data-fif-task": t.kind, text: t.text })); });
+        tasksEl.appendChild(ul);
+        if (!tasksEl.parentNode) rootEl.insertBefore(tasksEl, issuesEl);
+      }
       issuesEl.innerHTML = "";
       var items = [];
       allEntries().forEach(function (e) { issuesFor(e).forEach(function (x) { items.push({ e: e, x: x }); }); });
-      supplementary.forEach(function (q) {
+      offForm.forEach(function (q) {
         suppIssues(q).forEach(function (x) { items.push({ e: { id: "s:" + q.id, supp: q }, x: x }); });
       });
       var attention = items.filter(function (it) { return it.x.severity !== "info"; }).length;
@@ -1842,7 +2626,13 @@
           // Mirror what the server just did: supplied values and explicit
           // resolutions close the customer's assistance requests.
           var closed = resolve.concat(Object.keys(state.dirtyCustomer)).concat(Object.keys(state.dirtyGroups));
-          state.answers.__unsureFields = (state.answers.__unsureFields || []).filter(function (k) { return closed.indexOf(k) === -1; });
+          state.answers.__unsureFields = (state.answers.__unsureFields || []).filter(function (k) {
+            if (closed.indexOf(k) !== -1) return false;
+            // a cell's request closes when staff filled that cell (as the server does)
+            var m = /^([^[]+)\[(\d+)\]\.(.+)$/.exec(k);
+            if (m && state.dirtyGroups[m[1]]) { var r = (state.answers[m[1]] || [])[+m[2]]; if (r && !isBlank(r[m[3]])) return false; }
+            return true;
+          });
           Object.keys(state.dirtyCustomer).forEach(function (k) { originalAnswers[k] = state.answers[k]; });
           state.dirtyCustomer = {}; state.dirtyStaff = {}; state.dirtyGroups = {}; state.naDirty = false; state.resolvePending = {};
           staffAlertEl = null;
@@ -1879,16 +2669,57 @@
     function customerChoices(e, sheetVariant) {
       var row = el("div", { class: "fif-row" });
       if (!e.question || !canEditEntry(e)) return row;
+      var refresh = function () { if (sheetVariant) refreshSheet(e); else renderEditor(); };
+      // row-level "not applicable" (e.g. not yet departed): shown on every
+      // cell of the row, so it can always be turned back off
+      rowFlagsFor(e).forEach(function (fl) {
+        var cb = el("input", { type: "checkbox", "data-fif-rowflag": fl.key });
+        cb.checked = rowFlagOn(e, fl);
+        cb.addEventListener("change", function () { setRowFlag(e, fl, cb.checked); refresh(); });
+        row.appendChild(el("label", { class: "fif-unsure" }, [cb, el("span", { text: tr(fl.labels, "rowflag:" + fl.key).text })]));
+      });
+      if (rowNotApplicable(e)) return row;
       var u = el("input", { type: "checkbox" });
       u.setAttribute(sheetVariant ? "data-fif-sheet-unsure" : "data-fif-unsure", questionKey(e.question));
       u.checked = isUnsureQ(e.question);
-      u.addEventListener("change", function () { setUnsure(e, u.checked); if (sheetVariant) refreshSheet(e); });
+      u.addEventListener("change", function () { setUnsure(e, u.checked); refresh(); });
       row.appendChild(el("label", { class: "fif-unsure" }, [u, el("span", { text: S.notSure })]));
+      if (u.checked) row.appendChild(el("button", { type: "button", class: "fif-mini", "data-fif-unsure-cancel": "", text: S.assistUndo, onclick: function () { setUnsure(e, false); refresh(); } }));
+      if (e.question.datePart) row.appendChild(datePicker(e, refresh));
+      var f0 = e.fields[0];
+      var selectLike = f0.kind === "checkbox" || e.question.type === "select" || e.question.datePart === "month";
+      if (selectLike && !isBlank(readValue(e))) row.appendChild(el("button", { type: "button", class: "fif-mini", "data-fif-clear": "", text: S.clearSelection, onclick: function () { setValue(e, ""); refresh(); } }));
       if (naEligible(e)) {
         var on = isNA(e);
         row.appendChild(el("button", { type: "button", class: "fif-mini", "data-fif-na": e.question.dataKey, "aria-pressed": on ? "true" : "false", text: S.naToggle, onclick: function () { setNA(e, !isNA(e)); if (sheetVariant) refreshSheet(e); } }));
       }
       return row;
+    }
+    // A calendar picker for a whole DD / MMM / YYYY date (typing into the
+    // boxes still works); writes the three parts the form prints.
+    function dateEntriesOf(e) {
+      var prefix = (e.repeat ? e.sub.labels.en : e.question.labels.en).replace(/\s*-\s*(DD|MMM|YYYY)$/, "");
+      return allEntries().filter(function (x) {
+        if (!x.question || !x.question.datePart) return false;
+        if (e.repeat) return x.repeat && x.repeat.dataKey === e.repeat.dataKey && x.repeat.index === e.repeat.index && x.sub.labels.en.replace(/\s*-\s*(DD|MMM|YYYY)$/, "") === prefix;
+        return !x.repeat && x.question.labels.en.replace(/\s*-\s*(DD|MMM|YYYY)$/, "") === prefix;
+      });
+    }
+    function datePicker(e, refresh) {
+      var parts = {};
+      dateEntriesOf(e).forEach(function (x) { parts[x.question.datePart] = x; });
+      var d = parts.day ? String(readValue(parts.day)) : "", m = parts.month ? normalizeMonth(readValue(parts.month)) : "", y = parts.year ? String(readValue(parts.year)) : "";
+      var inp = el("input", { type: "date", class: "fif-mini", "data-fif-datepick": "", "aria-label": S.pickDate, title: S.pickDate });
+      if (/^\d{4}$/.test(y) && m && /^\d{1,2}$/.test(d)) inp.value = y + "-" + ("0" + (MONTH_CODES.indexOf(m) + 1)).slice(-2) + "-" + ("0" + d).slice(-2);
+      inp.addEventListener("change", function () {
+        var mm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(inp.value);
+        if (!mm) return;
+        if (parts.year) setValue(parts.year, mm[1]);
+        if (parts.month) setValue(parts.month, MONTH_CODES[+mm[2] - 1]);
+        if (parts.day) setValue(parts.day, mm[3]);
+        refresh();
+      });
+      return el("label", { class: "fif-unsure" }, [el("span", { text: S.pickDate + ":" }), inp]);
     }
     function staffDetails(e) {
       var nodes = [];
@@ -1918,6 +2749,13 @@
         nodes.push(naRow);
       }
       if (staffMissing(e)) nodes.push(el("div", { class: "fif-msg fif-msg--err", text: T.staffRequired }));
+      if (e.repeat && opts.canEditCustomer) rowFlagsFor(e).forEach(function (fl) {
+        var cb = el("input", { type: "checkbox", "data-fif-rowflag": fl.key });
+        cb.checked = rowFlagOn(e, fl);
+        cb.addEventListener("change", function () { setRowFlag(e, fl, cb.checked); renderEditor(); });
+        nodes.push(el("label", { class: "fif-unsure" }, [cb, el("span", { text: fl.labels.en })]));
+      });
+      if (e.choice && opts.canEditStaff && !isBlank(readValue(e))) nodes.push(el("button", { type: "button", class: "fif-mini", "data-fif-clear": "", text: "Clear selection", onclick: function () { setValue(e, ""); } }));
       if (e.question && !canEditEntry(e)) nodes.push(el("div", { class: "fif-msg fif-msg--info", text: e.repeat ? T.repeatReadOnly : T.notEditableHere }));
       (history[key] || []).forEach(function (h) {
         var tpl = h.kind === "assistanceResolved" ? T.historyAssistance : h.kind === "corrected" ? T.historyCorrected : h.kind === "naConfirmed" ? T.historyNa : T.historyNaWithdrawn;
@@ -1958,7 +2796,7 @@
         el("span", { class: "fif-kbd", text: mode === "staff" ? "" : S.keyboardHint })
       ]));
       p.appendChild(el("button", { type: "button", class: "fif-x", "aria-label": S.close, "data-fif-pop-close": "", text: "×", onclick: function () { state.popHidden = true; renderEditor(); var c = fieldEls[e.fields[0].key] && fieldEls[e.fields[0].key].box.querySelector("[data-fif-input]"); if (c) c.focus({ preventScroll: true }); } }));
-      layer.appendChild(p);
+      if (sideMode()) sideEl.appendChild(p); else layer.appendChild(p);
       popEl = p;
       positionPop(e);
       if (focusAttr) { var again = p.querySelector("[" + focusAttr + "]"); if (again) again.focus({ preventScroll: true }); }
@@ -1969,13 +2807,21 @@
       var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
       e.fields.forEach(function (f) { x0 = Math.min(x0, f.rect.xPt); x1 = Math.max(x1, f.rect.xPt + f.rect.wPt); y0 = Math.min(y0, f.rect.yPt); y1 = Math.max(y1, f.rect.yPt + f.rect.hPt); });
       var w = popEl.offsetWidth, h = popEl.offsetHeight, paperW = paper.clientWidth, paperH = paper.clientHeight;
+      if (popEl.parentNode === sideEl) {
+        // beside the form, level with the field
+        popEl.style.left = "0";
+        popEl.style.top = Math.max(0, Math.min(Math.max(0, paperH - h), y0 * s - 12)) + "px";
+        return;
+      }
       // Docked at the right end of the form's rows, just under the field:
       // rows are typed from the left, so the card only covers the (usually
       // empty) right end of the rows below -- never their start, and never
       // the guidance indicators in the margin beside them.
       var left = Math.max(0, Math.min(paperW - w - 4, maxRowRight * s - w));
+      // Always just below the field: near the foot of the form the card
+      // extends past the document rather than flipping up over answers
+      // already given.
       var top = y1 * s + 6;
-      if (top + h > paperH && y0 * s - 6 - h >= 0) top = y0 * s - 6 - h;
       popEl.style.left = left + "px";
       popEl.style.top = top + "px";
     }
@@ -2164,6 +3010,14 @@
     }
     document.addEventListener("mousedown", onDocDown);
     document.addEventListener("keydown", onKey);
+    // caret moves made with the keyboard (arrows, Home/End, shift-select)
+    function onSelChange() {
+      var a = document.activeElement;
+      if (!a || !a.getAttribute || !rootEl.contains(a)) return;
+      var key = a.getAttribute("data-fif-input");
+      if (key && fieldsByKey[key]) drawCaret(fieldsByKey[key]);
+    }
+    document.addEventListener("selectionchange", onSelChange);
 
     // ---- autosave (customer) ----
     function cleanAnswers() {
@@ -2259,6 +3113,7 @@
     }
 
     return {
+      refresh: function () { if (mode === "customer") renderFoot(); },
       getAnswers: cleanAnswers,
       getStaffAnswers: function () { return Object.assign({}, state.staffAnswers); },
       flushSave: flushSave,
@@ -2268,6 +3123,7 @@
         clearTimeout(state.saveTimer);
         document.removeEventListener("mousedown", onDocDown);
         document.removeEventListener("keydown", onKey);
+        document.removeEventListener("selectionchange", onSelChange);
         if (vv) { vv.removeEventListener("resize", onViewport); vv.removeEventListener("scroll", placeSheet); }
         if (ro) ro.disconnect();
         container.innerHTML = "";
@@ -2277,6 +3133,7 @@
 
   return {
     mount: mount,
+    mountCertification: mountCertification,
     valueForField: valueForField,
     validateDate: validateDate,
     normalizeMonth: normalizeMonth,

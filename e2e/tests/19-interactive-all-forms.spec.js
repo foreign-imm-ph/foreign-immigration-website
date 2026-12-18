@@ -24,7 +24,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { ensureTestStaffAdmin, signInStaff, d1Json } = require("../fixtures/testHelpers");
-const { installFormAssets, hasRealOriginal, openInteractive, submissionRow } = require("../fixtures/interactiveForms");
+const { installFormAssets, hasRealOriginal, openInteractive, submissionRow, completeSubmissionPrerequisitesUi } = require("../fixtures/interactiveForms");
 
 const WORKER_BASE = "http://127.0.0.1:8787";
 const ALL = ["2014-01-011", "2014-08-015", "2014-13-006", "2021-03-001", "ADM05.QF.001", "ARD04.QF.003", "BOC04.QF.001", "BOC04.QF.002", "CCS-A-CDR-2016", "CCS-A-NTSP-2016", "CGAF-002-Rev3", "CGAF-003-Rev 2", "IRD04.QF.004"];
@@ -67,7 +67,9 @@ for (const formId of FORMS) {
       const { submissionId } = await openInteractive(page, { formId, label: slug(formId).toLowerCase() });
       await expect(page.locator("[data-fif-guide], .fif-entries")).toHaveCount(0); // no question list
       const layout = (await page.evaluate((id) => window.portalFetch(`/api/bi-forms/${id}/interactive-layout`).then((r) => r.json()), submissionId)).layout;
-      expect(layout.fields.every((f) => f.owner === "customer")).toBe(true);
+      // FIS-owned fields may be drawn (as completed by FIS) but are never in a customer step
+      const inSteps = new Set(layout.sections.flatMap((x) => x.fieldKeys));
+      expect(layout.fields.filter((f) => f.owner !== "customer").every((f) => !inSteps.has(f.key))).toBe(true);
       const naKeys = (layout.notApplicable && layout.notApplicable.dataKeys) || [];
       const questions = Object.fromEntries(layout.questions.map((q) => [q.id, q]));
       const fieldsByKey = Object.fromEntries(layout.fields.map((f) => [f.key, f]));
@@ -137,6 +139,7 @@ for (const formId of FORMS) {
 
       // Review: the whole form, then submit.
       await expect(page.locator("[data-fif-submit]")).toBeVisible();
+      await completeSubmissionPrerequisitesUi(page);
       await expect(page.locator(".fif-alert--ok")).toBeVisible();
       await shot(page, `${slug(formId)}-1-customer-review`, { fullPage: true });
       await page.locator("[data-fif-submit]").click();
@@ -176,6 +179,11 @@ for (const formId of FORMS) {
       for (const f of staffLayout.fields.filter((x) => x.owner === "staff")) {
         const input = page.locator(`[data-fif-input="${f.key}"]`);
         if (!(await input.count())) continue;
+        if (f.kind === "checkbox") {
+          // a staff-owned choice (e.g. Method of Application): pick the sample's option
+          if (f.source.type === "checkboxOption" && model.sample[f.source.dataKey] === f.source.value) { await input.click(); staffTyped++; }
+          continue;
+        }
         let v = model.sample[f.key];
         if (blank(v) && f.source.type === "wrappedLine" && f.source.line === 1) v = model.sample[f.source.dataKey];
         if (blank(v)) continue;
@@ -204,7 +212,9 @@ for (const formId of FORMS) {
       await page.waitForURL(`**/staff/bi-forms/${submissionId}`);
       expect(submissionRow(submissionId).status).toBe("approved");
       const docs = d1Json(`SELECT id, kind FROM documents WHERE bi_form_submission_id = '${submissionId}' ORDER BY kind`);
-      expect(docs.map((d) => d.kind)).toEqual(["customer_preview", "staff_pdf"]);
+      // generated documents, plus the passport page the customer uploaded
+      expect(docs.map((d) => d.kind).filter((k) => k !== "client_upload")).toEqual(["customer_preview", "staff_pdf"]);
+      expect(d1Json(`SELECT COUNT(*) AS n FROM documents WHERE bi_form_submission_id = '${submissionId}' AND document_type = 'passport_bio'`)[0].n).toBe(1);
       const pdf = await (await page.request.get(`${WORKER_BASE}/staff/bi-forms/${submissionId}/documents/${docs.find((d) => d.kind === "staff_pdf").id}/download`)).body();
       const tmpPdf = path.join(os.tmpdir(), `fis-j19-${submissionId}.pdf`);
       fs.writeFileSync(tmpPdf, pdf);

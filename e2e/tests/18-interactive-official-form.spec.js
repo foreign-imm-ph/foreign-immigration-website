@@ -25,6 +25,7 @@
 // Without them (CI) the same journeys run on BLANK synthetic backgrounds of
 // the correct size -- a test fixture, never presented as the official form
 // -- and approval is asserted to refuse cleanly, writing nothing.
+const { completeSubmissionPrerequisitesUi } = require("../fixtures/interactiveForms");
 const { test, expect, devices } = require("@playwright/test");
 const { execFileSync } = require("child_process");
 const fs = require("fs");
@@ -294,6 +295,7 @@ test.describe("Journey 18: interactive official application form", () => {
     // review: the whole customer-accessible form, a summary, submit.
     await expect(page.locator("[data-fif-submit]")).toBeVisible();
     await expect(page.locator('[data-fif-step="0"]')).toBeEnabled();
+    await completeSubmissionPrerequisitesUi(page);
     await expect(page.locator(".fif-alert--ok")).toBeVisible();
     await expect(page.locator("[data-fif-review-na]")).toHaveAttribute("data-fif-review-na", "3");
     await expect(page.locator(".fif-dim").first()).toHaveCSS("height", "0px");
@@ -655,6 +657,7 @@ test.describe("Journey 18: interactive official application form", () => {
       }
       await page.click("[data-fif-next]");
     }
+    await completeSubmissionPrerequisitesUi(page);
     await page.click("[data-fif-submit]");
     await expect.poll(() => submissionRow(interactive.submissionId).status, { timeout: 15_000 }).toBe("submitted");
 

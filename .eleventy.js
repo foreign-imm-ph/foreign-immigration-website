@@ -22,6 +22,8 @@ function getByPath(obj, keyPath) {
 
 module.exports = function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy({ "src/assets": "assets" });
+  // One fitting implementation for the PDF engine and the browser editor.
+  eleventyConfig.addPassthroughCopy({ "bi-forms-library/engine/lib/char-fit.js": "assets/js/char-fit.js" });
   eleventyConfig.addPassthroughCopy({ "src/robots.txt": "robots.txt" });
   eleventyConfig.addPassthroughCopy({ "src/CNAME": "CNAME" });
 

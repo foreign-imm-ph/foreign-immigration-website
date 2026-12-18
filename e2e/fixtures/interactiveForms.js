@@ -97,4 +97,31 @@ async function charsOf(page, key) {
   return page.locator(`.fif-field[data-field-key="${key}"] .fif-char`).evaluateAll((els) => els.map((e) => e.textContent).join("").trimEnd());
 }
 
-module.exports = { formModel, hasRealOriginal, installFormAssets, openInteractive, submissionRow, charsOf, realFile };
+// The two Dec 2026 submission prerequisites, completed through the real
+// UI with fictional data: the passport information page via its dedicated
+// upload control (a tiny fictional JPEG), then the certification --
+// consent, printed name, a drawn signature, "Sign".
+const FICTIONAL_JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(120, 7)]);
+async function completeSubmissionPrerequisitesUi(page, { signerName = "FICTIONAL TESTER" } = {}) {
+  const pp = page.locator(".portal-bi-form-passport-upload");
+  if (await pp.count()) {
+    await pp.setInputFiles({ name: "fictional-passport.jpg", mimeType: "image/jpeg", buffer: FICTIONAL_JPEG });
+    await expect(page.locator('.portal-passport[data-passport="ok"]')).toBeVisible({ timeout: 15_000 });
+  }
+  const consent = page.locator('[data-fif-consent="applicant"]');
+  await consent.waitFor({ timeout: 15_000 });
+  await consent.check();
+  const name = page.locator('[data-fif-signer-name="applicant"]');
+  if (!(await name.inputValue())) await name.fill(signerName);
+  const pad = page.locator('[data-fif-signatory="applicant"] [data-fif-pad]');
+  await pad.scrollIntoViewIfNeeded();
+  const b = await pad.boundingBox();
+  await page.mouse.move(b.x + 20, b.y + b.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 14; i++) await page.mouse.move(b.x + 20 + i * 16, b.y + b.height / 2 + (i % 2 ? -20 : 20));
+  await page.mouse.up();
+  await page.click('[data-fif-sign="applicant"]');
+  await expect(page.locator('[data-fif-signatory="applicant"] [data-fif-signed]')).toBeVisible({ timeout: 15_000 });
+}
+
+module.exports = { formModel, hasRealOriginal, installFormAssets, openInteractive, submissionRow, charsOf, realFile, completeSubmissionPrerequisitesUi };

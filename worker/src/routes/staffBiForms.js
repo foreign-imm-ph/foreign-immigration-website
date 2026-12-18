@@ -487,7 +487,9 @@ export async function interactiveStaffBackground(env, staff, submissionId) {
 }
 
 export function charFitScript() {
-  const source = `(function (root) { root.FisCharFit = (${CharFit.factorySource})(); })(self);\n`;
+  // The bundler may rewrite function source to call its __name helper
+  // (keepNames); define a no-op so the served factory runs unchanged.
+  const source = `(function (root) { var __name = function (target) { return target; }; root.FisCharFit = (${CharFit.factorySource})(); })(self);\n`;
   return new Response(source, { headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "private, max-age=300" } });
 }
 

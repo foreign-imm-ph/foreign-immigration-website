@@ -267,13 +267,44 @@ async function chooseClassicQuestionnaire(page) {
   }
 }
 
+const FICTIONAL_PASSPORT_JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(120, 7)]);
+async function uploadFictionalPassportIfOffered(page) {
+  const input = page.locator(".portal-bi-form-passport-upload");
+  if (!(await input.count())) return;
+  if (await page.locator('.portal-passport[data-passport="ok"]').count()) return;
+  await input.first().setInputFiles({ name: "fictional-passport.jpg", mimeType: "image/jpeg", buffer: FICTIONAL_PASSPORT_JPEG });
+  await page.waitForSelector('.portal-passport[data-passport="ok"]', { timeout: 15_000 });
+}
+// The certification, consent and electronic signature step (shared
+// component), completed with a drawn fictional signature.
+async function signCertificationIfOffered(page) {
+  const consent = page.locator('[data-fif-consent="applicant"]');
+  try { await consent.waitFor({ timeout: 5_000 }); } catch { return; }
+  await consent.check();
+  const name = page.locator('[data-fif-signer-name="applicant"]');
+  if (!(await name.inputValue())) await name.fill("FICTIONAL TESTER");
+  const pad = page.locator('[data-fif-signatory="applicant"] [data-fif-pad]');
+  await pad.scrollIntoViewIfNeeded();
+  const b = await pad.boundingBox();
+  await page.mouse.move(b.x + 20, b.y + b.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 14; i++) await page.mouse.move(b.x + 20 + i * 16, b.y + b.height / 2 + (i % 2 ? -20 : 20));
+  await page.mouse.up();
+  await page.click('[data-fif-sign="applicant"]');
+  await page.waitForSelector('[data-fif-signatory="applicant"] [data-fif-signed]', { timeout: 15_000 });
+}
+
 async function fillGenericQuestionnaireAndSubmit(page) {
   await page.waitForSelector(".portal-bi-form-detail", { timeout: 15_000 });
   await chooseClassicQuestionnaire(page);
 
   for (let guard = 0; guard < 12; guard++) {
+    // Dec 2026: the passport information page is required before
+    // submission (its own upload control, on the documents step).
+    await uploadFictionalPassportIfOffered(page);
     const submitBtn = page.locator(".portal-bi-form-submit");
     if (await submitBtn.count()) {
+      await signCertificationIfOffered(page);
       await submitBtn.click();
       return;
     }
@@ -510,6 +541,8 @@ function createTestClientWithApplication({ emailPrefix = "e2e-portal", status = 
 }
 
 module.exports = {
+  uploadFictionalPassportIfOffered,
+  signCertificationIfOffered,
   chooseClassicQuestionnaire,
   WORKER_BASE,
   SITE_BASE,

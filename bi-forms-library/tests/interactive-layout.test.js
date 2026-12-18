@@ -161,8 +161,10 @@ test("browser renderer validation helpers", () => {
   assert.strictEqual(browser.validateDate("15", "JAN", "2999"), "dateInFuture");
   assert.strictEqual(browser.normalizeMonth("11"), "NOV");
   assert.strictEqual(browser.normalizeMonth("june"), "JUN");
-  assert.strictEqual(browser.overflowCount({ kind: "charBox", nBoxes: 3 }, "ABCDE"), 2);
-  assert.strictEqual(browser.overflowCount({ kind: "charBox", nBoxes: 3 }, "ABC"), 0);
+  // a strict three-box field (the shared char-fit.js rules)
+  const three = { kind: "charBox", nBoxes: 3, colsPt: [0, 13, 26, 39], rect: { wPt: 39, hPt: 12 }, fitPolicy: "strict" };
+  assert.strictEqual(browser.overflowCount(three, "ABCDE"), 2);
+  assert.strictEqual(browser.overflowCount(three, "ABC"), 0);
 });
 
 test("presentation files reference only existing field keys", () => {
