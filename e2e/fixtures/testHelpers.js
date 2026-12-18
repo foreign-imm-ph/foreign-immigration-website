@@ -277,12 +277,17 @@ async function uploadFictionalPassportIfOffered(page) {
 }
 // The certification, consent and electronic signature step (shared
 // component), completed with a drawn fictional signature.
-async function signCertificationIfOffered(page) {
+async function signCertificationIfOffered(page, { inPerson = false } = {}) {
   const consent = page.locator('[data-fif-consent="applicant"]');
   try { await consent.waitFor({ timeout: 5_000 }); } catch { return; }
   await consent.check();
   const name = page.locator('[data-fif-signer-name="applicant"]');
   if (!(await name.inputValue())) await name.fill("FICTIONAL TESTER");
+  if (inPerson) {
+    await page.click("[data-fif-sign-in-person]");
+    await page.waitForSelector('[data-fif-signatory="applicant"] [data-fif-signed="in_person"]', { timeout: 15_000 });
+    return;
+  }
   const pad = page.locator('[data-fif-signatory="applicant"] [data-fif-pad]');
   await pad.scrollIntoViewIfNeeded();
   const b = await pad.boundingBox();

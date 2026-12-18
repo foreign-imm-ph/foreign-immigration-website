@@ -126,6 +126,8 @@ test("ownership: customer saves keep only customer answers; server-managed histo
   assert.deepEqual(Object.keys(out).sort(), ["__originalSubmission", "__unsureFields", "lastName"]);
   assert.deepEqual(out.__originalSubmission, { real: 1 });
   assert.deepEqual(out.__unsureFields, ["lastName", "additionalChildren[0].childName"]);
+  // the assisted intake's contact number is the customer's own
+  assert.equal(sanitizeCustomerAnswers(boc, { __assistContactNumber: "+63 900 111 2222" }, null).__assistContactNumber, "+63 900 111 2222");
 });
 
 test("FIS-controlled fields: staff-owned on the four forms; method of application is ONE staff choice", () => {

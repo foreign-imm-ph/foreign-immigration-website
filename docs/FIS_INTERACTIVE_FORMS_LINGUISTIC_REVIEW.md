@@ -60,3 +60,29 @@ certification.
 - The official form itself and anything printed on the generated PDF.
 - Names and ID numbers.
 - The Staff Portal (English).
+
+## Addendum — 18 December 2026 (owner acceptance corrections)
+
+New or changed customer-facing wording in this round. **All drafted by FIS
+engineering in six languages; native-speaker review is PENDING** (same
+status as everything above).
+
+| Source | New / changed |
+|---|---|
+| `src/assets/js/interactive-form.js` `STRINGS` | 42 new keys × 6 languages (now 99 per language): clear selection, calendar picker, help-request legend and "cancel the help request", "completed by FIS", add/remove entry, passport panel (title, explanation, uploaded / missing / upload / replace / progress / error), certification and consent (title, explanation, sworn-application wording for 2021-03-001, consent checkbox, printed name, signature pad instructions, clear / sign / sign again / remove, sign in person, signed / in-person confirmations, FIS representative line, petitioner title, explanation, name and declaration), submission problem list, additional-documents heading and note |
+| `bi-forms-library/engine/lib/interactive-vocabulary.json` | `intros.travelRecordsGuide` (the owner's travel-records guidance), hints `travelDay` and `travelFlight` |
+| `configs/2014-13-006/questionnaire.json` | row flag "I have not left the Philippines since this arrival"; "Additional trips (optional)"; `additionalTravelHistory` relabelled "Anything else about your travel that FIS should know (optional)" |
+| `configs/BOC04.QF.001/questionnaire.json` | "Do you have more than two children?"; "Your other children (child 3 onwards)" with name and date-of-birth labels |
+| `src/assets/js/portal-bi-form.js` | classic overflow warning reworded ("too long to print legibly … even with two characters to a box") |
+
+Points for the native reviewer:
+
+1. **Legal register.** The certification and consent texts summarise BI's
+   printed certification; reviewers should confirm the register is
+   appropriately formal and that "swear or affirm" (2021-03-001) is
+   rendered with the correct legal sense in each language.
+2. **Petitioner.** Chinese uses 担保人 / 擔保人, Korean 청원인, Japanese
+   申請保証人, Vietnamese người bảo lãnh. Confirm these match the terms
+   applicants know from BI practice.
+3. **"Not yet departed".** Confirm the row flag reads naturally and is not
+   mistaken for "I will not depart".

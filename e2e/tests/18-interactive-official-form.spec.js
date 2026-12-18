@@ -25,14 +25,14 @@
 // Without them (CI) the same journeys run on BLANK synthetic backgrounds of
 // the correct size -- a test fixture, never presented as the official form
 // -- and approval is asserted to refuse cleanly, writing nothing.
-const { completeSubmissionPrerequisitesUi } = require("../fixtures/interactiveForms");
+const { completeSubmissionPrerequisitesUi, completeSubmissionPrerequisitesApi } = require("../fixtures/interactiveForms");
 const { test, expect, devices } = require("@playwright/test");
 const { execFileSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const zlib = require("zlib");
-const {
+const { uploadFictionalPassportIfOffered, signCertificationIfOffered,
   WORKER_BASE,
   ensureTestStaffAdmin,
   uniqueSuffix,
@@ -267,7 +267,8 @@ test.describe("Journey 18: interactive official application form", () => {
     await page.click("[data-fif-next]");
 
     // Section 3: overflow is warned, never truncated.
-    const longAddress = "Unit 1203 Tower Two The Residences at Greenbelt Esperanza Street";
+    // beyond even two characters per box (char-fit.js): genuinely cannot be printed legibly
+    const longAddress = "Unit 1203 Tower Two The Residences at Greenbelt Esperanza Street Barangay San Antonio Pasig".repeat(2);
     await typeInPlace(page, "address1", longAddress);
     await expect(page.locator('[data-fif-overflow="address1"]')).toBeVisible();
     await expect(page.locator('[data-fif-overflow-msg="q:address1"]')).toContainText("more character");
@@ -403,7 +404,7 @@ test.describe("Journey 18: interactive official application form", () => {
     await page.locator("[data-fif-next]").tap();
     await expect(vp).toHaveAttribute("data-section", "address");
     await page.locator('[data-fif-hit="address1"]').tap();
-    const long = "Unit 1203 Tower Two The Residences at Greenbelt Esperanza Street";
+    const long = "Unit 1203 Tower Two The Residences at Greenbelt Esperanza Street Barangay San Antonio Pasig".repeat(2);
     await page.locator("[data-fif-sheet-input]").fill(long);
     await expect(page.locator("[data-fif-sheet-msgs] [data-fif-overflow-msg]")).toContainText("个字符");
     await expect(page.locator("[data-fif-sheet-input]")).toHaveValue(long);
@@ -472,12 +473,11 @@ test.describe("Journey 18: interactive official application form", () => {
     // Customer submits with a typo, one field left to FIS, middle name blank.
     const customerAnswers = { ...ANSWERS, lastName: "Reyez", __unsureFields: ["placeOfBirth"] };
     delete customerAnswers.placeOfBirth;
-    const submitted = await page.evaluate(async ({ id, answers }) => {
-      const a = await window.portalFetch(`/api/bi-forms/${id}/draft`, { method: "PATCH", body: JSON.stringify({ answers, preferredLanguage: "en" }) });
-      const b = await window.portalFetch(`/api/bi-forms/${id}/submit`, { method: "POST" });
-      return [a.status, b.status];
-    }, { id: submissionId, answers: customerAnswers });
-    expect(submitted).toEqual([200, 200]);
+    const saved = await page.evaluate(async ({ id, answers }) => (await window.portalFetch(`/api/bi-forms/${id}/draft`, { method: "PATCH", body: JSON.stringify({ answers, preferredLanguage: "en" }) })).status, { id: submissionId, answers: customerAnswers });
+    expect(saved).toBe(200);
+    expect(await completeSubmissionPrerequisitesApi(page, submissionId)).toEqual([201, 201]);
+    const submitted = await page.evaluate(async (id) => (await window.portalFetch(`/api/bi-forms/${id}/submit`, { method: "POST" })).status, submissionId);
+    expect(submitted).toBe(200);
 
     await signInStaff(page);
     await page.goto(`${WORKER_BASE}/staff/bi-forms/${submissionId}`);
@@ -494,7 +494,8 @@ test.describe("Journey 18: interactive official application form", () => {
     await expect(page.locator("[data-fif-protected]")).toHaveCount(3);
     await expect(page.locator("[data-fif-government]")).toContainText("Claim Stub");
     await expect(page.locator('.fif-field[data-field-key="placeOfBirth"]')).toHaveAttribute("data-review", "true");
-    await expect(page.locator('.fif-field[data-field-key="placeOfBirth"] .fif-badge')).toHaveText("Help requested");
+    // delegated fields are outlined (never a label over the form)
+    await expect(page.locator('.fif-field[data-field-key="placeOfBirth"]')).toHaveAttribute("data-assist", "true");
     await expect(page.locator('.fif-field[data-field-key="mobile"]')).toHaveAttribute("data-owner", "staff");
     const issues = page.locator("[data-fif-issues]");
     // help request + 3 required staff fields + 3 names the form says must not be left blank
@@ -583,7 +584,8 @@ test.describe("Journey 18: interactive official application form", () => {
     await page.waitForURL(`**/staff/bi-forms/${submissionId}`);
     expect(submissionRow(submissionId).status).toBe("approved");
     const docs = d1Json(`SELECT id, kind FROM documents WHERE bi_form_submission_id = '${submissionId}' ORDER BY kind`);
-    expect(docs.map((d) => d.kind)).toEqual(["customer_preview", "staff_pdf"]);
+    // generated documents (the customer's passport upload is listed too)
+    expect(docs.map((d) => d.kind).filter((k) => k !== "client_upload")).toEqual(["customer_preview", "staff_pdf"]);
     const pdf = await (await page.request.get(`${WORKER_BASE}/staff/bi-forms/${submissionId}/documents/${docs.find((d) => d.kind === "staff_pdf").id}/download`)).body();
     expect(pdf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
     const tmpPdf = path.join(os.tmpdir(), `fis-j18-${submissionId}.pdf`);
@@ -621,8 +623,10 @@ test.describe("Journey 18: interactive official application form", () => {
     const classic = await openInteractive(page, { label: "eq-classic" });
     await page.click("[data-fif-classic]");
     for (let guard = 0; guard < 12; guard++) {
+      await uploadFictionalPassportIfOffered(page);
       const submitBtn = page.locator(".portal-bi-form-submit");
-      if (await submitBtn.count()) { await submitBtn.click(); break; }
+      // both paths choose "sign in person" so the generated documents can be compared pixel for pixel
+      if (await submitBtn.count()) { await signCertificationIfOffered(page, { inPerson: true }); await submitBtn.click(); break; }
       await expect(page.locator(".portal-wizard-continue, .portal-bi-form-submit").first()).toBeVisible({ timeout: 10_000 });
       if (await page.locator(".portal-bi-form-submit").count()) continue;
       const fields = page.locator(".portal-wizard-step-form [data-answer-key]:visible");
@@ -657,7 +661,7 @@ test.describe("Journey 18: interactive official application form", () => {
       }
       await page.click("[data-fif-next]");
     }
-    await completeSubmissionPrerequisitesUi(page);
+    await completeSubmissionPrerequisitesUi(page, { inPerson: true });
     await page.click("[data-fif-submit]");
     await expect.poll(() => submissionRow(interactive.submissionId).status, { timeout: 15_000 }).toBe("submitted");
 

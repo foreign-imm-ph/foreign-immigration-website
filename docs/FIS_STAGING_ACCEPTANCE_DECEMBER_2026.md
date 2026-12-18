@@ -5,6 +5,91 @@ production deploy, no production R2/D1 writes, no DNS/Access/secret changes, no 
 changed, no emails sent, no payments processed). One read-only `SELECT` of the
 production catalogue was run for the commercial-readiness summary below.
 
+## Round 2 — owner UAT corrections (18 Dec 2026)
+
+The owner tested BOC04.QF.001 and 2014-13-006 in Safari on macOS on 16–17 Dec
+and reported 13 consolidated issues. All were implemented on the dev branch,
+verified locally against the real official form backgrounds and originals
+(fictional data only) and deployed to **staging only**. Owner acceptance is
+**not** complete; the owner resumes manual testing on staging.
+
+### Root cause of the Travel Records assistance and submission failure
+
+Every cell of a repeatable group (the 2014-13-006 travel table: 3 rows × 8
+cells) used the **whole group** (`trips`) as its assistance key. Ticking
+"I'm not sure" on one cell therefore added `trips` to `__unsureFields`, and
+the renderer marked all 24 cells "FIS will help" and treated the table as
+delegated — so the review said "Everything required is filled in". The
+server, however, only relaxed the group's *presence* check: its per-row rule
+("a started row must be complete") ignored the request and still demanded
+the departure date and flight of a trip whose departure had not happened.
+Submission was refused ("Please complete all required fields"), producing
+the two contradictory messages.
+
+Fix (shared, every form):
+
+- Assistance is recorded **per field / per cell** (`trips[0].arrivalFlight`);
+  a date is one logical request (its DD/MMM/YYYY together). The old
+  whole-group key is still honoured for the classic questionnaire.
+- One rule set (`engine/lib/completeness.js customerSubmissionErrors` +
+  `questionnaire-answers.js validateAnswers`) is used by submit, final
+  approval and — through an identical client mirror — the review screen;
+  a refused submission lists each problem by field.
+- A departure that has not happened is **not applicable** (row flag
+  `notDeparted`), never missing information or a help request.
+- Flight numbers and the day of a travel date are optional; a month or
+  year the applicant does not know is delegated per cell; nothing is
+  invented. Staff approval stays blocked until each delegated cell is
+  filled or explicitly resolved.
+
+### Correction matrix
+
+| # | Issue | Correction | Verified by |
+|---|---|---|---|
+| 1 | Assistance marked all 24 travel cells; contradictory review; submission blocked | Per-field/per-cell assistance keys; reversible ("Cancel the help request"); answers never cleared; delegated fields exempt at submit only; client and server share one rule; staff see each request labelled by row/cell ("Travel entries — entry 1: Arrival Flight Number"); approval blocked until resolved; unknown (help) vs not applicable (row flag) kept apart | Journey 20 test 1 (the owner's exact scenario); engine `uat-corrections.test.js` 8–11; worker `biForms-uat.test.js` |
+| 2 | Typo in the middle needed deleting later characters | Character boxes are backed by an ordinary text input: click any box to place the caret; insert, replace, Backspace, Delete, arrows, Home/End, shift-click/drag selection, copy/cut/paste, double-click; caret and selection drawn where the characters really are; capitals kept for printed fields; phone sheet uses the native input | Journey 20 test 2 (insert at box 3, Backspace, Delete, shift-select + replace) |
+| 3 | Rigid one-character-per-box | `engine/lib/char-fit.js` — ONE implementation for the browser editor (customer and staff), the live preview and the PDF: one per box when it fits; otherwise narrow punctuation shares a box and up to two characters share a box, one font size per field (minimum 5 pt), centred and baseline-aligned; `strict` policy keeps passport/ID numbers, dates, phones, TIN, ACR/CRN/SSRN, flight numbers one per box; anything that still cannot fit is reported (approval refused), never cut | Engine tests (pdf-lib width table, pairs at one size, strict, overflow, caret round-trip, renderer = engine); journey 20 test 2 (47-character name in 42 boxes: one size, nothing cut) |
+| 4 | E-mail boxes treated as 20-character grids | 13 genuinely unsegmented rectangles reclassified as continuous lines after a pixel audit of all 14 originals (BOC04.QF.001 applicant/reference/petitioner e-mail; BOC04.QF.002 e-mail and eight address lines; 2014-08-015 e-mail); natural spacing, case preserved for e-mail, size reduced to fit, no character limit. CGAF-003 and others keep their real grids | Engine tests; journey 20 (57-character e-mail stored and printed exactly) ; staff PDF |
+| 5 | Selections could not be cleared; dates | Choosing the selected option again clears it, plus "Clear selection"; help requests reversible; calendar picker fills DD/MMM/YYYY; real-calendar validation (client = server, incl. future dates of birth); optional dates may stay blank; dates written "N/A" are not judged as calendar dates; official DD MMM YYYY printing unchanged | Journey 20 test 2; engine date tests |
+| 6 | FIS-controlled representative information | Method of Application, BI Accreditation Number, Name of Authorized Representative are staff-owned on BOC04.QF.001, BOC04.QF.002, CGAF-002-Rev3, IRD04.QF.004 (and the representative fields of 2014-01-011): removed from the customer questionnaire, shown on the customer's form as "completed by FIS", never accepted from a customer (server drops them on save and at generation); staff pick Method of Application as one validated choice | Worker + engine tests (forged values dropped); journey 20 test 3 |
+| 7 | Certification, consent, signatures | Shared certification component (interactive review and classic questionnaire): consent checkbox, printed name prefilled from the answers and correctable, signature pad (mouse/trackpad/touch, clear/redraw), or "sign in person at FIS"; petitioner signs only with their own declaration (optional — otherwise a staff task); each signature stored with consent version, answers hash, IP hash, user agent, time (migration 0023, `bi_form_signatures`), withdrawn automatically if the answers change; staff PDF prints signature over printed name, the signing date, the consent sentence names (applicant; "FOREIGN IMMIGRATION SERVICES") and the consent tick box (BOC04.QF.001/002, ADM05); BI-only areas untouched. No original contains wet-ink, notarial or personal-appearance wording (text checked); 2021-03-001 is a "sworn application" — see decisions | Worker tests (consent, roles, impersonation, binding, in-person); journey 20 test 3 (PDF contains names, consent, signature image) |
+| 8 | Passport upload mandatory | "Required now — Passport" panel with its own control (JPEG/PNG/WebP/PDF), progress, success, replace, error; stored privately, confirmed stored before recording, typed `passport_bio`; a generic upload never satisfies it; enforced at submit for interactive and classic; six languages | Worker tests; journeys 18–20 and classic journeys upload through the UI |
+| 9 | BOC04.QF.001 alias mapping | Applicant alias rows now start in the first box (48.5 pt, 41 boxes); spouse alias rows moved up one row to their real boxes (248.5–260.5, 236.0–247.5 pt). A pixel audit of every form found and fixed the same first-box/last-box/drift defects on BOC04.QF.002 (names, aliases, passport, profession, phones, TIN), CGAF-002-Rev3, CGAF-003-Rev 2, CCS-A-NTSP-2016 (rows and heights) and ARD04.QF.003 (SSRN); 2014-13-006 aliases were already correct | Engine alias test; journey 20 (first character in box 1; PDF rows) |
+| 10 | BOC04.QF.001 more than two children | "Do you have more than two children?" and a repeatable list (name, date of birth) below the family section; never printed on the BI form; staff see every row and a task "prepare the official supplementary form for N additional children" | Engine + journey 20 test 3 (staff task) |
+| 11 | Travel guidance and optionality | The owner's guidance before the travel table (six languages); fewer than three rows fine; optional flight numbers and day; not-departed rows; repeatable "Additional trips" below the form (staff task) plus an optional note; institutional / legal questions unchanged | Journey 20 test 1 |
+| 12 | Badges, popover, processing option | "FIS will help" labels replaced by a dashed blue outline + corner mark (never over answers or headings), legend shown when used; on screens ≥ 1280 px the field editor sits in a column beside the form, otherwise below the field without flipping over answers; processing-option radio separated from its label (grid with a fixed gap) | Journey 20 test 4; screenshots |
+| 13 | Shared corrections, verification | All of the above are shared engine/renderer/server rules, applied to all 14 forms | See below |
+
+### Verification (local, real form assets, fictional data)
+
+| Suite | Result |
+|---|---|
+| Engine `run-all.js` (real originals) | 274 tests: 246 pass, 0 fail, 28 skipped |
+| Engine `interactive-layout.test.js` | 83/83 |
+| Engine `uat-corrections.test.js` (new) | 17/17 |
+| Worker vitest | 383 passed, 2 skipped, 4 todo |
+| Browser journeys (all, real assets) | E2E_RESULT |
+
+ROUND2_DEPLOYMENT
+
+### Decisions genuinely requiring the owner
+
+1. **Representative identity.** Staff enter the BI accreditation number and
+   the authorized representative's name per application. Confirm the values
+   to use (the site shows "BI Accredited Consultancy · No. CA‑202623557";
+   is that the number to print?) — they could then be prefilled for staff.
+2. **2021-03-001 (Travel Pass) is a "sworn application".** Electronic signing
+   is enabled with a swear/affirm confirmation; confirm BI accepts this, or
+   it can be switched to "sign in person" only for that form.
+3. **Petitioner signatures** (BOC04.QF.001/002, CGAF-002-Rev3): a petitioner
+   who is not with the applicant cannot sign in the applicant's session
+   (impersonation guard); FIS arranges it (staff task). A separate signing
+   link for the petitioner could be added later.
+4. **The customer copy** (the restricted preview) shows the customer's
+   answers but not the signatures, the printed signature names, the signing
+   date or the consent-sentence names — those are on the staff document
+   that is filed. Confirm, or the printed names could be added to the copy.
+
 ## 1. What is deployed
 
 | Item | Value |

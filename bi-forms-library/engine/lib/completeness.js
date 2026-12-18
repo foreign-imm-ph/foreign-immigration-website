@@ -116,7 +116,7 @@ function hasBlockers(b) {
 // again at document generation, so ownership never depends on the user
 // interface. Server-managed keys already stored (e.g. __originalSubmission)
 // are preserved, never overwritten by a customer save.
-const CUSTOMER_RESERVED = ["__unsureFields", "__notApplicableFields"];
+const CUSTOMER_RESERVED = ["__unsureFields", "__notApplicableFields", "__assistContactNumber"];
 const SERVER_MANAGED = ["__originalSubmission"];
 
 function customerQuestionKeys(questionnaire) {
@@ -163,6 +163,8 @@ function sanitizeCustomerAnswers(questionnaire, incoming, existing) {
     if (typeof v === "string" || typeof v === "boolean" || typeof v === "number" || v === null) out[k] = v;
   }
   if (Array.isArray(src.__unsureFields)) out.__unsureFields = [...new Set(src.__unsureFields.filter((k) => validAssistanceKey(questionnaire, k)))];
+  // the assisted-intake contact number ("let FIS help me" path)
+  if (typeof src.__assistContactNumber === "string") out.__assistContactNumber = src.__assistContactNumber.slice(0, 100);
   if (Array.isArray(src.__notApplicableFields)) {
     const rule = notApplicableRule(questionnaire);
     out.__notApplicableFields = rule ? [...new Set(src.__notApplicableFields.filter((k) => rule.dataKeys.includes(k)))] : [];

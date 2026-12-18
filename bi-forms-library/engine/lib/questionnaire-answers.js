@@ -29,6 +29,10 @@ function isGateSatisfied(showIf, answers) {
 // required-field check -- never anything else -- and never changes an
 // answer. Final approval stays blocked until staff resolve it
 // (completeness.js approvalBlockers).
+function isNA(v) {
+  return typeof v === "string" && /^\s*n\s*\/?\s*a\s*$/i.test(v);
+}
+
 function cellPath(groupDataKey, index, subKey) {
   return `${groupDataKey}[${index}].${subKey}`;
 }
@@ -120,6 +124,7 @@ function validateAnswers(questionnaire, answers, opts = {}) {
           const p = g.parts;
           if (!p.day || !p.month || !p.year) continue;
           if ([p.day, p.month, p.year].some((x) => notApplicable.has(x.dataKey))) continue;
+          if ([p.day, p.month, p.year].some((x) => isNA(item[x.dataKey]))) continue; // a date written as N/A
           const code = validateDate(item[p.day.dataKey], item[p.month.dataKey], item[p.year.dataKey], isBirthDate(g.prefix), opts.now);
           if (code) errors.push(`${q.id}[${i}].${p.day.dataKey}: ${code}`);
         }
@@ -151,6 +156,7 @@ function validateAnswers(questionnaire, answers, opts = {}) {
   for (const g of dateGroups(applicable)) {
     const p = g.parts;
     if (!p.day || !p.month || !p.year) continue;
+    if ([p.day, p.month, p.year].some((x) => isNA(data[x.dataKey]))) continue; // a date written as N/A is not a calendar date
     const code = validateDate(data[p.day.dataKey], data[p.month.dataKey], data[p.year.dataKey], isBirthDate(g.prefix), opts.now);
     if (code) errors.push(`${p.day.id}: ${code}`);
   }

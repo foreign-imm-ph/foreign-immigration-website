@@ -120,7 +120,7 @@
       officialPreviewHeading: "Official Form Preview",
       officialPreviewUpdating: "Updating preview…",
       officialPreviewUnavailable: "A live preview isn't available for this form yet.",
-      overflowWarning: "This answer is {length} characters, but the official form has room for only {max}. Your full answer has been saved -- please shorten it if you can, or leave it as is and FIS will follow up to resolve it.",
+      overflowWarning: "This answer is {length} characters — too long to print legibly in the {max} boxes on the official form, even with two characters to a box. Your full answer has been saved -- please shorten it if you can, or leave it as it is and FIS will follow up to resolve it.",
       officialPreviewEnlargeLabel: "Enlarge",
       officialPreviewCollapseLabel: "Hide preview",
       officialPreviewCloseLabel: "Close enlarged preview",
@@ -177,7 +177,7 @@
       officialPreviewHeading: "官方表格预览",
       officialPreviewUpdating: "正在更新预览…",
       officialPreviewUnavailable: "此表格暂无实时预览。",
-      overflowWarning: "此答案长度为{length}个字符，但官方表格只能容纳{max}个字符。您的完整答案已保存——如果可以，请尽量缩短；如无法缩短，请保留原样，FIS将跟进协助解决。",
+      overflowWarning: "此答案共{length}个字符，即使每格写两个字符，也无法清晰地填入官方表格上的{max}个方格。您的完整答案已保存——如可以，请尽量缩短；如无法缩短，请保留原样，FIS将跟进协助解决。",
       officialPreviewEnlargeLabel: "放大",
       officialPreviewCollapseLabel: "隐藏预览",
       officialPreviewCloseLabel: "关闭放大预览",
@@ -234,7 +234,7 @@
       officialPreviewHeading: "官方表格預覽",
       officialPreviewUpdating: "正在更新預覽…",
       officialPreviewUnavailable: "此表格暫無即時預覽。",
-      overflowWarning: "此答案長度為{length}個字符，但官方表格只能容納{max}個字符。您的完整答案已保存——如果可以，請盡量縮短；如無法縮短，請保留原樣，FIS將跟進協助解決。",
+      overflowWarning: "此答案共{length}個字符，即使每格寫兩個字符，也無法清晰地填入官方表格上的{max}個方格。您的完整答案已儲存——如可以，請盡量縮短；如無法縮短，請保留原樣，FIS將跟進協助解決。",
       officialPreviewEnlargeLabel: "放大",
       officialPreviewCollapseLabel: "隱藏預覽",
       officialPreviewCloseLabel: "關閉放大預覽",
@@ -291,7 +291,7 @@
       officialPreviewHeading: "공식 양식 미리보기",
       officialPreviewUpdating: "미리보기 업데이트 중…",
       officialPreviewUnavailable: "이 양식에는 아직 실시간 미리보기를 사용할 수 없습니다.",
-      overflowWarning: "이 답변은 {length}자이지만, 공식 양식에는 {max}자까지만 들어갑니다. 전체 답변은 이미 저장되었습니다 -- 가능하다면 줄여 주시고, 줄일 수 없다면 그대로 두시면 FIS가 후속 조치를 취하겠습니다.",
+      overflowWarning: "이 답변은 {length}자로, 한 칸에 두 글자씩 쓰더라도 공식 양식의 {max}칸에 알아보기 쉽게 들어가지 않습니다. 전체 답변은 이미 저장되었습니다 -- 가능하다면 줄여 주시고, 줄일 수 없다면 그대로 두시면 FIS가 후속 조치를 취하겠습니다.",
       officialPreviewEnlargeLabel: "확대",
       officialPreviewCollapseLabel: "미리보기 숨기기",
       officialPreviewCloseLabel: "확대 미리보기 닫기",
@@ -348,7 +348,7 @@
       officialPreviewHeading: "公式フォームのプレビュー",
       officialPreviewUpdating: "プレビューを更新中…",
       officialPreviewUnavailable: "このフォームのライブプレビューはまだご利用いただけません。",
-      overflowWarning: "この回答は{length}文字ですが、公式様式には{max}文字までしか入りません。回答全文はすでに保存されています -- 可能であれば短くしてください。短縮できない場合はそのままで構いません。FISが後ほどご連絡し対応いたします。",
+      overflowWarning: "この回答は{length}文字あり、1マスに2文字ずつ記入しても公式様式の{max}マスには判読できる形で収まりません。回答全文はすでに保存されています -- 可能であれば短くしてください。短縮できない場合はそのままで構いません。FISが後ほどご連絡し対応いたします。",
       officialPreviewEnlargeLabel: "拡大",
       officialPreviewCollapseLabel: "プレビューを隠す",
       officialPreviewCloseLabel: "拡大プレビューを閉じる",
@@ -405,7 +405,7 @@
       officialPreviewHeading: "Xem trước mẫu đơn chính thức",
       officialPreviewUpdating: "Đang cập nhật bản xem trước…",
       officialPreviewUnavailable: "Bản xem trước trực tiếp chưa khả dụng cho mẫu đơn này.",
-      overflowWarning: "Câu trả lời này có {length} ký tự, nhưng mẫu đơn chính thức chỉ có chỗ cho {max} ký tự. Toàn bộ câu trả lời của quý khách đã được lưu -- vui lòng rút ngắn nếu có thể; nếu không, cứ để nguyên và FIS sẽ liên hệ để giải quyết.",
+      overflowWarning: "Câu trả lời này có {length} ký tự — quá dài để in rõ ràng vào {max} ô trên mẫu đơn chính thức, kể cả khi viết hai ký tự trong một ô. Toàn bộ câu trả lời của quý khách đã được lưu -- vui lòng rút ngắn nếu có thể; nếu không, cứ để nguyên và FIS sẽ liên hệ để giải quyết.",
       officialPreviewEnlargeLabel: "Phóng to",
       officialPreviewCollapseLabel: "Ẩn bản xem trước",
       officialPreviewCloseLabel: "Đóng bản xem trước phóng to",
@@ -838,6 +838,7 @@
           '<h3>' + escapeHtml(t(lang, "assistReviewHeading")) + '</h3><p class="muted">' + escapeHtml(t(lang, "assistReviewIntro")) + '</p>' +
           '<dl class="portal-review-list">' + reviewRows + contactRow + '</dl>' +
           uploadsBlockHtml +
+          '<div class="portal-bi-form-cert"></div>' +
           '<div class="enquiry-form-actions">' +
           '<button type="button" class="btn btn-secondary portal-wizard-back">' + escapeHtml(t(lang, "backButton")) + '</button>' +
           '<button type="button" class="btn btn-primary portal-assist-confirm-submit">' + escapeHtml(t(lang, "confirmAndSubmitButton")) + '</button>' +
@@ -1443,6 +1444,13 @@
       // given answers as the draft, then submit, then re-open the
       // submission so its new (read-only) state is reflected everywhere,
       // including the Staff Portal's own view of the same data.
+      // Saves the given answers as the draft right now (before signing).
+      function saveAnswersNow(answers) {
+        return window.portalFetch("/api/bi-forms/" + submissionId + "/draft", { method: "PATCH", body: JSON.stringify({ answers: answers, preferredLanguage: lang }) }).then(function (r) {
+          if (!r.ok) throw new Error(t(lang, "saveError"));
+        });
+      }
+
       function submitWithAnswers(answers) {
         statusEl.textContent = t(lang, "saving");
         return window
@@ -1502,13 +1510,15 @@
       }
       if (ui.mode === "assist-review") {
         root.querySelector(".portal-wizard-back").addEventListener("click", function () { goTo({ mode: "assist-intake" }); });
-        root.querySelector(".portal-assist-confirm-submit").addEventListener("click", function () {
-          // Directive section 7's full assisted-completion pathway:
-          // deliberate, explicit confirm here -- never auto-submitted
-          // merely by picking "let FIS help me" earlier. Every question
-          // the customer did not answer in the shortened intake (plus
-          // every question outside it entirely, since the full form was
-          // never shown) is marked unsure; nothing is ever invented.
+        // Directive section 7's full assisted-completion pathway:
+        // deliberate, explicit confirm here -- never auto-submitted
+        // merely by picking "let FIS help me" earlier. Every question
+        // the customer did not answer in the shortened intake (plus
+        // every question outside it entirely, since the full form was
+        // never shown) is marked unsure; nothing is ever invented.
+        // Computed once, so the certification below is signed against
+        // exactly the answers that are submitted.
+        var assistedAnswers = (function () {
           var answers = Object.assign({}, data.submission.answers || {});
           var unsure = {};
           (answers.__unsureFields || []).forEach(function (k) { unsure[k] = true; });
@@ -1518,7 +1528,14 @@
             if (!hasAnswerValue(q, answers)) unsure[questionKey(q)] = true;
           });
           answers.__unsureFields = Object.keys(unsure);
-          submitWithAnswers(answers);
+          return answers;
+        })();
+        var assistCert = root.querySelector(".portal-bi-form-cert");
+        if (assistCert && data.signing && window.FisInteractiveForm && window.FisInteractiveForm.mountCertification) {
+          window.FisInteractiveForm.mountCertification(assistCert, { lang: lang, signing: data.signing, getAnswers: function () { return assistedAnswers; }, api: signingApi(submissionId), editable: true, cacheKey: "assist-" + submissionId, beforeSign: function () { return saveAnswersNow(assistedAnswers); } });
+        }
+        root.querySelector(".portal-assist-confirm-submit").addEventListener("click", function () {
+          submitWithAnswers(assistedAnswers);
         });
       }
 
@@ -1554,7 +1571,12 @@
         // interactive form (shared component)
         var certHost = root.querySelector(".portal-bi-form-cert");
         if (certHost && data.signing && window.FisInteractiveForm && window.FisInteractiveForm.mountCertification) {
-          window.FisInteractiveForm.mountCertification(certHost, { lang: lang, signing: data.signing, getAnswers: function () { return data.submission.answers || {}; }, api: signingApi(submissionId), editable: true, cacheKey: "classic-" + submissionId });
+          window.FisInteractiveForm.mountCertification(certHost, {
+            lang: lang, signing: data.signing, getAnswers: function () { return data.submission.answers || {}; }, api: signingApi(submissionId), editable: true, cacheKey: "classic-" + submissionId,
+            // the classic wizard keeps answers in memory: save them first so
+            // the signature is bound to exactly what Submit sends
+            beforeSign: function () { return saveAnswersNow(data.submission.answers || {}); }
+          });
         }
       }
 

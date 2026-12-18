@@ -1126,7 +1126,7 @@
     function signatoryBlock(sig) {
       var wrap = el("div", { class: "fif-q", "data-fif-signatory": sig.role });
       var petitioner = sig.role === "petitioner";
-      wrap.appendChild(el("h4", { text: petitioner ? S.petitionerTitle : S.certTitle }));
+      if (petitioner) wrap.appendChild(el("h4", { text: S.petitionerTitle }));
       if (petitioner) wrap.appendChild(el("div", { class: "fif-msg fif-msg--info", text: S.petitionerExplain }));
       var cur = activeFor(sig.role);
       if (cur) {
@@ -1161,7 +1161,11 @@
         var body = { role: sig.role, method: method, signerName: nameInp.value.trim(), consent: true };
         if (declare) body.declaration = true;
         if (method === "electronic") body.imagePng = p.toPng();
-        Promise.resolve(cfg.api.sign(body)).then(function (sigs) { st.sigs = sigs; draw(); if (cfg.onChange) cfg.onChange(); }, function (err) { msg.textContent = (err && err.message) || S.signingFailed; });
+        // the answers being signed are saved first, so the signature is bound
+        // to exactly what will be submitted
+        Promise.resolve(cfg.beforeSign ? cfg.beforeSign() : null)
+          .then(function () { return cfg.api.sign(body); })
+          .then(function (sigs) { st.sigs = sigs; draw(); if (cfg.onChange) cfg.onChange(); }, function (err) { msg.textContent = (err && err.message) || S.signingFailed; });
       };
       var btns = el("div", { class: "fif-row" }, [
         el("button", { type: "button", class: "fif-mini", "data-fif-pad-clear": sig.role, text: S.clearPad, onclick: function () { p.clear(); } }),
@@ -2400,7 +2404,7 @@
       // Certification, consent and signatures
       var certHost = el("div", { "data-fif-cert-host": "" });
       summaryEl.appendChild(certHost);
-      var cert = opts.signing && L.signing ? mountCertification(certHost, { lang: lang, signing: L.signing, getAnswers: function () { return state.answers; }, api: opts.signing, editable: opts.editable, onChange: function () { renderFoot(); } }) : null;
+      var cert = opts.signing && L.signing ? mountCertification(certHost, { lang: lang, signing: L.signing, getAnswers: function () { return state.answers; }, api: opts.signing, editable: opts.editable, beforeSign: flushSave, onChange: function () { renderFoot(); } }) : null;
       var certOk = !cert || cert.isComplete();
       var ok = formOk && pass.uploaded && certOk;
       if (ok) summaryEl.insertBefore(el("div", { class: "fif-alert fif-alert--ok", text: S.readyToSubmit }), summaryEl.firstChild);

@@ -64,7 +64,9 @@ test.describe("Journey 8: BI-form wizard + assisted-completion intake", () => {
         const values = await field.locator("option").evaluateAll((opts) => opts.map((o) => o.value).filter(Boolean));
         await field.selectOption(values[0]);
       } else {
-        await field.fill("Dela Cruz");
+        // date boxes take a real calendar date (validated since Dec 2026)
+        const placeholder = await field.getAttribute("placeholder");
+        await field.fill(placeholder === "DD" ? "15" : placeholder === "YYYY" ? "1990" : "Dela Cruz");
       }
     }
 
@@ -157,10 +159,11 @@ test.describe("Journey 8: BI-form wizard + assisted-completion intake", () => {
     await expect(previewImg).toBeVisible({ timeout: 15_000 });
     await expect.poll(() => previewImg.evaluate((img) => img.naturalWidth), { timeout: 10_000 }).toBeGreaterThan(0);
 
-    // CCS-A-CDR-2016's lastName char-box field has 39 boxes -- 45
-    // characters guarantees overflow regardless of exact measured width.
-    const overlongLastName = "DELAROSAWINATAATMADJAHUTAGALUNGSANTOSXYZ";
-    expect(overlongLastName.length).toBeGreaterThan(39);
+    // CCS-A-CDR-2016's lastName char-box field has 39 boxes. Names may
+    // share boxes two to a box when needed (char-fit.js), so only an answer
+    // beyond 2 x 39 characters genuinely cannot be printed legibly.
+    const overlongLastName = "DELAROSAWINATAATMADJAHUTAGALUNGSANTOSXYZ".repeat(2) + "ABCDEFGH";
+    expect(overlongLastName.length).toBeGreaterThan(78);
     await page.fill('[data-answer-key="lastName"]', overlongLastName);
 
     const warning = page.locator('[data-answer-key="lastName"]').locator("xpath=following-sibling::p[contains(@class,'portal-overflow-warning')]");
@@ -214,6 +217,9 @@ test.describe("Journey 8: BI-form wizard + assisted-completion intake", () => {
     const stillDraft = d1Json(`SELECT status FROM bi_form_submissions WHERE id = '${beforeConfirm[0].bi_form_submission_id}'`);
     expect(stillDraft[0].status).toBe("draft");
 
+    // required now: the passport page, then consent + signature (Dec 2026)
+    await uploadFictionalPassportIfOffered(page);
+    await signCertificationIfOffered(page);
     await page.click(".portal-assist-confirm-submit");
     await expect(page.locator("text=marked the unanswered questions")).toBeVisible({ timeout: 15_000 });
 

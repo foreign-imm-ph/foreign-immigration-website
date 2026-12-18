@@ -102,7 +102,7 @@ async function charsOf(page, key) {
 // upload control (a tiny fictional JPEG), then the certification --
 // consent, printed name, a drawn signature, "Sign".
 const FICTIONAL_JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(120, 7)]);
-async function completeSubmissionPrerequisitesUi(page, { signerName = "FICTIONAL TESTER" } = {}) {
+async function completeSubmissionPrerequisitesUi(page, { signerName = "FICTIONAL TESTER", inPerson = false } = {}) {
   const pp = page.locator(".portal-bi-form-passport-upload");
   if (await pp.count()) {
     await pp.setInputFiles({ name: "fictional-passport.jpg", mimeType: "image/jpeg", buffer: FICTIONAL_JPEG });
@@ -113,6 +113,11 @@ async function completeSubmissionPrerequisitesUi(page, { signerName = "FICTIONAL
   await consent.check();
   const name = page.locator('[data-fif-signer-name="applicant"]');
   if (!(await name.inputValue())) await name.fill(signerName);
+  if (inPerson) {
+    await page.click("[data-fif-sign-in-person]");
+    await expect(page.locator('[data-fif-signatory="applicant"] [data-fif-signed="in_person"]')).toBeVisible({ timeout: 15_000 });
+    return;
+  }
   const pad = page.locator('[data-fif-signatory="applicant"] [data-fif-pad]');
   await pad.scrollIntoViewIfNeeded();
   const b = await pad.boundingBox();
@@ -124,4 +129,19 @@ async function completeSubmissionPrerequisitesUi(page, { signerName = "FICTIONAL
   await expect(page.locator('[data-fif-signatory="applicant"] [data-fif-signed]')).toBeVisible({ timeout: 15_000 });
 }
 
-module.exports = { formModel, hasRealOriginal, installFormAssets, openInteractive, submissionRow, charsOf, realFile, completeSubmissionPrerequisitesUi };
+// The same prerequisites through the API (for tests that submit by API):
+// a fictional passport JPEG and a canvas-drawn fictional signature.
+async function completeSubmissionPrerequisitesApi(page, submissionId, signerName = "FICTIONAL TESTER") {
+  return page.evaluate(async ({ id, name }) => {
+    const jpeg = new Uint8Array(124); jpeg.set([0xff, 0xd8, 0xff, 0xe0]);
+    const up = await fetch(window.PORTAL_API_BASE + `/api/bi-forms/${id}/documents?documentType=passport_bio`, { method: "POST", credentials: "include", headers: { "X-Filename": "fictional-passport.jpg" }, body: jpeg });
+    const c = document.createElement("canvas"); c.width = 240; c.height = 80;
+    const g = c.getContext("2d"); g.lineWidth = 3; g.beginPath(); g.moveTo(10, 40);
+    for (let i = 1; i < 12; i++) g.lineTo(10 + i * 18, i % 2 ? 15 : 65);
+    g.stroke();
+    const sig = await window.portalFetch(`/api/bi-forms/${id}/signatures`, { method: "POST", body: JSON.stringify({ role: "applicant", method: "electronic", consent: true, signerName: name, imagePng: c.toDataURL("image/png") }) });
+    return [up.status, sig.status];
+  }, { id: submissionId, name: signerName });
+}
+
+module.exports = { formModel, hasRealOriginal, installFormAssets, openInteractive, submissionRow, charsOf, realFile, completeSubmissionPrerequisitesUi, completeSubmissionPrerequisitesApi };

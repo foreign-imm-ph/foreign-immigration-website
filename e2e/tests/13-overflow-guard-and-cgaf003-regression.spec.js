@@ -94,7 +94,9 @@ async function fillQuestionnaireWithOneOverlongField(page, overflowKey, overlong
           }
         } else {
           const current = await field.inputValue();
-          if (!current) await field.fill(key === overflowKey ? overlongValue : "X");
+          // date boxes take a real calendar date (validated since Dec 2026)
+          const placeholder = await field.getAttribute("placeholder");
+          if (!current) await field.fill(key === overflowKey ? overlongValue : placeholder === "DD" ? "15" : placeholder === "YYYY" ? "1990" : "X");
         }
       }
     }

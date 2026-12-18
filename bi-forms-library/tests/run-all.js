@@ -444,10 +444,12 @@ for (const formId of FORM_IDS) {
     const bindings = questionnaire.fieldBindings || {};
 
     const customerFields = fieldsForAudience(coordinateMap, "customer");
-    const charBoxKeys = Object.keys(customerFields.charBoxFields);
+    // a character grid (not a continuous line); long enough that even the
+    // adaptive two-per-box fitting (char-fit.js) cannot place it legibly
+    const charBoxKeys = Object.keys(customerFields.charBoxFields).filter((k) => coordinateMap.charBoxFields[k].layout !== "continuous");
     const targetKey = charBoxKeys[0];
     const nBoxes = coordinateMap.charBoxFields[targetKey].colsPt.length - 1;
-    const overlongValue = "X".repeat(nBoxes + 5);
+    const overlongValue = "X".repeat(nBoxes * 2 + 5);
     const data = Object.assign({}, sampleData, { [targetKey]: overlongValue });
 
     const staffDoc = await buildStaffDocument(originalBytes, coordinateMap, bindings, data);
@@ -475,11 +477,11 @@ for (const formId of FORM_IDS) {
     const { coordinateMap, questionnaire, sampleData } = loadFormConfig(formId);
     const originalBytes = fs.readFileSync(originalPath);
     const customerFields = fieldsForAudience(coordinateMap, "customer");
-    const targetKey = Object.keys(customerFields.charBoxFields)[0];
+    const targetKey = Object.keys(customerFields.charBoxFields).filter((k) => coordinateMap.charBoxFields[k].layout !== "continuous")[0];
     const nBoxes = coordinateMap.charBoxFields[targetKey].colsPt.length - 1;
     const { canvasPng: backgroundPngBytes } = await composeCustomerCanvas(originalBytes, coordinateMap, 300);
 
-    const overlongData = Object.assign({}, sampleData, { [targetKey]: "X".repeat(nBoxes + 5) });
+    const overlongData = Object.assign({}, sampleData, { [targetKey]: "X".repeat(nBoxes * 2 + 5) });
     const overlong = await buildComposedSvg(coordinateMap, questionnaire, overlongData, backgroundPngBytes);
     assert.ok(overlong.overflowFields.some((o) => o.key === targetKey), "expected the overlong value to be flagged first");
 
