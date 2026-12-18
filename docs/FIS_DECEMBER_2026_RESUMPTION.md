@@ -4,6 +4,25 @@ Autonomous session, 11–12 December 2026, on `claude/fis-website-planning-r52si
 Supersedes the "Exact next steps for Saturday" in `FIS_SMART_FORMS_HANDOVER.md`
 (October); the release plan is `FIS_PRODUCTION_INTEGRATION_AND_RELEASE.md` §15.
 
+## Update 6 — 18 December 2026: owner UAT corrections implemented, on staging (owner acceptance NOT complete)
+
+The owner tested BOC04.QF.001 and 2014-13-006 on staging (Safari, macOS) and
+sent 13 consolidated corrections. All are implemented as shared engine /
+renderer / server rules (all 14 forms), verified locally with the real form
+assets and fictional data, and deployed to **staging only**. Full record —
+correction matrix, the Travel Records root cause, verification, deployment,
+fresh test links and the decisions still needing the owner — in
+`FIS_STAGING_ACCEPTANCE_DECEMBER_2026.md` § "Round 2".
+
+**RESUME POINT:** the owner resumes manual acceptance testing on staging
+(Round 2 section, test steps and links). Then fix only genuine release-
+blocking defects; the sixth production release follows only on explicit
+owner approval. New for production when approved: migration
+`0023_bi_form_passport_and_signatures.sql` (staging got the same SQL applied
+directly — its `d1_migrations` table is empty, see Update 5), the
+`SESSION_COOKIE_HOST_ONLY` var stays staging-only, and no R2 asset changed
+in this round.
+
 ## Update 5 — 15 December 2026: deployed to STAGING, smoke-tested (production untouched)
 
 Staging Worker `fis-backend-staging` version `d8f6391f-74b6-4824-99b2-1c3b0b4ebce4`,

@@ -68,9 +68,62 @@ Fix (shared, every form):
 | Engine `interactive-layout.test.js` | 83/83 |
 | Engine `uat-corrections.test.js` (new) | 17/17 |
 | Worker vitest | 383 passed, 2 skipped, 4 todo |
-| Browser journeys (all, real assets) | E2E_RESULT |
+| Browser journeys (all 73, real assets, incl. new journey 20) | 73/73 passed |
 
-ROUND2_DEPLOYMENT
+### Staging deployment (round 2, 18 Dec 2026)
+
+| Item | Value |
+|---|---|
+| Code | branch `claude/fis-website-planning-r52sii`, commits `61f0147`, `7ffeabb`, `c18231b` (+ this handover) |
+| Staging Worker | `fis-backend-staging` version `f449eb1a-93d9-4944-9efb-de90824a8212` (previous round 1: `d8f6391f-…`; bindings re-verified: staging D1 and staging R2 only) |
+| Staging site | Pages `fis-staging` deployment `935bf6d5` (`https://935bf6d5.fis-staging.pages.dev`), served at `https://staging.foreignimmigration.ph`; built files identical to source (`char-fit.js`, `interactive-form.js`) |
+| Staging D1 | migration `0023_bi_form_passport_and_signatures.sql` applied directly (`documents.document_type`, `bi_form_signatures`) -- staging's `d1_migrations` table is empty, so `migrations apply` is still not used there |
+| Staging R2 | no asset changed this round; all 28 backgrounds re-downloaded and re-verified against the private manifest: 28/28 |
+| Production | untouched (no merge, no deploy, no production D1/R2/DNS/Access change) |
+
+Staging smoke tests (fictional data, live staging Worker): **29/29 passed**
+— customer sign-in; 2014-13-002 interactive form with the customer
+background (manifest hash); N/A rule; passport page through its own control;
+consent + electronic signature; submission; BOC04.QF.001 two-page redacted
+background; separation (another customer's assets, traversal, originals,
+staff backgrounds → 404; staff paths → Access login; unauthenticated → 401);
+phone emulation; catalogue and portal pages. Plus the owner's exact Travel
+Records case through the live staging API: arrival only with one delegated
+cell → only `trips[0].departureMonth` / `departureYear` reported; with "not
+yet departed" → only the passport and signature remain; the stored help
+request is exactly `trips[0].arrivalFlight`.
+
+Fresh single-use sign-in links (7 days, fictional "Owner Acceptance Tester"
+customers; one desktop + one phone link each for 2014-13-002, BOC04.QF.001,
+2014-13-006, 2021-03-001, ARD04.QF.003) were handed over in the session, not
+in this repository.
+
+### What to test (owner, Safari on macOS and a real iPhone)
+
+1. **2014-13-006** — fill trip 1 arrival only; tick "I'm not sure" on one
+   cell (only that cell is outlined); cancel it; tick "I have not left the
+   Philippines since this arrival"; leave flight numbers blank on trip 2;
+   add an additional trip below; review: passport + sign; submit.
+2. **BOC04.QF.001** — click into the middle of a name and correct one
+   letter; type a very long surname (two per box, one size); a long e-mail
+   (one line, exact case); aliases start in the first box; spouse aliases on
+   their own rows; "more than two children" → add one; the representative
+   block shows "completed by FIS"; review: passport, certification,
+   applicant signature (petitioner optional); submit.
+3. **Staff portal** (`https://staging-api.foreignimmigration.ph/staff/`) —
+   open the BOC04 submission: tasks (supplementary children form,
+   petitioner signature), signatures and passport, choose Method of
+   Application, enter accreditation number and representative name,
+   approve, open the staff PDF (signature over printed name, date, consent
+   names, consent tick box).
+4. **Processing option** — the radio no longer touches "Express Processing".
+
+Emulation vs real devices: everything above was verified in Chromium
+(desktop and the iPhone 13 profile). Safari/WebKit and real-device behaviour
+(on-screen keyboard, signature drawing with a finger, date picker, file
+picker / camera for the passport photo) still need the owner's real-device
+pass. Native-speaker review remains **pending**.
+
 
 ### Decisions genuinely requiring the owner
 

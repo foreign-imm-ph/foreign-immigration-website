@@ -423,3 +423,39 @@ staff routes.
 
 Mobile checks are Chromium emulation only. Real devices and WebKit/Safari
 are not verified.
+
+## 11. Owner acceptance corrections (18 Dec 2026) — architecture notes
+
+- **One fitting implementation** — `bi-forms-library/engine/lib/char-fit.js`
+  (UMD). The PDF engine (`pdf-fields.js`), the live preview
+  (`svg-compose.js`) and the browser editor all call it; the site serves the
+  same file as `/assets/js/char-fit.js` (Eleventy passthrough) and the Worker
+  serves its factory to staff as `/staff/assets/char-fit.js`. Helvetica AFM
+  widths (identical to pdf-lib, unit-tested). Per-field `fitPolicy`
+  (`adaptive` | `strict`, default from key/label) and `layout: "continuous"`
+  / `textCase` in `coordinate-map.json`; `pdf-fields-meta.js` derives them.
+- **Assistance keys** — `__unsureFields` holds `dataKey` (ordinary),
+  `group[i].subKey` (one cell) or `group` (legacy / classic, whole group).
+  `validateAnswers(q, answers, { exempt })` exempts exactly those;
+  `completeness.customerSubmissionErrors` is the one submit rule; the
+  renderer mirrors it (`entryMissing`, `questionMissing`).
+- **Row flags** — repeatable groups may declare `rowNotApplicable`
+  (`{ key, subKeys, labels }`); flagged cells are not applicable, printed
+  blank (`dropInapplicableAnswers`).
+- **Ownership** — `completeness.sanitizeCustomerAnswers` on every customer
+  save and `customerOwnedAnswers` at generation; staff-owned checkbox
+  choices are one staff answer (`staffOwnedFields(coordinateMap,
+  questionnaire)` → `coll: "checkboxGroup"`).
+- **Certification and signatures** — `coordinate-map.json
+  signatureBlock.electronic` (signatories, printed-name sources, date line,
+  consent blanks and tick box, `sworn`); `signature-config.js` (pure) and
+  `signatures.js` (drawing, pdf-lib); records in `bi_form_signatures`
+  (migration 0023), bound to an answers hash and withdrawn on change;
+  `FisInteractiveForm.mountCertification` is the one UI for the interactive
+  review, the classic review and the assisted review.
+- **Passport** — `documents.document_type = 'passport_bio'` via
+  `POST /api/bi-forms/:id/documents?documentType=passport_bio`; required at
+  submit (`hasPassportUpload`).
+- **Sections** may declare `intro` (vocabulary `intros`) and `extras`
+  (questions asked below the form in that step, e.g. additional trips /
+  children); `supplementaryQuestionIds` excludes extras.
