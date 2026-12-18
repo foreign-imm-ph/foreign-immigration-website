@@ -69,6 +69,7 @@ Fix (shared, every form):
 | Engine `uat-corrections.test.js` (new) | 17/17 |
 | Worker vitest | 383 passed, 2 skipped, 4 todo |
 | Browser journeys (all 73, real assets, incl. new journey 20) | 73/73 passed |
+| CI (GitHub Actions, synthetic stand-in assets, no originals) | success on `7ced74c` (job limit raised to 40 min; the earlier cancelled run hit the 20-min limit) |
 
 ### Staging deployment (round 2, 18 Dec 2026)
 
