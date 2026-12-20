@@ -40,6 +40,7 @@ function nameArea(line, kind) {
     maxPt: line.maxNamePt || (blank ? 9 : undefined),
     minPt: line.minNamePt || (blank ? 5 : 7),
     padPt: blank ? 1.5 : 4,
+    fallback: blank ? "single-line" : undefined,
   };
 }
 

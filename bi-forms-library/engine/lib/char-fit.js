@@ -241,7 +241,7 @@
    * font size for both. Never truncated or abbreviated; if even the minimum
    * size cannot hold the complete text, `fits` is false (staff review).
    * @param {string} text
-   * @param {{widthPt:number, clearAbovePt:number, maxPt?:number, minPt?:number, padPt?:number}} area
+   * @param {{widthPt:number, clearAbovePt:number, maxPt?:number, minPt?:number, padPt?:number, fallback?:"single-line"}} area
    * @returns {{lines:string[], sizePt:number, lineGapPt:number, fits:boolean, mode:"single"|"two-line"}}
    */
   function fitName(text, area) {
@@ -253,7 +253,9 @@
     var min = area.minPt || 7;
     var GAP = 1.15;
     var CAP = 0.72;
-    function heightFor(n, s) { return s * CAP + (n - 1) * s * GAP; }
+    // the bottom line sits 1.5pt above the rule; the top line's capitals
+    // must stay inside the measured clear space
+    function heightFor(n, s) { return 1.5 + s * CAP + (n - 1) * s * GAP; }
     function largest(widths, n) {
       for (var s = max; s >= min - 1e-9; s -= STEP) {
         var ok = heightFor(n, s) <= clear - 1 + 1e-9;
@@ -281,7 +283,15 @@
     var comfortable = Math.max(min, max * 0.85);
     if (s1 !== null && (s1 >= comfortable - 1e-9 || s2 === null || s1 >= s2)) return { lines: [text], sizePt: s1, lineGapPt: s1 * GAP, fits: true, mode: "single" };
     if (s2 !== null) return { lines: best.lines, sizePt: s2, lineGapPt: s2 * GAP, fits: true, mode: "two-line" };
-    // cannot be held legibly: complete text at the minimum size, flagged
+    // cannot be held legibly: the complete text is still printed (never cut)
+    // and flagged for staff. Inside running text (a consent blank) it stays
+    // on one line within the blank, however small, so it never runs into
+    // the printed wording around it; on a signature line it uses two lines
+    // at the minimum size.
+    if (area.fallback === "single-line") {
+      var sz = Math.max(2, Math.floor(Math.min(avail / unit, (clear - 2.5) / CAP) / STEP) * STEP);
+      return { lines: [text], sizePt: sz, lineGapPt: sz * GAP, fits: false, mode: "single" };
+    }
     return { lines: best ? best.lines : [text], sizePt: min, lineGapPt: min * GAP, fits: false, mode: best ? "two-line" : "single" };
   }
 
