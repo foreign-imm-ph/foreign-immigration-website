@@ -459,3 +459,37 @@ are not verified.
 - **Sections** may declare `intro` (vocabulary `intros`) and `extras`
   (questions asked below the form in that step, e.g. additional trips /
   children); `supplementaryQuestionIds` excludes extras.
+
+## 12. Round 3 refinements (20 Dec 2026) — architecture notes
+
+- **Grid typography (`char-fit.js`, VERSION 2).** `fitGrid` returns one
+  `mode` for the whole field — `single`, `shared` (a narrow mark shares its
+  letter's box, only when that alone fits) or `paired` (box *j* holds
+  characters 2*j*, 2*j*+1 in two equal half-slots) — and, per cell,
+  `glyphs: [{text, start, end, cx, x0, x1}]` in absolute points. The PDF
+  (`pdf-fields.js`), the live preview (`svg-compose.js`) and the browser
+  editor all draw glyph runs centred on `cx`; the editor's caret maps
+  through the same glyph extents (`caretFromX` / `xFromCaret`). The earlier
+  per-box merge optimiser is gone.
+- **Printed names (`fitName`).** Inputs: the line's width and its measured
+  `clearAbovePt` (new property on every signature, printed-name and consent
+  line in `coordinate-map.json`, measured on the originals). Output: one or
+  two balanced lines at one size. Consent blanks use `fallback:
+  "single-line"` so an unfittable name never runs into the form's wording.
+  `signature-config.js signatureTextPlan()` is the single plan used to draw
+  (`signatures.js`), to show FIS's fixed text in both editors
+  (`layout.fixedTexts`) and the customer preview, and to flag what does not
+  fit (`signatureTextIssues`).
+- **Readiness (`worker/src/lib/biFormReadiness.js`).** `computeReadiness`
+  → `{stage, sections[{key,label,items[{level: blocking|confirm|info}]}],
+  blocking, confirmations}`. Rendered in both staff views; `approveBiForm`
+  refuses blocking items and requires a `confirm=<id>` form value for every
+  confirmation, recorded in the status-history note.
+- **Legacy answers.** `completeness.js upgradeLegacyAnswers` converts an
+  answer saved under a key a form has since split (ADM05 `dateRequested` →
+  day/month/year) on read and on save; nothing is invented when the old value
+  is not a readable date.
+- **Audit tooling** (outside the repository, scratchpad): a 288-dpi grid
+  audit comparing printed dividers with `colsPt`, and a rule finder for
+  signature lines. The repository keeps the invariants as tests: signature
+  areas never overlap customer fields; customer hit areas never overlap.

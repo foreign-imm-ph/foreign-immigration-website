@@ -5,6 +5,140 @@ production deploy, no production R2/D1 writes, no DNS/Access/secret changes, no 
 changed, no emails sent, no payments processed). One read-only `SELECT` of the
 production catalogue was run for the commercial-readiness summary below.
 
+## Round 3 — consolidated refinements (20 Dec 2026)
+
+The owner reviewed the round-2 screenshots and PDF specimens and asked for 18
+refinements. All were implemented as shared rules (engine, renderer, server —
+one implementation for all 14 forms), verified locally against the real
+official originals and backgrounds with fictional data, and deployed to
+**staging only**. Owner acceptance is **not** complete.
+
+### Corrections
+
+| # | Request | What changed |
+|---|---|---|
+| 1 | Uniform character-box typography | `char-fit.js` now chooses ONE mode per field: one character per box; one per box with a punctuation mark sharing its letter's box (only when that alone fits); or **paired** — every box holds two consecutive characters in two equal slots along the whole line, one size, one spacing (a last box with one remaining character is the only exception). Word spaces keep their slot; nothing is added or cut; below 5pt the answer is flagged for staff. Strict fields (dates, passport/ACR/ID numbers, phone numbers, flight numbers) never pair. Glyph positions are shared by the PDF, the live preview and the editor caret. |
+| 2 | Printed names and signatures | `fitName`: centred, sized from each line's **measured** width and clear space (default up to 12pt, minimum 7pt on signature lines), two balanced lines broken between words or after a hyphen, one size for both; never truncated; flagged when even that fails. The signature keeps its proportions and crosses only the upper part of the top name line. Signature/date/consent lines were re-measured on every original — see "Defects found". |
+| 3 | E-mail and unboxed fields | Kept; CGAF-003-Rev 2's e-mail was also a plain rectangle and is now a continuous line (14 such fields in all). |
+| 4 | Field mapping | BOC04.QF.001 alias rows verified in the browser (each line selects itself, first box first). An automated pixel audit of every grid field against the originals at 288 dpi found and fixed the defects listed below; a test now asserts that no two customer hit areas overlap. |
+| 5 | Text editing | Kept and re-verified with paired lines: clicking the right half of a paired box puts the caret between those two characters; insert, Backspace, Shift-select and replace work. |
+| 6 | Passport | The owner's wording, six languages, on the upload panel and the review step; server enforcement unchanged; staff approval now also refuses a missing passport. |
+| 7 | Assistance and validation | Kept; "ready to submit" is removed when the server refuses, so it never appears beside a refusal. |
+| 8 | Travel Records | "I have not left the Philippines since this arrival" is now its own trip-level block ("Entry N as a whole") in the editor; additional trips are fully optional (a year alone is accepted). |
+| 9 | Additional children | Kept; the supplementary form is now a readiness item staff must confirm at approval, separate from missing answers. |
+| 10 | Representative | FOREIGN IMMIGRATION SERVICES is printed on every copy (staff document and customer preview) and shown read-only in both editors, with adaptive sizing. Individual accreditation number / representative name stay staff-owned. |
+| 11 | Dates | Kept; ADM05.QF.001 dates corrected (below). |
+| 12 | Guidance | Field hints now describe the field's real behaviour (strict one-per-box, two-per-box when long, or continuous line). |
+| 13 | Processing option | Unchanged (already corrected). |
+| 14 | Staff readiness | New Readiness card in both staff views: stage (*Customer submission accepted — staff review required* / *Ready for final approval* / *Approved — ready for filing*) and categories (customer information, FIS assistance, staff-owned, signatures, supplementary documents, supporting documents, rendering/overflow, government-reserved). Approval refuses every blocking item and needs an explicit, recorded tick for each operational item (a signature still to be given or re-given, the supplementary children form, additional trips, a printed name that does not fit). "No outstanding issues" no longer appears. |
+| 15 | Languages | 6 new/changed strings × 6 languages (103 keys per language, all present). Native-speaker review still pending. |
+
+### Defects found while doing this (fixed)
+
+- **CGAF-003-Rev 2:** round 2 had pointed the applicant's electronic signature
+  at BI's own *Recommending Approval* line (the form has no applicant
+  signature or certification). Withdrawn: no signature is collected or drawn
+  for this form.
+- **Signature/date lines 6–17pt off the printed rule:** 2014-08-015,
+  2021-03-001, ADM05.QF.001, ARD04.QF.003 (also its consent blanks) and
+  CGAF-002-Rev3 (names would have printed under the captions); smaller
+  offsets elsewhere. All now sit on the measured rule.
+- **Signing date over customer fields:** 2014-01-011 (top Date) and ADM05
+  (Date Requested) — removed; those forms have no signing-date line.
+- **ADM05.QF.001:** Date of Birth started one box early (typing began in blank
+  space); Date Requested mapped 8 of its 9 cells. Both now DD/MMM/YYYY on the
+  printed ticks; an earlier single-field draft is converted automatically.
+- **CCS-A-NTSP-2016 Landline/Mobile** (staff fields) sat 16–20pt below their
+  boxes.
+- **Grids shorter than printed:** Place of Issuance on BOC04.QF.001 (+1),
+  CGAF-002-Rev3 (+6), CGAF-003-Rev 2 (+1); CGAF-003 *Relationship with the
+  Applicant* (22 → 42 boxes).
+- Overlapping hit areas: BOC04.QF.002 spouse aliases, 2021-03-001 civil
+  status boxes.
+- Browser vs PDF: a single last character in a paired box was centred in the
+  whole box on screen but in its left half in the PDF (fixed; caught by the
+  new journey).
+
+### Verification (local, real form assets, fictional data)
+
+| Suite | Result |
+|---|---|
+| Engine `run-all.js` (real originals) | 274 tests: 246 pass, 0 fail, 28 skipped |
+| Engine `interactive-layout.test.js` + `uat-corrections.test.js` | 105/105 (uat: 22, incl. 6 new) |
+| Worker vitest | 385 passed, 2 skipped, 4 todo (incl. readiness and approval-confirmation tests) |
+| Browser journeys (real assets, incl. new journey 21) | one consolidated run: 71/76 passed; the 5 failures were the new safeguards exposing two genuine defects (Readiness did not refresh after a staff save; a finished passport upload wiped a just-ticked consent) plus two test updates (journey 13 now sees the overflow before clicking; CGAF-003 has no signature step). After the fixes the affected journeys — 13, all of 19 (14 forms), 20, 21 — were re-run: 34/34 |
+| CI | the run on `ce96046` failed on exactly those journey-19 issues (fixed in `fe08b93`, `ba6811f`); see the resumption log for the result on the final commit |
+
+Specimens (fictional data, real originals — kept outside the repository and
+sent in the session): uniform paired lines, long names with spaces and
+punctuation, a long e-mail (BOC04.QF.001); printed names — short, moderate
+single line, two balanced lines, natural overlap, exceptionally long
+(flagged); ADM05 dates and consent; IRD04 consent blanks; customer and staff
+screenshots from journey 21.
+
+### Staging deployment (round 3)
+
+| Item | Value |
+|---|---|
+| Code | branch `claude/fis-website-planning-r52sii`: `a8a71a5`, `cb6499e`, `8b7a098`, `ce96046`, `fe08b93`, `ba6811f` (+ this handover) |
+| Staging Worker | `fis-backend-staging` version `614b6499-f170-464d-a0ae-cd0b96754cd8` (previous: `f449eb1a-…`); dry run confirmed staging D1 / staging R2 bindings only |
+| Staging site | Pages `fis-staging` deployment `624f2ce0` (`https://624f2ce0.fis-staging.pages.dev`), served at `https://staging.foreignimmigration.ph`; built with `STAGING_API_BASE`; built renderer and fitting files byte-identical to source; 3 changed files uploaded |
+| Staging D1 | no migration this round (no schema change); only fictional test customers/orders created by the checks below |
+| Staging R2 | unchanged (the corrections are coordinates and code; backgrounds are unaffected) |
+| Production | untouched — no merge, no deploy, no production D1/R2/DNS/Access/price change |
+
+Staging smoke tests (live staging Worker, fictional data): **29/29**. Round-3
+live checks: **6/6** — Travel Records with two trips, no flight numbers, the
+latest not departed, one FIS-assisted cell and a year-only extra trip leaves
+only the passport and signature outstanding; BOC04.QF.001 shows FOREIGN
+IMMIGRATION SERVICES read-only, names adaptive / passport strict / e-mail a
+line, aliases start at the first box, Place of Issuance has its 23 boxes; the
+new staff readiness endpoint is behind Cloudflare Access.
+
+Ten fresh single-use links (7 days; 2014-13-002, BOC04.QF.001, 2014-13-006,
+2021-03-001, ARD04.QF.003 — desktop and phone) were handed over in the
+session, not in this repository.
+
+### What to test (owner)
+
+1. **BOC04.QF.001** — type a surname longer than 42 boxes: the whole line
+   switches to two characters per box, evenly; shorten it and it returns to
+   one per box. Click between two characters of a paired box and correct
+   one. Click each alias line's first box. The representative consent line
+   shows FOREIGN IMMIGRATION SERVICES (read-only).
+2. **2014-13-006** — two trips, no flight numbers, "not departed" on the
+   latest trip (its own block), one cell left to FIS, an additional trip
+   with only a year; passport; sign; submit.
+3. **Staff portal** — the Readiness card on the submission; resolve the
+   help request, complete staff fields; tick the confirmations; approve;
+   open the staff PDF (printed name sizes, signature placement, consent
+   names).
+4. ADM05.QF.001 is not offered as a staging test service; its corrected
+   dates are covered by journey 19 and the PDF specimen.
+
+Emulation vs real devices: Chromium only (desktop, iPhone 13 profile). Real
+Safari/iPhone behaviour (finger signing, on-screen keyboard with the
+bottom sheet, date picker, camera/file picker) still needs the owner's
+real-device pass.
+
+### Decisions for the owner (new this round, plus the four still open)
+
+1. **Staff completing a field the customer left to FIS changes the answers
+   the customer signed**, so the electronic signature no longer prints and
+   approval asks staff to confirm a new or in-person signature. This is the
+   conservative reading; the alternative is to treat FIS-completed delegated
+   fields as covered by the customer's signature.
+2. **IRD04.QF.004 consent blanks are tiny** (the form's own text is about
+   6pt): "FOREIGN IMMIGRATION SERVICES" fits its 62pt blank only at about
+   3.3pt. It is printed complete inside the blank and flagged for staff on
+   every IRD04 application. Options: accept; approve an abbreviation; or
+   staff hand-print it.
+3. **CGAF-003-Rev 2 has no applicant signature or certification line** — no
+   electronic signature is collected for it. Confirm.
+4.–7. Still open from round 2: representative identity / accreditation
+   number; 2021-03-001 sworn application (e-signing or in person only);
+   a separate petitioner signing link; printed names on the customer copy.
+
 ## Round 2 — owner UAT corrections (18 Dec 2026)
 
 The owner tested BOC04.QF.001 and 2014-13-006 in Safari on macOS on 16–17 Dec

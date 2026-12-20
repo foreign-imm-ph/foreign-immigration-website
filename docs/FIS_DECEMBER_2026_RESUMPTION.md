@@ -4,6 +4,26 @@ Autonomous session, 11–12 December 2026, on `claude/fis-website-planning-r52si
 Supersedes the "Exact next steps for Saturday" in `FIS_SMART_FORMS_HANDOVER.md`
 (October); the release plan is `FIS_PRODUCTION_INTEGRATION_AND_RELEASE.md` §15.
 
+## Update 7 — 20 December 2026: round-3 refinements implemented, on staging (owner acceptance NOT complete)
+
+The owner's 18 consolidated refinements (uniform two-per-box typography,
+adaptive printed names and signature placement, continuous fields, field
+mapping, editing, passport wording, assistance/validation, Travel Records,
+additional children, representative line, dates, guidance, processing
+option, staff readiness and approval safeguards, languages) are implemented
+as shared rules, verified locally with the real form assets and fictional
+data, and deployed to **staging only** (Worker `614b6499-…`, Pages
+`624f2ce0`). Doing so also found and fixed real mapping defects (signature
+lines on five forms, ADM05 dates, NTSP phone boxes, four short grids, the
+CGAF-003 signature pointed at a BI-only line). Full record:
+`FIS_STAGING_ACCEPTANCE_DECEMBER_2026.md` § "Round 3".
+
+**RESUME POINT:** the owner's next manual acceptance pass on staging (Round 3
+test steps, fresh links in the session) and the seven owner decisions listed
+there. No new migration this round; production still needs migration 0023
+from round 2 when the sixth release is approved. CI: confirm the run on the
+final round-3 commit is green before any release.
+
 ## Update 6 — 18 December 2026: owner UAT corrections implemented, on staging (owner acceptance NOT complete)
 
 The owner tested BOC04.QF.001 and 2014-13-006 on staging (Safari, macOS) and

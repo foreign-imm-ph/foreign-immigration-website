@@ -86,3 +86,10 @@ Points for the native reviewer:
    applicants know from BI practice.
 3. **"Not yet departed".** Confirm the row flag reads naturally and is not
    mistaken for "I will not depart".
+
+## Addendum — round 3 (20 Dec 2026)
+
+New or changed customer strings, machine-drafted in all six languages and
+awaiting native-speaker review: `passportExplain` and `passportWhy` (the
+owner's passport wording), `boxesHintAdaptive`, `lineHint`, `rowFlagHead`.
+English is the owner's text where the owner supplied it.
