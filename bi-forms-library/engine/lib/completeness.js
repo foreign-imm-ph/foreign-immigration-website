@@ -152,8 +152,32 @@ function validAssistanceKey(questionnaire, key) {
   return qs.some((x) => x.dataKey === key || x.groupDataKey === key);
 }
 
+// Answers saved under a key a form no longer uses (a single field later
+// split into the BI day / month / year parts). Converted when read or
+// saved, so an earlier draft keeps its value; never invented when the old
+// value cannot be read as a date.
+const LEGACY_DATE_SPLITS = {
+  "ADM05.QF.001": { dateRequested: ["dateRequestedDay", "dateRequestedMonth", "dateRequestedYear"] },
+};
+function upgradeLegacyAnswers(questionnaire, answers) {
+  const splits = LEGACY_DATE_SPLITS[questionnaire && questionnaire.formId];
+  if (!splits || !answers || typeof answers !== "object") return answers;
+  let out = answers;
+  for (const [from, [d, m, y]] of Object.entries(splits)) {
+    const v = answers[from];
+    if (typeof v !== "string" || answers[d] || answers[m] || answers[y]) continue;
+    const hit = /^\s*(\d{1,2})[\s/-]*([A-Za-z]{3})[A-Za-z]*[\s/-]*(\d{4}|\d{2})\s*$/.exec(v);
+    if (!hit) continue;
+    out = { ...out };
+    out[d] = hit[1].padStart(2, "0");
+    out[m] = hit[2].toUpperCase();
+    out[y] = hit[3].length === 2 ? `20${hit[3]}` : hit[3];
+  }
+  return out;
+}
+
 function sanitizeCustomerAnswers(questionnaire, incoming, existing) {
-  const src = incoming && typeof incoming === "object" && !Array.isArray(incoming) ? incoming : {};
+  const src = upgradeLegacyAnswers(questionnaire, incoming && typeof incoming === "object" && !Array.isArray(incoming) ? incoming : {});
   const out = {};
   const allowed = customerQuestionKeys(questionnaire);
   const groups = new Map((questionnaire.questions || []).filter((q) => q.type === "repeatable-group").map((q) => [q.groupDataKey, q]));
@@ -192,6 +216,7 @@ function customerSubmissionErrors(questionnaire, answers) {
 }
 
 module.exports = {
+  upgradeLegacyAnswers,
   approvalBlockers, hasBlockers, dropInapplicableAnswers, labelOf, labelOfError,
   sanitizeCustomerAnswers, customerOwnedAnswers, customerSubmissionErrors, customerQuestionKeys, CUSTOMER_RESERVED, SERVER_MANAGED,
 };

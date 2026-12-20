@@ -1,6 +1,8 @@
 {
   "note": "100% FICTIONAL applicant for test/review purposes only. No real person.",
-  "dateRequested": "17OCT26",
+  "dateRequestedDay": "17",
+  "dateRequestedMonth": "OCT",
+  "dateRequestedYear": "2026",
   "purpose": "For employment application requirements.",
   "lastName": "NAKAMURA",
   "otherNameAlias": "N/A",

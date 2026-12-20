@@ -10,11 +10,25 @@
   },
   "questions": [
     {
-      "id": "dateRequested",
+      "id": "dateRequestedDay",
       "type": "text",
-      "dataKey": "dateRequested",
-      "labels": { "en": "Date Requested", "zh-CN": "申请日期", "zh-Hant": "申請日期", "ko": "신청일", "ja": "申請日", "vi": "Ngày yêu cầu" },
-      "forFields": ["dateRequested"]
+      "dataKey": "dateRequestedDay",
+      "labels": { "en": "Date Requested - DD", "zh-CN": "申请日期 - 日", "zh-Hant": "申請日期 - 日", "ko": "신청일 - 일", "ja": "申請日 - 日", "vi": "Ngày yêu cầu - Ngày" },
+      "forFields": ["dateRequestedDay"]
+    },
+    {
+      "id": "dateRequestedMonth",
+      "type": "text",
+      "dataKey": "dateRequestedMonth",
+      "labels": { "en": "Date Requested - MMM", "zh-CN": "申请日期 - 月", "zh-Hant": "申請日期 - 月", "ko": "신청일 - 월", "ja": "申請日 - 月", "vi": "Ngày yêu cầu - Tháng" },
+      "forFields": ["dateRequestedMonth"]
+    },
+    {
+      "id": "dateRequestedYear",
+      "type": "text",
+      "dataKey": "dateRequestedYear",
+      "labels": { "en": "Date Requested - YYYY", "zh-CN": "申请日期 - 年", "zh-Hant": "申請日期 - 年", "ko": "신청일 - 년", "ja": "申請日 - 年", "vi": "Ngày yêu cầu - Năm" },
+      "forFields": ["dateRequestedYear"]
     },
     {
       "id": "purpose",

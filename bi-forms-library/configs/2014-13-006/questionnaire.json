@@ -581,6 +581,7 @@
           "required": false
         },
         {
+          "required": false,
           "id": "arrivalMonth",
           "type": "text",
           "dataKey": "arrivalMonth",
@@ -594,6 +595,7 @@
           }
         },
         {
+          "required": false,
           "id": "arrivalYear",
           "type": "text",
           "dataKey": "arrivalYear",
@@ -635,6 +637,7 @@
           "required": false
         },
         {
+          "required": false,
           "id": "departureMonth",
           "type": "text",
           "dataKey": "departureMonth",
@@ -648,6 +651,7 @@
           }
         },
         {
+          "required": false,
           "id": "departureYear",
           "type": "text",
           "dataKey": "departureYear",

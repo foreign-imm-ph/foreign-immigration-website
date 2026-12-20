@@ -176,3 +176,22 @@ export async function meetSubmissionPrerequisites(worker, env, submissionId, coo
   }), env);
   if (sig.status !== 201) throw new Error(`signature failed: ${sig.status} ${await sig.text()}`);
 }
+
+// Staff approval prerequisites (Dec 2026 round 3): the applicant's passport
+// on file (a fictional record, as the customer's upload creates) and the
+// explicit confirmations the Readiness card lists. Returns the form body
+// pairs for the approve POST.
+export async function staffApprovalPrerequisites(env, submissionId, { passport = true } = {}) {
+  const { getSubmissionById } = await import("../src/lib/biForms.js");
+  const { getFormConfig } = await import("../src/lib/biFormEngine.js");
+  const { computeReadiness } = await import("../src/lib/biFormReadiness.js");
+  const submission = await getSubmissionById(env.DB, submissionId);
+  if (passport && submission.application_id) {
+    await env.DB.prepare(
+      `INSERT INTO documents (id, application_id, client_id, bi_form_submission_id, r2_key, original_filename, content_type, size_bytes, uploaded_by, kind, document_type)
+       VALUES (?, ?, ?, ?, ?, 'fictional-passport.jpg', 'image/jpeg', 64, 'client', 'client_upload', 'passport_bio')`
+    ).bind(crypto.randomUUID(), submission.application_id, submission.client_id, submissionId, `test/${crypto.randomUUID()}-passport.jpg`).run();
+  }
+  const r = await computeReadiness(env, submission, getFormConfig(submission.bi_form_id));
+  return r.confirmations.map((c) => ["confirm", c.id]);
+}

@@ -39,11 +39,7 @@
       },
       "yTopPt": 607.2,
       "yBottomPt": 585.84,
-      "colsPt": [
-        268.56,
-        299.04,
-        317.76
-      ]
+      "colsPt": [299.0, 317.76, 336.0]
     },
     "dobMonth": {
       "label": "Date of Birth - MMM",
@@ -61,12 +57,7 @@
       },
       "yTopPt": 607.2,
       "yBottomPt": 585.84,
-      "colsPt": [
-        317.76,
-        336.0,
-        354.48,
-        374.16
-      ]
+      "colsPt": [336.0, 354.48, 374.16, 395.75]
     },
     "dobYear": {
       "label": "Date of Birth - YYYY",
@@ -84,25 +75,82 @@
       },
       "yTopPt": 607.2,
       "yBottomPt": 585.84,
-      "colsPt": [
-        374.16,
-        395.52,
-        415.92,
-        437.28,
-        455.52
-      ]
+      "colsPt": [395.75, 415.92, 437.28, 455.52, 473.75]
     },
-    "dateRequested": {
-      "label": "Date Requested",
+    "dateRequestedDay": {
+      "label": "Date Requested - DD",
       "roles": {
         "suppliedBy": "customer",
-        "editableBy": ["customer_before_submission", "staff_with_audit_after"],
+        "editableBy": [
+          "customer_before_submission",
+          "staff_with_audit_after"
+        ],
         "approvedBy": "staff",
-        "visibleTo": ["customer", "staff"]
+        "visibleTo": [
+          "customer",
+          "staff"
+        ]
       },
       "yTopPt": 784.56,
       "yBottomPt": 767.52,
-      "colsPt": [55.92, 78.96, 101.04, 123.6, 147.6, 173.52, 198.24, 224.4, 246.48]
+      "colsPt": [
+        55.92,
+        78.96,
+        101.04
+      ],
+      "fitPolicy": "strict",
+      "note": "Dec 2026 round 3: re-measured on the original at 288 dpi. The printed grid is an open tick grid (base rule, tall ticks between DD | MMM | YYYY, short ticks between characters) of 9 cells ending at the '2' indicator box; the earlier single 8-cell field dropped the last year cell. Split into day / month / year like every other BI date."
+    },
+    "dateRequestedMonth": {
+      "label": "Date Requested - MMM",
+      "roles": {
+        "suppliedBy": "customer",
+        "editableBy": [
+          "customer_before_submission",
+          "staff_with_audit_after"
+        ],
+        "approvedBy": "staff",
+        "visibleTo": [
+          "customer",
+          "staff"
+        ]
+      },
+      "yTopPt": 784.56,
+      "yBottomPt": 767.52,
+      "colsPt": [
+        101.04,
+        123.6,
+        147.6,
+        173.52
+      ],
+      "fitPolicy": "strict",
+      "note": "Dec 2026 round 3: re-measured on the original at 288 dpi. The printed grid is an open tick grid (base rule, tall ticks between DD | MMM | YYYY, short ticks between characters) of 9 cells ending at the '2' indicator box; the earlier single 8-cell field dropped the last year cell. Split into day / month / year like every other BI date."
+    },
+    "dateRequestedYear": {
+      "label": "Date Requested - YYYY",
+      "roles": {
+        "suppliedBy": "customer",
+        "editableBy": [
+          "customer_before_submission",
+          "staff_with_audit_after"
+        ],
+        "approvedBy": "staff",
+        "visibleTo": [
+          "customer",
+          "staff"
+        ]
+      },
+      "yTopPt": 784.56,
+      "yBottomPt": 767.52,
+      "colsPt": [
+        173.52,
+        198.24,
+        224.4,
+        246.48,
+        268.75
+      ],
+      "fitPolicy": "strict",
+      "note": "Dec 2026 round 3: re-measured on the original at 288 dpi. The printed grid is an open tick grid (base rule, tall ticks between DD | MMM | YYYY, short ticks between characters) of 9 cells ending at the '2' indicator box; the earlier single 8-cell field dropped the last year cell. Split into day / month / year like every other BI date."
     }
   },
   "checkboxFields": {

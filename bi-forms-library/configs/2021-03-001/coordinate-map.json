@@ -1355,7 +1355,7 @@
       "xLeftPt": 31.544,
       "xRightPt": 51.464,
       "yTopPt": 471.857,
-      "yBottomPt": 454.577
+      "yBottomPt": 456.75
     },
     "maritalAnnulled": {
       "label": "Marital Status - Annulled",
@@ -1374,7 +1374,7 @@
       "xLeftPt": 115.33,
       "xRightPt": 135.25,
       "yTopPt": 471.857,
-      "yBottomPt": 454.577
+      "yBottomPt": 456.75
     },
     "maritalWidowed": {
       "label": "Marital Status - Widowed",
@@ -1393,7 +1393,7 @@
       "xLeftPt": 212.82,
       "xRightPt": 232.74,
       "yTopPt": 471.857,
-      "yBottomPt": 454.577
+      "yBottomPt": 456.75
     },
     "maritalMarried": {
       "label": "Marital Status - Married",
@@ -1411,7 +1411,7 @@
       },
       "xLeftPt": 31.544,
       "xRightPt": 51.464,
-      "yTopPt": 456.957,
+      "yTopPt": 456.75,
       "yBottomPt": 439.677
     },
     "maritalSeparated": {
@@ -1430,7 +1430,7 @@
       },
       "xLeftPt": 115.33,
       "xRightPt": 135.25,
-      "yTopPt": 456.957,
+      "yTopPt": 456.75,
       "yBottomPt": 439.677
     },
     "maritalDivorced": {
@@ -1449,7 +1449,7 @@
       },
       "xLeftPt": 212.82,
       "xRightPt": 232.74,
-      "yTopPt": 456.957,
+      "yTopPt": 456.75,
       "yBottomPt": 439.677
     }
   },

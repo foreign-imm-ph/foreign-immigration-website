@@ -976,6 +976,7 @@
     return '<section class="portal-passport" data-passport="' + (pp ? "ok" : "missing") + '">' +
       '<h3>' + escapeHtml(fifT(lang, "passportTitle")) + '</h3>' +
       '<p class="muted">' + escapeHtml(fifT(lang, "passportExplain")) + '</p>' +
+      '<p class="muted">' + escapeHtml(fifT(lang, "passportWhy")) + '</p>' +
       '<p class="portal-passport-status ' + (pp ? "" : "portal-passport-status--missing") + '">' + escapeHtml(pp ? fifT(lang, "passportUploaded").replace("{name}", pp.original_filename) : fifT(lang, "passportMissing")) + '</p>' +
       (editable ? '<label class="portal-upload-label portal-passport-label">' + escapeHtml(fifT(lang, pp ? "passportReplace" : "passportUpload")) +
         '<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp,application/pdf" class="portal-bi-form-passport-upload"></label>' +

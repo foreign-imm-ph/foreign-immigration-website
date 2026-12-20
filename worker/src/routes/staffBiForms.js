@@ -19,6 +19,7 @@ import { applyConfirmedNotApplicable, notApplicableRule } from "../../../bi-form
 import { approvalBlockers, hasBlockers, dropInapplicableAnswers, customerOwnedAnswers } from "../../../bi-forms-library/engine/lib/completeness.js";
 import { parseCellPath } from "../../../bi-forms-library/engine/lib/questionnaire-answers.js";
 import { listActiveSignatures, signaturesForDocument, answersHash, publicSignature } from "../lib/biFormSignatures.js";
+import { computeReadiness, readinessHtml, confirmationInputsHtml } from "../lib/biFormReadiness.js";
 import {
   createSubmission,
   getSubmissionById,
@@ -295,8 +296,9 @@ export async function viewBiForm(env, staff, submissionId) {
   if (["submitted", "under_review", "approved", "published"].includes(submission.status)) {
     actions.push(`<form method="POST" action="/staff/bi-forms/${submissionId}/request-revision"><label for="note">Note to client</label><textarea name="note" id="note" required></textarea><button class="secondary" type="submit">Request revision</button></form>`);
   }
+  const readiness = await computeReadiness(env, submission, { coordinateMap, questionnaire });
   if (["under_review", "approved"].includes(submission.status)) {
-    actions.push(`<form method="POST" action="/staff/bi-forms/${submissionId}/approve"><button type="submit">${submission.status === "approved" ? "Regenerate documents" : "Approve and generate documents"}</button></form>`);
+    actions.push(`<form method="POST" action="/staff/bi-forms/${submissionId}/approve">${confirmationInputsHtml(readiness)}<button type="submit"${readiness.blocking.length ? ' disabled title="Resolve the items marked “Must resolve” under Readiness first."' : ""}>${submission.status === "approved" ? "Regenerate documents" : "Approve and generate documents"}</button></form>`);
   }
   if (submission.status === "approved") {
     actions.push(`<form method="POST" action="/staff/bi-forms/${submissionId}/publish"><button type="submit">Publish to client</button></form>`);
@@ -313,6 +315,7 @@ export async function viewBiForm(env, staff, submissionId) {
        <p><strong>${escapeHtml(client ? client.full_name : "")}</strong> &lt;${escapeHtml(client ? client.email : "")}&gt;</p>
        <p><strong>Status:</strong> <span class="status">${escapeHtml(submission.status)}</span>${assistanceBadge}</p>
      </div>
+     ${readinessHtml(readiness)}
      ${isInteractiveEnabled(submission.bi_form_id) ? `<div class="card"><p><a href="/staff/bi-forms/${submissionId}/interactive"><strong>Open the interactive official-form editor</strong></a> <span class="muted">(prototype — the same official form the customer filled in, with staff fields and protected sections; saves through the same audited actions below)</span></p></div>` : ""}
      <div class="card"><h2>Customer answers</h2>${renderAnswers(questionnaire, submission.customer_answers_json)}</div>
      <div class="card"><h2>Staff-controlled fields</h2>${staffFieldsFormHtml ? "" : '<p class="muted">This form has no staff-controlled fields.</p>'}</div>
@@ -377,7 +380,9 @@ export async function viewInteractiveBiForm(env, staff, submissionId) {
   const sigRows = await listActiveSignatures(env.DB, submissionId);
   const signatures = sigRows.map((r) => ({ ...publicSignature(r, { includeImage: true }), current: r.answers_sha256 === currentHash, declaration: r.declaration }));
   const passportDocs = (await env.DB.prepare("SELECT id, original_filename, created_at FROM documents WHERE bi_form_submission_id = ? AND kind = 'client_upload' AND document_type = 'passport_bio' ORDER BY created_at DESC").bind(submissionId).all()).results || [];
+  const readiness = await computeReadiness(env, submission, { coordinateMap, questionnaire });
   const data = {
+    readiness: { stage: readiness.stage, blocking: readiness.blocking.length, confirmations: readiness.confirmations },
     layout: interactiveLayout(submission.bi_form_id, "staff"),
     signatures,
     signatureRoles: (coordinateMap.signatureBlock && coordinateMap.signatureBlock.electronic && coordinateMap.signatureBlock.electronic.allowed) ? coordinateMap.signatureBlock.electronic.signatories.map((x) => ({ role: x.role, optional: !!x.optional })) : [],
@@ -394,6 +399,7 @@ export async function viewInteractiveBiForm(env, staff, submissionId) {
   return staffPage(
     `${friendly.title} (interactive)`,
     `${back}${header}
+     ${readinessHtml(readiness)}
      <div id="fif-root"></div>
      <script type="application/json" id="fif-data">${jsonForScript(data)}</script>
      <script src="/staff/assets/char-fit.js"></script>
@@ -420,8 +426,18 @@ export async function viewInteractiveBiForm(env, staff, submissionId) {
            var b = document.createElement("button");
            b.type = "submit"; b.className = "fif-btn"; b.setAttribute("data-fif-approve", "");
            b.textContent = d.status === "approved" ? "Regenerate documents" : "Approve and generate documents";
-           var why = unsaved ? "Save your changes first." : attention ? "Resolve the items under “Needs attention” first." : "";
+           var why = unsaved ? "Save your changes first." : attention ? "Resolve the items under “Needs attention” first." : d.readiness.blocking ? "Resolve the items marked “Must resolve” under Readiness first." : "";
            if (why) { b.disabled = true; b.title = why; }
+           // operational items approval must not pass over silently: one
+           // explicit tick each (recorded in the history)
+           (d.readiness.confirmations || []).forEach(function (c) {
+             var l = document.createElement("label");
+             l.style.display = "block"; l.style.margin = "4px 0";
+             var cb = document.createElement("input");
+             cb.type = "checkbox"; cb.name = "confirm"; cb.value = c.id; cb.required = true; cb.setAttribute("data-readiness-ack", c.id);
+             l.appendChild(cb); l.appendChild(document.createTextNode(" " + c.text));
+             f.appendChild(l);
+           });
            f.appendChild(b); wrap.appendChild(f);
            if (why) { var w = document.createElement("span"); w.className = "fif-msg"; w.setAttribute("data-fif-approve-why", ""); w.textContent = why; wrap.appendChild(w); }
          }
@@ -734,6 +750,21 @@ export async function approveBiForm(request, env, staff, submissionId) {
   if (missing.length > 0) {
     throw new HttpError(422, `Missing required staff field(s): ${missing.map((f) => f.label).join(", ")}`);
   }
+  // Everything else the Readiness card lists: blocking items (e.g. the
+  // passport, an answer that cannot be printed legibly) stop approval;
+  // operational items (signatures still to be given, supplementary forms,
+  // additional trips, a printed name to check) need an explicit tick each.
+  const readiness = await computeReadiness(env, submission, { coordinateMap, questionnaire });
+  if (readiness.blocking.length) {
+    throw new HttpError(422, `This form cannot be approved yet -- ${readiness.blocking.join("; ")}. Nothing was generated.`);
+  }
+  const form = await request.formData().catch(() => null);
+  const confirmed = new Set(form ? form.getAll("confirm").map(String) : []);
+  const unconfirmed = readiness.confirmations.filter((c) => !confirmed.has(c.id));
+  if (unconfirmed.length) {
+    throw new HttpError(422, `Confirm before approval: ${unconfirmed.map((c) => c.text).join("; ")}. Nothing was generated.`);
+  }
+  const confirmationNote = readiness.confirmations.length ? `Confirmed by ${staff.email}: ${readiness.confirmations.map((c) => c.text).join("; ")}` : null;
   const originalBytes = new Uint8Array(await originalObject.arrayBuffer());
 
   // Form-specific "Write N/A if not applicable" (questionnaire.json
@@ -807,10 +838,10 @@ export async function approveBiForm(request, env, staff, submissionId) {
     .run();
 
   if (submission.status === "under_review") {
-    await transitionStatus(env.DB, submission, "approved", { staffEmail: staff.email });
+    await transitionStatus(env.DB, submission, "approved", { staffEmail: staff.email, note: confirmationNote });
   } else {
     const { recordHistory } = await import("../lib/biForms.js");
-    await recordHistory(env.DB, { submissionId, status: "approved", note: "Documents regenerated", changedByStaffEmail: staff.email });
+    await recordHistory(env.DB, { submissionId, status: "approved", note: confirmationNote ? `Documents regenerated. ${confirmationNote}` : "Documents regenerated", changedByStaffEmail: staff.email });
   }
   return redirectToSubmission(request, submissionId);
 }

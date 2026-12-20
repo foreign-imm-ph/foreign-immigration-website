@@ -163,7 +163,10 @@ test("continuous fields: e-mail rectangles are lines (case preserved), grids els
     assert.equal(f.kind, "line", k);
     assert.equal(f.textCase, "preserve", k);
   }
-  assert.equal(L("CGAF-003-Rev 2").fields.find((x) => x.key === "emailAddress").kind, "charBox"); // a real grid there
+  // CGAF-003-Rev 2's e-mail is a plain rectangle too (checked at 288 dpi in round 3)
+  assert.equal(L("CGAF-003-Rev 2").fields.find((x) => x.key === "emailAddress").kind, "line");
+  // real grids stay grids
+  for (const k of ["lastName", "otherAlias1", "placeOfIssuance"]) assert.equal(boc.fields.find((x) => x.key === k).kind, "charBox", k);
 });
 
 test("electronic signatures: every form with an applicant signature line; none on CGAF-003 (BI-only lines); printed names skip N/A", () => {
@@ -259,4 +262,27 @@ test("additional children and additional trips are asked off the form and valida
   assert.ok(!ok.some((e) => /additionalChildren/.test(e)));
   const t = validateAnswers(travel, { ...person, trips: [{ arrivalMonth: "MAR", arrivalYear: "2024", notDeparted: true }], additionalTrips: [{ arrivalMonth: "JUN", arrivalYear: "2019", departureMonth: "JUL", departureYear: "2019" }] });
   assert.deepEqual(t.errors, []);
+});
+
+test("hit areas: no two customer fields overlap, so a click or tap always selects the field it is on", () => {
+  for (const id of listFormIds()) {
+    const c = loadFormConfig(id);
+    const F = buildInteractiveLayout(c.coordinateMap, c.questionnaire, { audience: "customer", presentation: c.presentation }).fields;
+    for (let i = 0; i < F.length; i++) for (let j = i + 1; j < F.length; j++) {
+      const a = F[i].rect, b = F[j].rect;
+      const ox = Math.min(a.xPt + a.wPt, b.xPt + b.wPt) - Math.max(a.xPt, b.xPt);
+      const oy = Math.min(a.yPt + a.hPt, b.yPt + b.hPt) - Math.max(a.yPt, b.yPt);
+      assert.ok(!(ox > 0.75 && oy > 0.75), `${id}: ${F[i].key} overlaps ${F[j].key}`);
+    }
+  }
+});
+
+test("ADM05: dates split into BI day/month/year on the printed tick grid; an earlier single-field draft is converted, never invented", () => {
+  const { upgradeLegacyAnswers } = require(path.join(ENGINE, "completeness"));
+  const c = loadFormConfig("ADM05.QF.001");
+  const cols = (k) => c.coordinateMap.charBoxFields[k].colsPt;
+  assert.equal(cols("dateRequestedDay").length - 1 + cols("dateRequestedMonth").length - 1 + cols("dateRequestedYear").length - 1, 9);
+  assert.equal(cols("dobDay")[0], 299.0); // the first printed tick, not the blank space before it
+  assert.deepEqual(upgradeLegacyAnswers(c.questionnaire, { dateRequested: "17OCT26" }), { dateRequested: "17OCT26", dateRequestedDay: "17", dateRequestedMonth: "OCT", dateRequestedYear: "2026" });
+  assert.deepEqual(upgradeLegacyAnswers(c.questionnaire, { dateRequested: "next week" }), { dateRequested: "next week" });
 });

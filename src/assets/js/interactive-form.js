@@ -67,6 +67,8 @@
       yearFormat: "Year: 4 digits, e.g. 1990",
       monthFormat: "Month: choose from the list",
       boxesHint: "{n} boxes on the form — one character per box, printed in capitals.",
+      boxesHintAdaptive: "{n} boxes on the form, printed in capitals. If your answer is longer, it is printed two characters per box along the whole line — nothing is cut off.",
+      lineHint: "Printed on one line exactly as you type it; the text is made smaller if needed so the whole answer fits.",
       translationPending: "Translation not yet available — shown in English.",
       submit: "Submit to FIS",
       submitting: "Submitting…",
@@ -108,7 +110,8 @@
       removeRow: "Remove",
       entryN: "Entry {n}",
       passportTitle: "Required now — Passport",
-      passportExplain: "Upload a clear, complete photo or scan of your passport's information page (the page with your photo). Your application cannot be submitted without it.",
+      passportExplain: "Please upload a clear photograph or scanned copy of your passport's biographical information page. This is the page containing your photograph, full name, passport number and other personal details.",
+      passportWhy: "Your passport is required to submit your application. Other supporting documents may be uploaded now or provided later through your Client Portal.",
       passportUploaded: "Passport page uploaded: {name}",
       passportMissing: "Passport information page — not uploaded yet",
       passportUpload: "Upload passport page",
@@ -138,6 +141,7 @@
       petitionerDeclare: "I am the petitioner named on this form and I am signing personally, for myself.",
       submitProblems: "The form could not be submitted yet:",
       notApplicableRow: "Not applicable",
+      rowFlagHead: "Entry {n} as a whole:",
       additionalDocsTitle: "Additional supporting documents",
       additionalDocsNote: "You may upload the other documents you have now and provide the rest later."
     },
@@ -168,6 +172,8 @@
       yearFormat: "年：4 位数字，例如 1990",
       monthFormat: "月：请从列表中选择",
       boxesHint: "表格上共 {n} 个方格——每格一个字符，以大写字母打印。",
+      boxesHintAdaptive: "表格上共 {n} 个方格，以大写字母打印。答案较长时，整行统一改为每格两个字符打印——不会截断任何内容。",
+      lineHint: "按您输入的内容原样打印在一行内；如有需要会缩小字号，确保完整显示。",
       translationPending: "暂无翻译——以英文显示。",
       submit: "提交给 FIS",
       submitting: "正在提交…",
@@ -209,7 +215,8 @@
       removeRow: "删除",
       entryN: "第 {n} 项",
       passportTitle: "必须现在提供——护照",
-      passportExplain: "请上传护照资料页（带照片的一页）清晰、完整的照片或扫描件。未上传则无法提交申请。",
+      passportExplain: "请上传护照个人资料页清晰的照片或扫描件。该页印有您的照片、全名、护照号码及其他个人信息。",
+      passportWhy: "提交申请必须提供护照。其他证明文件可以现在上传，也可以稍后通过客户门户提供。",
       passportUploaded: "护照资料页已上传：{name}",
       passportMissing: "护照资料页——尚未上传",
       passportUpload: "上传护照资料页",
@@ -239,6 +246,7 @@
       petitionerDeclare: "我是本表格所列的担保人，由本人亲自签名。",
       submitProblems: "表格暂时无法提交：",
       notApplicableRow: "不适用",
+      rowFlagHead: "第 {n} 条记录（整条）：",
       additionalDocsTitle: "其他证明文件",
       additionalDocsNote: "其他文件可先上传现有的，其余稍后再提供。"
     },
@@ -269,6 +277,8 @@
       yearFormat: "年：4 位數字，例如 1990",
       monthFormat: "月：請從清單中選擇",
       boxesHint: "表格上共 {n} 個方格——每格一個字元，以大寫字母列印。",
+      boxesHintAdaptive: "表格上共 {n} 個方格，以大寫字母列印。答案較長時，整行統一改為每格兩個字元列印——不會截斷任何內容。",
+      lineHint: "依您輸入的內容原樣列印在一行內；如有需要會縮小字級，確保完整顯示。",
       translationPending: "暫無翻譯——以英文顯示。",
       submit: "提交給 FIS",
       submitting: "正在提交…",
@@ -310,7 +320,8 @@
       removeRow: "刪除",
       entryN: "第 {n} 項",
       passportTitle: "必須現在提供——護照",
-      passportExplain: "請上傳護照資料頁（有照片的一頁）清晰、完整的照片或掃描檔。未上傳則無法提交申請。",
+      passportExplain: "請上傳護照個人資料頁清晰的照片或掃描檔。該頁印有您的照片、全名、護照號碼及其他個人資料。",
+      passportWhy: "提交申請必須提供護照。其他證明文件可以現在上傳，也可以稍後透過客戶入口網站提供。",
       passportUploaded: "護照資料頁已上傳：{name}",
       passportMissing: "護照資料頁——尚未上傳",
       passportUpload: "上傳護照資料頁",
@@ -340,6 +351,7 @@
       petitionerDeclare: "我是本表格所列的擔保人，由本人親自簽名。",
       submitProblems: "表格暫時無法提交：",
       notApplicableRow: "不適用",
+      rowFlagHead: "第 {n} 筆紀錄（整筆）：",
       additionalDocsTitle: "其他證明文件",
       additionalDocsNote: "其他文件可先上傳現有的，其餘稍後再提供。"
     },
@@ -370,6 +382,8 @@
       yearFormat: "연도: 4자리, 예: 1990",
       monthFormat: "월: 목록에서 선택",
       boxesHint: "양식에 {n}칸 — 한 칸에 한 글자, 대문자로 인쇄됩니다.",
+      boxesHintAdaptive: "양식에 {n}칸, 대문자로 인쇄됩니다. 답이 더 길면 줄 전체를 한 칸에 두 글자씩 인쇄하며, 잘리는 내용은 없습니다.",
+      lineHint: "입력하신 그대로 한 줄에 인쇄됩니다. 필요하면 글자 크기를 줄여 전체 답이 들어가게 합니다.",
       translationPending: "아직 번역이 없어 영어로 표시됩니다.",
       submit: "FIS에 제출",
       submitting: "제출 중…",
@@ -411,7 +425,8 @@
       removeRow: "삭제",
       entryN: "{n}번째 항목",
       passportTitle: "지금 필요 — 여권",
-      passportExplain: "여권 정보면(사진이 있는 면)의 선명하고 전체가 보이는 사진 또는 스캔본을 업로드해 주십시오. 업로드하지 않으면 신청서를 제출할 수 없습니다.",
+      passportExplain: "여권 신상정보면의 선명한 사진 또는 스캔본을 업로드해 주십시오. 신청인의 사진, 성명, 여권 번호 및 기타 인적 사항이 있는 면입니다.",
+      passportWhy: "신청서를 제출하려면 여권이 필요합니다. 기타 증빙 서류는 지금 업로드하시거나 나중에 고객 포털을 통해 제출하실 수 있습니다.",
       passportUploaded: "여권 정보면 업로드됨: {name}",
       passportMissing: "여권 정보면 — 아직 업로드되지 않음",
       passportUpload: "여권 정보면 업로드",
@@ -441,6 +456,7 @@
       petitionerDeclare: "본인은 이 양식에 기재된 청원인이며, 직접 서명합니다.",
       submitProblems: "아직 양식을 제출할 수 없습니다:",
       notApplicableRow: "해당 없음",
+      rowFlagHead: "{n}번 항목 전체:",
       additionalDocsTitle: "기타 증빙 서류",
       additionalDocsNote: "다른 서류는 지금 가지고 있는 것만 먼저 업로드하고 나머지는 나중에 제출하셔도 됩니다."
     },
@@ -471,6 +487,8 @@
       yearFormat: "年：4 桁（例：1990）",
       monthFormat: "月：一覧から選択",
       boxesHint: "様式のマスは {n} 個 — 1 マスに 1 文字、大文字で印刷されます。",
+      boxesHintAdaptive: "様式のマスは {n} 個、大文字で印刷されます。回答が長い場合は、行全体を 1 マス 2 文字で印刷します（切り捨てはありません）。",
+      lineHint: "入力したとおり 1 行で印刷されます。必要に応じて文字を小さくし、回答全体が収まるようにします。",
       translationPending: "翻訳はまだありません — 英語で表示しています。",
       submit: "FIS に送信",
       submitting: "送信中…",
@@ -512,7 +530,8 @@
       removeRow: "削除",
       entryN: "{n}件目",
       passportTitle: "今すぐ必要 — パスポート",
-      passportExplain: "パスポートの身分事項ページ（顔写真のあるページ）を、鮮明で全体が写った写真またはスキャンでアップロードしてください。アップロードがないと申請を送信できません。",
+      passportExplain: "パスポートの身分事項ページを鮮明に撮影した写真またはスキャンをアップロードしてください。顔写真、氏名、旅券番号などの個人情報が記載されたページです。",
+      passportWhy: "申請を送信するにはパスポートが必要です。その他の提出書類は、今アップロードするか、後日クライアントポータルからご提出いただけます。",
       passportUploaded: "パスポートの身分事項ページをアップロード済み：{name}",
       passportMissing: "パスポートの身分事項ページ — 未アップロード",
       passportUpload: "パスポートのページをアップロード",
@@ -542,6 +561,7 @@
       petitionerDeclare: "私はこの様式に記載された申請保証人本人であり、自ら署名します。",
       submitProblems: "まだ送信できません：",
       notApplicableRow: "該当なし",
+      rowFlagHead: "記入欄 {n} 全体について：",
       additionalDocsTitle: "その他の提出書類",
       additionalDocsNote: "その他の書類は、今お持ちのものだけ先にアップロードし、残りは後日ご提出いただけます。"
     },
@@ -572,6 +592,8 @@
       yearFormat: "Năm: 4 chữ số, ví dụ 1990",
       monthFormat: "Tháng: chọn trong danh sách",
       boxesHint: "Mẫu đơn có {n} ô — mỗi ô một ký tự, in bằng chữ hoa.",
+      boxesHintAdaptive: "Mẫu đơn có {n} ô, in bằng chữ hoa. Nếu câu trả lời dài hơn, cả dòng sẽ được in hai ký tự mỗi ô — không cắt bớt nội dung nào.",
+      lineHint: "In trên một dòng đúng như quý khách nhập; chữ sẽ được thu nhỏ nếu cần để vừa toàn bộ câu trả lời.",
       translationPending: "Chưa có bản dịch — hiển thị bằng tiếng Anh.",
       submit: "Gửi cho FIS",
       submitting: "Đang gửi…",
@@ -613,7 +635,8 @@
       removeRow: "Xóa",
       entryN: "Mục {n}",
       passportTitle: "Cần ngay bây giờ — Hộ chiếu",
-      passportExplain: "Vui lòng tải lên ảnh chụp hoặc bản quét rõ nét, đầy đủ trang thông tin hộ chiếu (trang có ảnh). Không thể nộp hồ sơ nếu chưa tải lên.",
+      passportExplain: "Vui lòng tải lên ảnh chụp hoặc bản quét rõ nét trang thông tin cá nhân trong hộ chiếu của quý khách. Đây là trang có ảnh, họ tên đầy đủ, số hộ chiếu và các thông tin cá nhân khác.",
+      passportWhy: "Cần có hộ chiếu để nộp hồ sơ. Các giấy tờ hỗ trợ khác có thể tải lên ngay bây giờ hoặc cung cấp sau qua Cổng thông tin khách hàng.",
       passportUploaded: "Đã tải lên trang hộ chiếu: {name}",
       passportMissing: "Trang thông tin hộ chiếu — chưa tải lên",
       passportUpload: "Tải lên trang hộ chiếu",
@@ -643,6 +666,7 @@
       petitionerDeclare: "Tôi là người bảo lãnh có tên trên mẫu đơn này và tôi tự mình ký.",
       submitProblems: "Chưa thể nộp mẫu đơn:",
       notApplicableRow: "Không áp dụng",
+      rowFlagHead: "Toàn bộ mục {n}:",
       additionalDocsTitle: "Các giấy tờ bổ sung khác",
       additionalDocsNote: "Các giấy tờ khác, quý khách có thể tải lên những gì hiện có và cung cấp phần còn lại sau."
     }
@@ -674,7 +698,7 @@
     repeatReadOnly: "Entered by the customer. Staff cannot change these rows; request a revision so the customer can correct them.",
     governmentSections: "Government-reserved (never filled by FIS)",
     issues: "Needs attention",
-    noIssues: "No outstanding issues",
+    noIssues: "No field issues on the form — signatures, documents and other requirements are listed under Readiness",
     issueMissing: "required, not answered",
     issueStaffMissing: "staff field required",
     issueOverflow: "too long for the boxes (+{n})",
@@ -843,6 +867,8 @@
     ".fif-char{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-family:Helvetica,Arial,'Liberation Sans',sans-serif;color:var(--fif-ink);pointer-events:none;line-height:1}",
     ".fif-char[data-sel=true],.fif-slot[data-sel=true]{background:rgba(47,93,138,.28)}",
     ".fif-char[data-paired=true]{justify-content:stretch}",
+    ".fif-rowflag{flex-basis:100%;border:1px solid var(--fif-line,#cfd6cf);border-left:3px solid var(--fif-green);border-radius:6px;padding:6px 8px;margin:2px 0 4px;background:#f6faf7}",
+    ".fif-rowflag-head{font-size:12px;font-weight:700;color:var(--fif-green);margin-bottom:2px}",
     ".fif-fixed{position:absolute;pointer-events:none;box-shadow:inset 0 -2px 0 rgba(13,61,37,.35)}",
     ".fif-fixed-line{position:absolute;left:0;right:0;text-align:center;white-space:nowrap;line-height:1;font-family:Helvetica,Arial,'Liberation Sans',sans-serif;color:var(--fif-ink)}",
     ".fif-slot{flex:1 1 50%;width:50%;height:100%;display:flex;align-items:center;justify-content:center}",
@@ -1380,7 +1406,9 @@
       var parts = [];
       if (f.hint) parts.push(tr(f.hint, "hint:" + f.key).text);
       if (e.question && e.question.datePart) parts.push(S[e.question.datePart + "Format"]);
-      else if (f.kind === "charBox" && !(e.question && e.question.type === "select")) parts.push(fmt(S.boxesHint, { n: f.nBoxes }));
+      // describes what really happens to THIS field (char-fit.js policies)
+      else if (f.kind === "charBox" && !(e.question && e.question.type === "select")) parts.push(fmt(f.fitPolicy === "adaptive" ? S.boxesHintAdaptive : S.boxesHint, { n: f.nBoxes }));
+      else if (f.kind === "line") parts.push(S.lineHint);
       return parts.join(" ");
     }
     // Translated label without the date-part suffix (one tag per date).
@@ -2420,7 +2448,9 @@
       var pass = opts.passport ? opts.passport.get() : { uploaded: true };
       var passBox = el("div", { class: "fif-passport", "data-fif-passport": pass.uploaded ? "ok" : "missing", "data-ok": pass.uploaded ? "true" : "false" }, [
         el("strong", { text: S.passportTitle }),
-        el("div", { class: "fif-msg" + (pass.uploaded ? "" : " fif-msg--err"), text: pass.uploaded ? fmt(S.passportUploaded, { name: pass.name || "" }) : S.passportMissing })
+        el("div", { class: "fif-msg", text: S.passportExplain }),
+        el("div", { class: "fif-msg", text: S.passportWhy }),
+        el("div", { class: "fif-msg" + (pass.uploaded ? "" : " fif-msg--err"), "data-fif-passport-status": "", text: pass.uploaded ? fmt(S.passportUploaded, { name: pass.name || "" }) : S.passportMissing })
       ]);
       if (!pass.uploaded && opts.passport && opts.passport.focus) passBox.appendChild(el("button", { type: "button", class: "fif-mini", text: S.passportUpload, onclick: function () { opts.passport.focus(); } }));
       summaryEl.appendChild(passBox);
@@ -2430,7 +2460,8 @@
       var cert = opts.signing && L.signing ? mountCertification(certHost, { lang: lang, signing: L.signing, getAnswers: function () { return state.answers; }, api: opts.signing, editable: opts.editable, beforeSign: flushSave, onChange: function () { renderFoot(); } }) : null;
       var certOk = !cert || cert.isComplete();
       var ok = formOk && pass.uploaded && certOk;
-      if (ok) summaryEl.insertBefore(el("div", { class: "fif-alert fif-alert--ok", text: S.readyToSubmit }), summaryEl.firstChild);
+      var readyEl = ok ? el("div", { class: "fif-alert fif-alert--ok", "data-fif-ready": "", text: S.readyToSubmit }) : null;
+      if (readyEl) summaryEl.insertBefore(readyEl, summaryEl.firstChild);
       var submitBtn = el("button", { type: "button", class: "fif-btn", "data-fif-submit": "", text: S.submit });
       submitBtn.addEventListener("click", function () {
         if (!ok) {
@@ -2438,7 +2469,7 @@
           state.validateExtras = true;
           refreshAllFields();
           footMsgEl.innerHTML = "";
-          var why = !formOk ? S.missingBeforeSubmit : !pass.uploaded ? S.passportExplain : S.signatureNeeded;
+          var why = !formOk ? S.missingBeforeSubmit : !pass.uploaded ? S.passportWhy : S.signatureNeeded;
           footMsgEl.appendChild(el("div", { class: "fif-alert fif-alert--err", role: "alert", "data-fif-submit-result": "", text: why }));
           return;
         }
@@ -2448,6 +2479,8 @@
           submitBtn.disabled = false;
           submitBtn.textContent = S.submit;
           footMsgEl.innerHTML = "";
+          // never "ready to submit" beside a refusal: the refusal says what is outstanding
+          if (readyEl && readyEl.parentNode) readyEl.parentNode.removeChild(readyEl);
           // the server's own list (same rules), each problem linked to its field
           var problems = (err && err.problems) || [];
           var box = el("div", { class: "fif-alert fif-alert--err", role: "alert", "data-fif-submit-result": "" }, [problems.length ? S.submitProblems : ((err && err.message) || String(err))]);
@@ -2699,12 +2732,19 @@
       var refresh = function () { if (sheetVariant) refreshSheet(e); else renderEditor(); };
       // row-level "not applicable" (e.g. not yet departed): shown on every
       // cell of the row, so it can always be turned back off
-      rowFlagsFor(e).forEach(function (fl) {
-        var cb = el("input", { type: "checkbox", "data-fif-rowflag": fl.key });
-        cb.checked = rowFlagOn(e, fl);
-        cb.addEventListener("change", function () { setRowFlag(e, fl, cb.checked); refresh(); });
-        row.appendChild(el("label", { class: "fif-unsure" }, [cb, el("span", { text: tr(fl.labels, "rowflag:" + fl.key).text })]));
-      });
+      // a trip-level statement, shown as its own block naming the entry (it
+      // is about the whole trip, not about the cell being edited)
+      var flags = rowFlagsFor(e);
+      if (flags.length) {
+        var tripBox = el("div", { class: "fif-rowflag", "data-fif-rowflag-entry": String(e.repeat.index + 1) }, [el("div", { class: "fif-rowflag-head", text: fmt(S.rowFlagHead, { n: e.repeat.index + 1 }) })]);
+        flags.forEach(function (fl) {
+          var cb = el("input", { type: "checkbox", "data-fif-rowflag": fl.key });
+          cb.checked = rowFlagOn(e, fl);
+          cb.addEventListener("change", function () { setRowFlag(e, fl, cb.checked); refresh(); });
+          tripBox.appendChild(el("label", { class: "fif-unsure" }, [cb, el("span", { text: tr(fl.labels, "rowflag:" + fl.key).text })]));
+        });
+        row.appendChild(tripBox);
+      }
       if (rowNotApplicable(e)) return row;
       var u = el("input", { type: "checkbox" });
       u.setAttribute(sheetVariant ? "data-fif-sheet-unsure" : "data-fif-unsure", questionKey(e.question));

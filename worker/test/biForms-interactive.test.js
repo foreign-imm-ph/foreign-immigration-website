@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import worker from "../src/index.js";
 import { createSubmission, transitionStatus, getSubmissionById } from "../src/lib/biForms.js";
-import { meetSubmissionPrerequisites, createTestClient, createSessionCookieFor, createTestApplication, createTestStaff, authedRequest, SITE_ORIGIN } from "./helpers.js";
+import { meetSubmissionPrerequisites, createTestClient, createSessionCookieFor, createTestApplication, createTestStaff, authedRequest, SITE_ORIGIN, staffApprovalPrerequisites } from "./helpers.js";
 import { generateTestAccessKeypair, signTestAccessJwt, mockAccessJwksEndpoint } from "./access-jwt-helper.js";
 
 // Interactive official-form editor (prototype, form 2014-13-002): the
@@ -339,7 +339,7 @@ describe("staff interactive editor", () => {
     expect(text).toMatch(/Other Name\(s\)\/Alias\(es\) 2/);
 
     await staffRequest(`/staff/bi-forms/${submission.id}/customer-fields`, { method: "POST", staffEmail: staff.email, body: { __notApplicableFields: "middleName,otherName1,otherName2" } });
-    resp = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email });
+    resp = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email, body: await staffApprovalPrerequisites(env, submission.id) });
     expect(resp.status).not.toBe(422); // completeness passes; generation itself needs pdf-lib (harness limitation: 500)
   });
 

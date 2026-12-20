@@ -1,4 +1,4 @@
-import { dropInapplicableAnswers, sanitizeCustomerAnswers, customerSubmissionErrors, labelOfError } from "../../../bi-forms-library/engine/lib/completeness.js";
+import { dropInapplicableAnswers, sanitizeCustomerAnswers, customerSubmissionErrors, labelOfError, upgradeLegacyAnswers } from "../../../bi-forms-library/engine/lib/completeness.js";
 import { listActiveSignatures, publicSignature, createSignature, revokeIfAnswersChanged, revokeSignatures, signatureSubmissionErrors } from "../lib/biFormSignatures.js";
 import { getSessionClient } from "../lib/session.js";
 import { json, requireFields } from "../lib/http.js";
@@ -70,7 +70,9 @@ export async function handleGetBiForm(request, env, submissionId) {
       biFormId: submission.bi_form_id,
       status: submission.status,
       preferredLanguage: submission.preferred_language,
-      answers: submission.customer_answers_json ? JSON.parse(submission.customer_answers_json) : {},
+      // an answer saved under a key the form has since split is shown in
+      // its new fields (completeness.js upgradeLegacyAnswers)
+      answers: upgradeLegacyAnswers(questionnaire, submission.customer_answers_json ? JSON.parse(submission.customer_answers_json) : {}),
       createdAt: submission.created_at,
       updatedAt: submission.updated_at,
       submittedAt: submission.submitted_at,

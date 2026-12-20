@@ -575,7 +575,8 @@
         282.0,
         295.0,
         308.0,
-        321.0
+        321.0,
+        333.9
       ]
     },
     "lastDayAuthStayDay": {
@@ -1116,6 +1117,8 @@
       },
       "yTopPt": 438.84,
       "yBottomPt": 424.68,
+      "layout": "continuous",
+      "layoutNote": "Dec 2026 round 3: the original prints a plain rectangle here (no character boxes, checked at 288 dpi) -- one continuous line, natural spacing, e-mail case preserved, sized to fit.",
       "colsPt": [
         321,
         333.95,
@@ -1513,7 +1516,27 @@
         282.0,
         295.0,
         308.0,
-        321.0
+        321.0,
+        333.9,
+        346.9,
+        359.9,
+        372.6,
+        385.6,
+        398.6,
+        411.4,
+        424.4,
+        437.4,
+        450.4,
+        463.4,
+        476.1,
+        489.1,
+        502.1,
+        515.1,
+        528.1,
+        541.1,
+        553.9,
+        566.9,
+        579.9
       ]
     },
     "guardianHouseUnit": {

@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import worker from "../src/index.js";
 import { createSubmission, transitionStatus, getSubmissionById } from "../src/lib/biForms.js";
-import { createTestClient, createTestApplication, createTestStaff, createSessionCookieFor, authedRequest, SITE_ORIGIN } from "./helpers.js";
+import { createTestClient, createTestApplication, createTestStaff, createSessionCookieFor, authedRequest, SITE_ORIGIN, staffApprovalPrerequisites } from "./helpers.js";
 import { generateTestAccessKeypair, signTestAccessJwt, mockAccessJwksEndpoint } from "./access-jwt-helper.js";
 import sampleBoc001 from "../../bi-forms-library/configs/BOC04.QF.001/sample-data.json" with { type: "json" };
 import sampleBoc002 from "../../bi-forms-library/configs/BOC04.QF.002/sample-data.json" with { type: "json" };
@@ -164,7 +164,7 @@ describe("staff-facing BI-form routes", () => {
     // pdf-lib; here it surfaces as a 500 from the known test-harness
     // limitation, not from any precondition this route is responsible
     // for checking.
-    resp = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email });
+    resp = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email, body: await staffApprovalPrerequisites(env, submission.id) });
     expect(resp.status).toBe(500);
   });
 
@@ -208,7 +208,7 @@ describe("staff-facing BI-form routes", () => {
     // worker.fetch() in this harness -- independently verified correct by
     // the engine's own test suite instead (bi-forms-library/tests/run-all.js,
     // run against the real original PDF).
-    resp = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email });
+    resp = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email, body: await staffApprovalPrerequisites(env, submission.id) });
     expect(resp.status).toBe(500);
   });
 
@@ -241,7 +241,7 @@ describe("staff-facing BI-form routes", () => {
     });
     expect(resp.status).toBe(303);
 
-    resp = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email });
+    resp = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email, body: await staffApprovalPrerequisites(env, submission.id) });
     expect(resp.status).toBe(500);
   });
 
@@ -273,7 +273,7 @@ describe("staff-facing BI-form routes", () => {
     });
     expect(resp.status).toBe(303);
 
-    resp = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email });
+    resp = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email, body: await staffApprovalPrerequisites(env, submission.id) });
     expect(resp.status).toBe(500);
   });
 
@@ -305,7 +305,7 @@ describe("staff-facing BI-form routes", () => {
     });
     expect(resp.status).toBe(303);
 
-    resp = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email });
+    resp = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email, body: await staffApprovalPrerequisites(env, submission.id) });
     expect(resp.status).toBe(500);
   });
 
@@ -399,7 +399,7 @@ describe("staff-facing BI-form routes", () => {
     // known pdf-lib harness limitation (500) instead confirms every
     // precondition this route is responsible for -- including the new
     // conditional staff-field completeness check -- was satisfied.
-    resp = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email });
+    resp = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email, body: await staffApprovalPrerequisites(env, submission.id) });
     expect(resp.status).toBe(500);
   });
 
@@ -437,7 +437,7 @@ describe("staff-facing BI-form routes", () => {
     });
     expect(resp.status).toBe(303);
 
-    resp = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email });
+    resp = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email, body: await staffApprovalPrerequisites(env, submission.id) });
     expect(resp.status).toBe(500); // harness limitation, not a missing-field 422 -- see file-level comment above
   });
 
@@ -464,5 +464,58 @@ describe("staff-facing BI-form routes", () => {
     const submission = await createSubmission(env.DB, { applicationId: null, clientId: client.id, biFormId: "CCS-A-CDR-2016", assignedByStaffEmail: staff.email });
     const resp = await worker.fetch(new Request(`${SITE_ORIGIN}/staff/bi-forms/${submission.id}`), env); // no Access JWT
     expect(resp.status).toBe(401);
+  });
+});
+
+describe("readiness and final-approval safeguards (Dec 2026 round 3)", () => {
+  async function travelUnderReview(extra = {}) {
+    const client = await createTestClient();
+    const application = await createTestApplication(client);
+    const staff = await createTestStaff();
+    await putFakeOriginal("2014-13-006");
+    let submission = await createSubmission(env.DB, { applicationId: application.id, clientId: client.id, biFormId: "2014-13-006", assignedByStaffEmail: staff.email });
+    await env.DB.prepare("UPDATE bi_form_submissions SET customer_answers_json = ? WHERE id = ?")
+      .bind(JSON.stringify({
+        lastName: "SMITH", firstName: "JONATHAN", gender: "M", middleName: "M", otherName1: "N/A", otherName2: "N/A",
+        dobDay: "15", dobMonth: "MAR", dobYear: "1985", placeOfBirth: "X", citizenship: "X", address1: "X", barangay: "X",
+        provinceZip: "X", passportNumber: "PA1", requestingAgencyApplies: false, courtLegalApplies: false,
+        trips: [{ arrivalMonth: "MAR", arrivalYear: "2024", notDeparted: true }],
+        ...extra,
+      }), submission.id).run();
+    submission = await transitionStatus(env.DB, submission, "submitted", { clientId: client.id });
+    submission = await transitionStatus(env.DB, submission, "under_review", { staffEmail: staff.email });
+    await staffRequest(`/staff/bi-forms/${submission.id}/staff-fields`, { method: "POST", staffEmail: staff.email, body: { landline1: "N/A", mobile1: "09171234567", signatureLineContactNumber: "09171234567" } });
+    return { staff, submission };
+  }
+
+  it("the staff view shows a readiness stage and categories, never an unqualified 'no outstanding issues'", async () => {
+    const { staff, submission } = await travelUnderReview({ __unsureFields: ["trips[0].arrivalFlight"], additionalTrips: [{ arrivalMonth: "JAN", arrivalYear: "2023" }] });
+    const html = await (await staffRequest(`/staff/bi-forms/${submission.id}`, { staffEmail: staff.email })).text();
+    expect(html).toContain('data-readiness-stage="staff_review_required"');
+    expect(html).toContain("Customer submission accepted — staff review required");
+    expect(html).toContain('data-readiness-section="assistance"');
+    expect(html).toContain('data-readiness-section="documents"'); // passport missing
+    expect(html).toContain('data-readiness-section="signatures"');
+    expect(html).toContain('data-readiness-ack="supplementary.trips"');
+    expect(html).not.toMatch(/No outstanding issues/);
+  });
+
+  it("approval is refused without the passport, and without an explicit confirmation of each operational item", async () => {
+    const { staff, submission } = await travelUnderReview({ additionalTrips: [{ arrivalMonth: "JAN", arrivalYear: "2023" }] });
+    let r = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email });
+    expect(r.status).toBe(422);
+    const refusal = await r.text();
+    expect(refusal, refusal).toMatch(/Passport information page/);
+    const pairs = await staffApprovalPrerequisites(env, submission.id); // passport now on file
+    expect(pairs.map((p) => p[1]).sort()).toEqual(["signature.applicant", "supplementary.trips"]);
+    r = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email, body: [pairs[0]] });
+    expect(r.status).toBe(422);
+    expect(await r.text()).toMatch(/Confirm before approval/);
+    const page = await (await staffRequest(`/staff/bi-forms/${submission.id}`, { staffEmail: staff.email })).text();
+    expect(page).toContain('data-readiness-stage="ready_for_final_approval"');
+    // with every confirmation, approval proceeds to document generation
+    // (500 = the known pdf-lib harness limitation, after every check passed)
+    r = await staffRequest(`/staff/bi-forms/${submission.id}/approve`, { method: "POST", staffEmail: staff.email, body: pairs });
+    expect(r.status).toBe(500);
   });
 });
