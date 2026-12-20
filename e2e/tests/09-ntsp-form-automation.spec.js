@@ -23,8 +23,7 @@ const {
   createActiveCheckoutServiceDirect,
   fillGenericQuestionnaireAndSubmit,
   uploadSyntheticPaymentProof,
-  d1Json,
-} = require("../fixtures/testHelpers");
+  d1Json, tickApprovalConfirmations } = require("../fixtures/testHelpers");
 
 const WORKER_DIR = path.join(__dirname, "..", "..", "worker");
 const FORM_ID = "CCS-A-NTSP-2016";
@@ -114,6 +113,7 @@ test.describe("Journey 9: CCS-A-NTSP-2016 (newly automated this session) -- full
     await page.locator('form[action$="/staff-fields"] button[type="submit"]').click();
 
     await page.waitForURL(`**/staff/bi-forms/${submissionId}`);
+    await tickApprovalConfirmations(page);
     await page.locator('form[action$="/approve"] button[type="submit"]').click();
 
     // The actual generated PDF must now exist as a real document row --

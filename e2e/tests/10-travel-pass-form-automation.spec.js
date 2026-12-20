@@ -21,8 +21,7 @@ const {
   createActiveCheckoutServiceDirect,
   fillGenericQuestionnaireAndSubmit,
   uploadSyntheticPaymentProof,
-  d1Json,
-} = require("../fixtures/testHelpers");
+  d1Json, tickApprovalConfirmations } = require("../fixtures/testHelpers");
 
 const WORKER_DIR = path.join(__dirname, "..", "..", "worker");
 const FORM_ID = "2021-03-001";
@@ -104,6 +103,7 @@ test.describe("Journey 10: 2021-03-001 Travel Pass (newly automated this session
     const staffFieldsInputs = page.locator('form[action$="/staff-fields"] input, form[action$="/staff-fields"] select, form[action$="/staff-fields"] textarea');
     expect(await staffFieldsInputs.count()).toBe(0);
 
+    await tickApprovalConfirmations(page);
     await page.locator('form[action$="/approve"] button[type="submit"]').click();
 
     await page.waitForURL(`**/staff/bi-forms/${submissionId}`);

@@ -21,7 +21,7 @@ const { execFileSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { ensureTestStaffAdmin, signInStaff, d1Json, WORKER_BASE, PUBLIC_ORIGIN_HEADERS } = require("../fixtures/testHelpers");
+const { ensureTestStaffAdmin, signInStaff, d1Json, WORKER_BASE, PUBLIC_ORIGIN_HEADERS, tickApprovalConfirmations } = require("../fixtures/testHelpers");
 const { installFormAssets, hasRealOriginal, openInteractive, submissionRow, completeSubmissionPrerequisitesUi } = require("../fixtures/interactiveForms");
 
 const ARTIFACTS = process.env.FIS_E2E_ARTIFACT_DIR ? path.join(process.env.FIS_E2E_ARTIFACT_DIR, "uat") : null;
@@ -318,6 +318,7 @@ test.describe("Journey 20: owner acceptance corrections", () => {
     await expect(page.locator('[data-fif-dirty="0"]')).toBeVisible({ timeout: 15_000 });
     await shot(page, "09-staff-boc", { fullPage: true });
     if (!hasRealOriginal("BOC04.QF.001")) return;
+    await tickApprovalConfirmations(page);
     await page.locator("[data-fif-approve]").click();
     await expect.poll(() => submissionRow(submissionId).status, { timeout: 30_000 }).toBe("approved");
     const doc = d1Json(`SELECT id FROM documents WHERE bi_form_submission_id = '${submissionId}' AND kind = 'staff_pdf'`)[0];

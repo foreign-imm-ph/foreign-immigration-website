@@ -871,7 +871,7 @@
     ".fif-rowflag-head{font-size:12px;font-weight:700;color:var(--fif-green);margin-bottom:2px}",
     ".fif-fixed{position:absolute;pointer-events:none;box-shadow:inset 0 -2px 0 rgba(13,61,37,.35)}",
     ".fif-fixed-line{position:absolute;left:0;right:0;text-align:center;white-space:nowrap;line-height:1;font-family:Helvetica,Arial,'Liberation Sans',sans-serif;color:var(--fif-ink)}",
-    ".fif-slot{flex:1 1 50%;width:50%;height:100%;display:flex;align-items:center;justify-content:center}",
+    ".fif-slot{flex:0 0 50%;width:50%;height:100%;display:flex;align-items:center;justify-content:center}",
     ".fif-caret{position:absolute;top:12%;bottom:12%;width:2px;margin-left:-1px;background:var(--fif-green);pointer-events:none;animation:fif-blink 1.05s steps(1) infinite}",
     "@keyframes fif-blink{50%{opacity:0}}",
     ".fif-field[data-kind=charBox][data-editable=true]{cursor:text;user-select:none;-webkit-user-select:none}",

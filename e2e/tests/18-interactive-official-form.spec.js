@@ -39,8 +39,7 @@ const { uploadFictionalPassportIfOffered, signCertificationIfOffered,
   signInStaff,
   beginGuestOrderAndSignIn,
   createActiveCheckoutServiceDirect,
-  d1Json,
-} = require("../fixtures/testHelpers");
+  d1Json, tickApprovalConfirmations } = require("../fixtures/testHelpers");
 
 const WORKER_DIR = path.join(__dirname, "..", "..", "worker");
 const FORM_ID = "2014-13-002";
@@ -574,6 +573,7 @@ test.describe("Journey 18: interactive official application form", () => {
     await expect(page.locator('[data-fif-pop="q:placeOfBirth"] [data-fif-history="assistanceResolved"]')).toContainText("resolved by");
 
     await expect(page.locator("[data-fif-approve]")).toBeEnabled();
+    await tickApprovalConfirmations(page);
     await page.click("[data-fif-approve]");
     if (!REAL_ORIGINAL) {
       await expect(page.locator("body")).toContainText(/Original BI template .* was not found/);
@@ -713,6 +713,7 @@ test.describe("Journey 18: interactive official application form", () => {
     }
     const docsFor = async (id) => {
       await page.goto(`${WORKER_BASE}/staff/bi-forms/${id}`);
+      await tickApprovalConfirmations(page);
       await page.locator('form[action$="/approve"] button[type="submit"]').click();
       await page.waitForURL(`**/staff/bi-forms/${id}`);
       expect(submissionRow(id).status).toBe("approved");

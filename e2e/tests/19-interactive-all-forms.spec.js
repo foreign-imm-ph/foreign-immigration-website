@@ -23,7 +23,7 @@ const { execFileSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { ensureTestStaffAdmin, signInStaff, d1Json } = require("../fixtures/testHelpers");
+const { ensureTestStaffAdmin, signInStaff, d1Json, tickApprovalConfirmations } = require("../fixtures/testHelpers");
 const { installFormAssets, hasRealOriginal, openInteractive, submissionRow, completeSubmissionPrerequisitesUi } = require("../fixtures/interactiveForms");
 
 const WORKER_BASE = "http://127.0.0.1:8787";
@@ -201,6 +201,7 @@ for (const formId of FORMS) {
       expect(issueTexts, `staff issues left: ${issueTexts.join(" | ")}`).toEqual([]);
       expect(attention).toBe("0");
       await expect(page.locator("[data-fif-approve]")).toBeEnabled();
+      await tickApprovalConfirmations(page);
       await page.locator("[data-fif-approve]").click();
 
       if (!hasRealOriginal(formId)) {

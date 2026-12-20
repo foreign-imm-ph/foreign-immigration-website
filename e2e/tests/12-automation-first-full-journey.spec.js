@@ -41,8 +41,7 @@ const { uploadFictionalPassportIfOffered, signCertificationIfOffered,
   uploadSyntheticPaymentProof,
   ONE_PIXEL_PNG_BASE64,
   d1Json,
-  chooseClassicQuestionnaire,
-} = require("../fixtures/testHelpers");
+  chooseClassicQuestionnaire, tickApprovalConfirmations } = require("../fixtures/testHelpers");
 
 const WORKER_DIR = path.join(__dirname, "..", "..", "worker");
 const FORM_ID = "CCS-A-NTSP-2016";
@@ -231,6 +230,7 @@ test.describe("Journey 12: automation-first full journey (directive item 4)", ()
     await page.locator('form[action$="/customer-fields"] button[type="submit"]').click();
 
     await page.waitForURL(`**/staff/bi-forms/${submissionId}`);
+    await tickApprovalConfirmations(page);
     await page.locator('form[action$="/approve"] button[type="submit"]').click();
 
     if (!hasOriginal) {

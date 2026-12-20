@@ -545,7 +545,18 @@ function createTestClientWithApplication({ emailPrefix = "e2e-portal", status = 
   return { ...client, applicationId, reference };
 }
 
+// Final approval (Dec 2026 round 3): the Readiness card lists operational
+// items (a signature still to be given, a supplementary form, additional
+// trips...) that need one explicit tick each before approval is accepted.
+async function tickApprovalConfirmations(page) {
+  const boxes = page.locator('form[action$="/approve"] input[data-readiness-ack]');
+  const n = await boxes.count();
+  for (let i = 0; i < n; i++) await boxes.nth(i).check();
+  return n;
+}
+
 module.exports = {
+  tickApprovalConfirmations,
   uploadFictionalPassportIfOffered,
   signCertificationIfOffered,
   chooseClassicQuestionnaire,

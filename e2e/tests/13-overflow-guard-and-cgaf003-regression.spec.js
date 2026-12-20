@@ -28,8 +28,7 @@ const { uploadFictionalPassportIfOffered, signCertificationIfOffered,
   createActiveCheckoutServiceDirect,
   uploadSyntheticPaymentProof,
   d1Json,
-  chooseClassicQuestionnaire,
-} = require("../fixtures/testHelpers");
+  chooseClassicQuestionnaire, tickApprovalConfirmations } = require("../fixtures/testHelpers");
 
 const WORKER_DIR = path.join(__dirname, "..", "..", "worker");
 const FORM_ID = "CGAF-003-Rev 2";
@@ -165,6 +164,7 @@ test.describe("Journey 13: overflow guard (directive Priority 1) + CGAF-003-Rev 
     // request context -- this project's own convention (see journey 11's
     // comment) is that a separate request context does not reliably
     // replay the session the same way a real click does. ----
+    await tickApprovalConfirmations(page);
     const [approveResp] = await Promise.all([
       page.waitForResponse((r) => r.url().endsWith(`/staff/bi-forms/${submissionId}/approve`)),
       page.locator('form[action$="/approve"] button[type="submit"]').click(),
@@ -187,6 +187,7 @@ test.describe("Journey 13: overflow guard (directive Priority 1) + CGAF-003-Rev 
     await page.locator('form[action$="/customer-fields"] button[type="submit"]').click();
     await page.waitForURL(`**/staff/bi-forms/${submissionId}`);
 
+    await tickApprovalConfirmations(page);
     await page.locator('form[action$="/approve"] button[type="submit"]').click();
     await page.waitForURL(`**/staff/bi-forms/${submissionId}`);
 
