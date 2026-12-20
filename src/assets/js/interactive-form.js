@@ -3180,7 +3180,9 @@
     }
 
     return {
-      refresh: function () { if (mode === "customer") renderFoot(); },
+      // customer: the review foot; staff: the action bar (e.g. after the
+      // host refreshed the readiness it passes to staffActionsEl)
+      refresh: function () { if (mode === "customer") renderFoot(); else renderStaffBar(); },
       getAnswers: cleanAnswers,
       getStaffAnswers: function () { return Object.assign({}, state.staffAnswers); },
       flushSave: flushSave,

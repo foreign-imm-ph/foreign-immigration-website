@@ -498,6 +498,11 @@ describe("readiness and final-approval safeguards (Dec 2026 round 3)", () => {
     expect(html).toContain('data-readiness-section="signatures"');
     expect(html).toContain('data-readiness-ack="supplementary.trips"');
     expect(html).not.toMatch(/No outstanding issues/);
+    // the interactive editor refreshes the same card after each save
+    const live = await (await staffRequest(`/staff/bi-forms/${submission.id}/readiness`, { staffEmail: staff.email })).json();
+    expect(live.readiness.stage).toBe("staff_review_required");
+    expect(live.readiness.confirmations.map((c) => c.id)).toContain("supplementary.trips");
+    expect(live.html).toContain('data-readiness-stage="staff_review_required"');
   });
 
   it("approval is refused without the passport, and without an explicit confirmation of each operational item", async () => {

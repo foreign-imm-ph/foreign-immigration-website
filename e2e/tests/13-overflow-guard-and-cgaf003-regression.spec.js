@@ -164,14 +164,20 @@ test.describe("Journey 13: overflow guard (directive Priority 1) + CGAF-003-Rev 
     // request context -- this project's own convention (see journey 11's
     // comment) is that a separate request context does not reliably
     // replay the session the same way a real click does. ----
+    // Round 3: the Readiness card lists the overflow before anyone clicks,
+    // and the approve button stays disabled while it is unresolved.
+    await expect(page.locator('.readiness [data-readiness-section="rendering"]')).toContainText("House/Unit No.");
+    await expect(page.locator('form[action$="/approve"] button[type="submit"]')).toBeDisabled();
+    // The server refuses it too (the disabled button bypassed, same
+    // session, a real form submission).
     await tickApprovalConfirmations(page);
     const [approveResp] = await Promise.all([
       page.waitForResponse((r) => r.url().endsWith(`/staff/bi-forms/${submissionId}/approve`)),
-      page.locator('form[action$="/approve"] button[type="submit"]').click(),
+      page.evaluate(() => { const f = document.querySelector('form[action$="/approve"]'); f.querySelector('button[type="submit"]').disabled = false; f.requestSubmit(); }),
     ]);
     expect(approveResp.status()).toBe(422);
     const errorText = await page.locator("body").innerText();
-    expect(errorText).toContain("too long to fit");
+    expect(errorText).toMatch(/does not fit legibly|too long to fit/);
     expect(errorText).toContain("House/Unit No.");
 
     // No document was written for this blocked attempt.

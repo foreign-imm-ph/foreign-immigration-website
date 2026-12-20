@@ -443,7 +443,18 @@ export async function viewInteractiveBiForm(env, staff, submissionId) {
          }
          return wrap;
        }
-       FisInteractiveForm.mount(document.getElementById("fif-root"), {
+       var inst = null;
+       // the Readiness card and the approve form follow every save
+       function refreshReadiness() {
+         return fetch(d.base + "/readiness", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (r) {
+           if (!r) return;
+           d.readiness = r.readiness;
+           var card = document.querySelector(".readiness");
+           if (card) card.outerHTML = r.html;
+           if (inst) inst.refresh();
+         }, function () { /* the page still shows the last known state */ });
+       }
+       inst = FisInteractiveForm.mount(document.getElementById("fif-root"), {
          mode: "staff",
          layout: d.layout,
          backgroundUrl: d.base + "/interactive-background",
@@ -462,7 +473,7 @@ export async function viewInteractiveBiForm(env, staff, submissionId) {
            var customer = Object.assign({}, changes.customer);
            if (changes.resolveAssistance && changes.resolveAssistance.length) customer.__resolveAssistance = changes.resolveAssistance.join(",");
            if (changes.notApplicable) customer.__notApplicableFields = changes.notApplicable.join(",");
-           return post(d.base + "/customer-fields", customer).then(function () { return post(d.base + "/staff-fields", changes.staff); });
+           return post(d.base + "/customer-fields", customer).then(function () { return post(d.base + "/staff-fields", changes.staff); }).then(refreshReadiness);
          },
          staffActionsEl: actions
        });
@@ -500,6 +511,17 @@ export async function interactiveStaffBackground(env, staff, submissionId) {
   const object = await env.BI_FORMS_LIBRARY.get(staffBackgroundKey(submission.bi_form_id));
   if (!object) return notFound();
   return new Response(object.body, { headers: { "Content-Type": "image/png", "Cache-Control": "private, max-age=600", "X-Content-Type-Options": "nosniff" } });
+}
+
+// The Readiness card as JSON + HTML, refreshed by the interactive editor
+// after each save (same computation approval enforces).
+export async function biFormReadiness(env, staff, submissionId) {
+  const submission = await requireSubmission(env, submissionId);
+  const readiness = await computeReadiness(env, submission, getFormConfig(submission.bi_form_id));
+  return new Response(JSON.stringify({
+    readiness: { stage: readiness.stage, blocking: readiness.blocking.length, confirmations: readiness.confirmations },
+    html: readinessHtml(readiness),
+  }), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 }
 
 export function charFitScript() {

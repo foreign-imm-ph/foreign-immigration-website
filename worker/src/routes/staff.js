@@ -43,6 +43,7 @@ import {
   cancelBiForm,
   downloadBiFormDocument,
   viewInteractiveBiForm,
+  biFormReadiness,
   interactiveStaffBackground,
   interactiveFormScript,
   charFitScript,
@@ -234,6 +235,8 @@ async function dispatch(request, env, url) {
   const biFormMatch = path.match(/^\/bi-forms\/([^/]+)\/?$/);
   if (biFormMatch && method === "GET") return viewBiForm(env, staff, biFormMatch[1]);
 
+  const readinessMatch = path.match(/^\/bi-forms\/([^/]+)\/readiness$/);
+  if (readinessMatch && method === "GET") return biFormReadiness(env, staff, readinessMatch[1]);
   const interactiveMatch = path.match(/^\/bi-forms\/([^/]+)\/interactive$/);
   if (interactiveMatch && method === "GET") return viewInteractiveBiForm(env, staff, interactiveMatch[1]);
   const interactiveBgMatch = path.match(/^\/bi-forms\/([^/]+)\/interactive-background$/);
