@@ -2909,20 +2909,9 @@
   "freeTextFields": {},
   "signatureBlock": {
     "electronic": {
-      "allowed": true,
-      "note": "Dec 2026 owner direction: FIS confirmed electronic signatures are acceptable for this workflow. No wet-ink, notarial or personal-appearance requirement is printed on the original (text checked Dec 2026). The applicant may still choose to sign in person at FIS; BI-only signature and approval areas stay protected.",
-      "signatories": [
-        {
-          "role": "applicant",
-          "line": "signatureLine",
-          "printedNameFrom": [
-            "firstGivenName",
-            "middleName",
-            "lastName"
-          ]
-        }
-      ],
-      "dateLine": "dateLine"
+      "allowed": false,
+      "note": "Dec 2026 round 3 correction: this form has NO applicant signature, certification or consent line (original text checked). The only signature lines (Recommending Approval; Commissioner's action) are BI-only, so no customer signature is collected for it and nothing is ever drawn there. Round 2 had pointed the applicant signature at the BI 'Recommending Approval' line -- withdrawn before any real use.",
+      "signatories": []
     },
     "note": "This form has no wet-ink Date/Signature line printed on the applicant-facing pages themselves (unlike BOC04.QF.001/BOC04.QF.002) -- the only signature lines on this form (Recommending Approval, Commissioner's Approved/Disapproved) are BI-staff-only, in the excluded Commissioner section below the page-2 divider rule. A minimal schema-required signatureBlock is declared here anyway (schema requires dateLine/signatureLine), pointed at the Commissioner's own 'Recommending Approval' signature line, since it is never populated by this automation regardless -- same deliberate non-population policy as every other mapped form's signatureBlock.",
     "roles": {

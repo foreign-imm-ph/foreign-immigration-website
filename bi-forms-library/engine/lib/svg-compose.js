@@ -48,6 +48,7 @@ const { fieldsForAudience } = require("./field-permissions");
 const { resolveFieldValues } = require("./field-bindings");
 const { fitCharFontSize, fitFreeTextSize, isContinuous, printedText, fitPolicyOf } = require("./pdf-fields");
 const CharFit = require("./char-fit");
+const { signatureTextPlan } = require("./signature-config");
 const { computeWatermarkPlacement, WATERMARK_COLOR_RGB01 } = require("./watermark");
 const { getRegions, getCanvasDims, mapPointToCanvasTdPt } = require("./canvas-geometry");
 const { applyMetadataStandard } = require("./metadata");
@@ -129,11 +130,12 @@ function buildFieldTextElements(coordinateMap, measureFont, resolved, overflowFi
     const baselinePdf = f.yBottomPt + (h - capHeight) / 2;
     const tdPt = mapPointToCanvasTdPt(pageHeightPt, regions, dims, baselinePdf, f.yBottomPt, f.yTopPt, f.page || 0);
     for (const cell of fit.cells) {
-      if (!cell.text.trim()) continue;
-      const cx = (f.colsPt[cell.box] + f.colsPt[cell.box + 1]) / 2;
-      elements.push(
-        `<text x="${(cx * SCALE).toFixed(2)}" y="${(tdPt * SCALE).toFixed(2)}" font-size="${(fit.sizePt * SCALE).toFixed(2)}" text-anchor="middle" font-family="Liberation Sans" fill="black">${escapeXmlText(cell.text)}</text>`
-      );
+      for (const g of cell.glyphs) {
+        if (!g.text.trim()) continue;
+        elements.push(
+          `<text x="${(g.cx * SCALE).toFixed(2)}" y="${(tdPt * SCALE).toFixed(2)}" font-size="${(fit.sizePt * SCALE).toFixed(2)}" text-anchor="middle" font-family="Liberation Sans" fill="black">${escapeXmlText(g.text)}</text>`
+        );
+      }
     }
   }
 
@@ -185,6 +187,23 @@ function buildFieldTextElements(coordinateMap, measureFont, resolved, overflowFi
     const f = coordinateMap.freeTextFields[key];
     const available = f.xEndPt - f.xStartPt - 6;
     pushFreeTextElement(elements, measureFont, pageHeightPt, regions, dims, f, String(value ?? ""), available);
+  }
+
+  // FIS's own fixed text (the agent/representative consent blank), laid
+  // out exactly as the staff document prints it (signature-config.js).
+  for (const entry of signatureTextPlan(coordinateMap, [])) {
+    const L = entry.line;
+    entry.fit.lines.forEach((t, i) => {
+      const baselinePdf = L.baselinePt + 1.5 + (entry.fit.lines.length - 1 - i) * entry.fit.lineGapPt;
+      let tdPt;
+      try {
+        tdPt = mapPointToCanvasTdPt(pageHeightPt, regions, dims, baselinePdf, L.baselinePt, baselinePdf + entry.fit.sizePt, entry.page);
+      } catch {
+        return; // outside the customer-visible regions
+      }
+      const cx = (L.xStartPt + L.xEndPt) / 2;
+      elements.push(`<text x="${(cx * SCALE).toFixed(2)}" y="${(tdPt * SCALE).toFixed(2)}" font-size="${(entry.fit.sizePt * SCALE).toFixed(2)}" text-anchor="middle" font-family="Liberation Sans" fill="black">${escapeXmlText(t)}</text>`);
+    });
   }
 
   return elements;

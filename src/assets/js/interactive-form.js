@@ -841,7 +841,11 @@
     ".fif-field[data-error=true]{outline:2px solid var(--fif-red);background:rgba(179,38,30,.07)}",
     ".fif-field[data-disabled=true]{background:repeating-linear-gradient(45deg,rgba(98,104,98,.12) 0 4px,transparent 4px 8px)}",
     ".fif-char{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-family:Helvetica,Arial,'Liberation Sans',sans-serif;color:var(--fif-ink);pointer-events:none;line-height:1}",
-    ".fif-char[data-sel=true]{background:rgba(47,93,138,.28)}",
+    ".fif-char[data-sel=true],.fif-slot[data-sel=true]{background:rgba(47,93,138,.28)}",
+    ".fif-char[data-paired=true]{justify-content:stretch}",
+    ".fif-fixed{position:absolute;pointer-events:none;box-shadow:inset 0 -2px 0 rgba(13,61,37,.35)}",
+    ".fif-fixed-line{position:absolute;left:0;right:0;text-align:center;white-space:nowrap;line-height:1;font-family:Helvetica,Arial,'Liberation Sans',sans-serif;color:var(--fif-ink)}",
+    ".fif-slot{flex:1 1 50%;width:50%;height:100%;display:flex;align-items:center;justify-content:center}",
     ".fif-caret{position:absolute;top:12%;bottom:12%;width:2px;margin-left:-1px;background:var(--fif-green);pointer-events:none;animation:fif-blink 1.05s steps(1) infinite}",
     "@keyframes fif-blink{50%{opacity:0}}",
     ".fif-field[data-kind=charBox][data-editable=true]{cursor:text;user-select:none;-webkit-user-select:none}",
@@ -1640,6 +1644,16 @@
     var dimTop = el("div", { class: "fif-dim", "aria-hidden": "true" });
     var dimBottom = el("div", { class: "fif-dim", "aria-hidden": "true" });
     if (mode === "customer") { layer.appendChild(dimTop); layer.appendChild(dimBottom); }
+    // FIS's own fixed text (agent/representative consent blank): printed on
+    // every copy, read-only here, laid out exactly as the PDF prints it
+    (L.fixedTexts || []).forEach(function (t) {
+      var fx = el("div", { class: "fif-fixed", "data-fif-fixed": t.owner, title: S.fisCompletes, style: "left:" + pct(t.rect.xPt, CW) + ";top:" + pct(t.rect.yPt, CH) + ";width:" + pct(t.rect.wPt, CW) + ";height:" + pct(t.rect.hPt, CH) });
+      t.lines.forEach(function (line, i) {
+        var up = 1.5 + (t.lines.length - 1 - i) * t.lineGapPt;
+        fx.appendChild(el("span", { class: "fif-fixed-line", style: "bottom:" + pct(up, t.rect.hPt) + ";font-size:calc(var(--s) * " + t.sizePt.toFixed(2) + "px)", text: line }));
+      });
+      layer.appendChild(fx);
+    });
     if (mode === "staff" && L.restricted) {
       (L.restricted.areas || []).forEach(function (a) {
         layer.appendChild(el("div", { class: "fif-protected", "data-fif-protected": a.kind, style: "left:" + pct(a.rect.xPt, CW) + ";top:" + pct(a.rect.yPt, CH) + ";width:" + pct(a.rect.wPt, CW) + ";height:" + pct(a.rect.hPt, CH) }, [el("span", { text: a.label })]));
@@ -1765,7 +1779,12 @@
         for (var i = 0; i < f.nBoxes; i++) {
           var c = cellAt[i];
           var left = f.colsPt[i] - f.colsPt[0], w = f.colsPt[i + 1] - f.colsPt[i];
-          ink.appendChild(el("span", { class: "fif-char", "data-i": String(i), "data-start": c ? String(c.start) : null, "data-end": c ? String(c.end) : null, "data-auto": auto ? "true" : null, style: "left:" + pct(left, f.rect.wPt) + ";width:" + pct(w, f.rect.wPt) + ";font-size:calc(var(--s) * " + fit.sizePt.toFixed(2) + "px)", text: c && c.text.trim() ? c.text : "" }));
+          var paired = fit.mode === "paired" && c;
+          var span = el("span", { class: "fif-char", "data-i": String(i), "data-start": c ? String(c.start) : null, "data-end": c ? String(c.end) : null, "data-auto": auto ? "true" : null, "data-paired": paired ? "true" : null, style: "left:" + pct(left, f.rect.wPt) + ";width:" + pct(w, f.rect.wPt) + ";font-size:calc(var(--s) * " + fit.sizePt.toFixed(2) + "px)", text: !paired && c && c.text.trim() ? c.text : "" });
+          // two equal slots per box along the whole line (char-fit.js
+          // "paired"): each character centred in its own half
+          if (paired) c.glyphs.forEach(function (g) { span.appendChild(el("span", { class: "fif-slot", "data-start": String(g.start), text: g.text.trim() ? g.text : "" })); });
+          ink.appendChild(span);
         }
         if (fit.overflow) ink.appendChild(el("span", { class: "fif-over", "data-fif-overflow": f.key, text: "+" + fit.overflow }));
         if (rec.caretShown) drawCaret(f);
@@ -1842,7 +1861,11 @@
       var a = Math.min(inp.selectionStart || 0, inp.selectionEnd || 0), b = Math.max(inp.selectionStart || 0, inp.selectionEnd || 0);
       if (a !== b) {
         rec.fit.cells.forEach(function (c) {
-          if (c.start < b && c.end > a) { var sp = rec.ink.querySelector('.fif-char[data-i="' + c.box + '"]'); if (sp) sp.setAttribute("data-sel", "true"); }
+          (c.glyphs || []).forEach(function (g) {
+            if (!(g.start < b && g.end > a)) return;
+            var sp = rec.fit.mode === "paired" ? rec.ink.querySelector('.fif-char[data-i="' + c.box + '"] .fif-slot[data-start="' + g.start + '"]') : rec.ink.querySelector('.fif-char[data-i="' + c.box + '"]');
+            if (sp) sp.setAttribute("data-sel", "true");
+          });
         });
         return;
       }

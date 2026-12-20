@@ -1595,12 +1595,13 @@
     "signatureLine": {
       "xStartPt": 35.28,
       "xEndPt": 243.36,
-      "baselinePt": 397
+      "baselinePt": 395,
+      "clearAbovePt": 40.0
     },
     "dateLine": {
       "xStartPt": 284.64,
       "xEndPt": 437.52,
-      "baselinePt": 397
+      "baselinePt": 395
     }
   },
   "customerVisibleRegions": {

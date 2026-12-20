@@ -39,13 +39,14 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
-  var VERSION = 1;
+  var VERSION = 2;
   var MAX_GRID_PT = 13;
   var MIN_GRID_PT = 5;      // smallest legible size for a crowded grid box
   var MAX_LINE_PT = 11;
   var MIN_LINE_PT = 5;
   var GRID_H_PAD = 2.2;     // pt each side, single character
-  var GRID_H_PAD_SHARED = 0.9; // pt each side, two characters sharing a box
+  var GRID_H_PAD_SHARED = 0.9; // pt each side, a mark sharing its letter's box
+  var PAIR_PAD = 0.3;       // pt each side of a character in a paired box's half slot
   var GRID_V_PAD = 2;
   var LINE_PAD = 3;
   var STEP = 0.25;
@@ -95,46 +96,6 @@
     return tokens;
   }
 
-  // Chooses which adjacent token pairs to merge (exactly `k` merges) so
-  // merges are spread through the field and avoid swallowing a word space;
-  // deterministic (ties: earlier merge first). O(T * k).
-  function chooseMerges(tokens, k) {
-    var T = tokens.length;
-    if (k <= 0) return [];
-    var INF = 1e9;
-    // cost of merging token i with i+1
-    function mcost(i) {
-      var a = tokens[i].text, b = tokens[i + 1].text;
-      if (a === " " || b === " ") return 4;
-      return 1;
-    }
-    // best[i][m] = min cost to place tokens i..T-1 using m merges
-    var best = [], pick = [];
-    for (var i = 0; i <= T; i++) { best.push([]); pick.push([]); for (var m = 0; m <= k; m++) { best[i].push(INF); pick[i].push(0); } }
-    best[T][0] = 0;
-    for (i = T - 1; i >= 0; i--) {
-      for (var mm = 0; mm <= k; mm++) {
-        var single = best[i + 1][mm];
-        var merged = INF;
-        if (mm > 0 && i + 1 < T && best[i + 2][mm - 1] < INF) {
-          // spread: a merge right after another merge costs a little more
-          var adj = (i + 2 < T && pick[i + 2][mm - 1] === 2) ? 0.35 : 0;
-          merged = best[i + 2][mm - 1] + mcost(i) + adj;
-        }
-        if (merged < INF && merged <= single) { best[i][mm] = merged; pick[i][mm] = 2; }
-        else { best[i][mm] = single; pick[i][mm] = 1; }
-      }
-    }
-    if (best[0][k] >= INF) return null;
-    var out = [];
-    i = 0; var left = k;
-    while (i < T) {
-      if (pick[i][left] === 2) { out.push(i); i += 2; left--; }
-      else i += 1;
-    }
-    return out;
-  }
-
   // Default fit policy from the field's key/label (a field's explicit
   // `fitPolicy` in coordinate-map.json always wins). Strict = positional
   // formats that must stay one character per box.
@@ -170,17 +131,45 @@
     return null;
   }
 
+  // Every glyph run is centred in its slot; `cx` is absolute (the same
+  // coordinate system as colsPt), so all three renderers and the editor's
+  // caret place characters identically.
+  function withGlyphs(cells, colsPt, paired) {
+    for (var i = 0; i < cells.length; i++) {
+      var c = cells[i], a = colsPt[c.box], b = colsPt[c.box + 1];
+      if (!paired) { c.glyphs = [{ text: c.text, start: c.start, end: c.end, cx: (a + b) / 2, x0: a, x1: b }]; continue; }
+      var half = (b - a) / 2;
+      c.glyphs = [];
+      for (var k = 0; k < c.text.length; k++) c.glyphs.push({ text: c.text.charAt(k), start: c.start + k, end: c.start + k + 1, cx: a + half * (k + 0.5), x0: a + half * k, x1: a + half * (k + 1) });
+    }
+    return cells;
+  }
+
   /**
    * Fit a value into a character grid.
+   *
+   * Three modes, each applied to the WHOLE field (never box by box):
+   *   "single"  one character per box -- the official form's normal look;
+   *   "shared"  still one character per box, but a narrow punctuation mark
+   *             shares its letter's box (e.g. "JR." in three boxes) when that
+   *             alone makes the answer fit;
+   *   "paired"  the answer is longer than the boxes: EVERY box holds two
+   *             consecutive characters in two equal slots, in reading order,
+   *             at one font size with one spacing along the line (a last box
+   *             with a single remaining character is the only exception).
+   *             A word space keeps its slot, so words stay apart and no
+   *             artificial space is added between letters.
+   * "strict" fields (dates, passport/ACR/ID numbers, phone numbers...)
+   * always use "single": an extra character is reported as overflow.
+   * The size comes from the real Helvetica widths of the characters
+   * present and the box geometry; below MIN_GRID_PT the field is reported
+   * as overflow (complete answer kept, staff resolve it) -- never cut.
    * @param {string} text        the value AS PRINTED (callers upper-case it)
    * @param {number[]} colsPt    box boundaries (n+1 values)
    * @param {number} heightPt    box height
    * @param {string} policy      "adaptive" | "strict"
-   * @returns {{ cells: Array<{box:number,text:string,start:number,end:number}>,
+   * @returns {{ cells: Array<{box,text,start,end,glyphs:Array<{text,start,end,cx,x0,x1}>}>,
    *             sizePt:number, mode:string, overflow:number, fits:boolean }}
-   *   cells: box index, printed text in that box, and the [start,end) range
-   *   of the source string it holds. overflow = characters that cannot be
-   *   placed legibly (0 when everything fits).
    */
   function fitGrid(text, colsPt, heightPt, policy) {
     text = String(text === undefined || text === null ? "" : text);
@@ -197,46 +186,37 @@
       var chars = cells.map(function (c) { return c.text === " " ? "" : c.text; });
       var sz = sizeFor(chars, widths, heightPt, MAX_GRID_PT, 4, single) || 4;
       var over = text.length - shown;
-      return { cells: cells, sizePt: sz, mode: "single", overflow: over, fits: over === 0 };
+      return { cells: withGlyphs(cells, colsPt, false), sizePt: sz, mode: "single", overflow: over, fits: over === 0 };
     }
 
-    // adaptive: punctuation shares, then up to two tokens per box
+    // a mark sharing its letter's box is enough
     var tokens = tokenize(text, true);
-    var shared = function (s) { return s.length > 1 ? GRID_H_PAD_SHARED : GRID_H_PAD; };
-    var groups;
     if (tokens.length <= n) {
-      groups = tokens.map(function (t) { return [t]; });
-    } else {
-      var k = tokens.length - n;
-      var merges = k <= Math.floor(tokens.length / 2) ? chooseMerges(tokens, k) : null;
-      if (!merges) {
-        // more than two per box would be needed: place what fits two per
-        // box, report the rest (never truncated silently)
-        groups = [];
-        for (i = 0; i < n && 2 * i < tokens.length; i++) groups.push(tokens.slice(2 * i, 2 * i + 2));
-        var placed = groups.reduce(function (a, g) { return a + g.length; }, 0);
-        var lastEnd = groups.length ? groups[groups.length - 1][groups[groups.length - 1].length - 1].end : 0;
-        var contents0 = groups.map(function (g) { return g.map(function (t) { return t.text; }).join(""); });
-        var sz0 = sizeFor(contents0, widths, heightPt, MAX_GRID_PT, MIN_GRID_PT, shared) || MIN_GRID_PT;
-        cells = groups.map(function (g, j) { return { box: j, text: contents0[j], start: g[0].start, end: g[g.length - 1].end }; });
-        return { cells: cells, sizePt: sz0, mode: "adaptive", overflow: text.length - lastEnd + (tokens.length - placed > 0 ? 0 : 0), fits: false };
-      }
-      groups = [];
-      var mi = 0;
-      for (i = 0; i < tokens.length; i++) {
-        if (mi < merges.length && merges[mi] === i) { groups.push([tokens[i], tokens[i + 1]]); i++; mi++; }
-        else groups.push([tokens[i]]);
-      }
+      var sharedPad = function (s) { return s.length > 1 ? GRID_H_PAD_SHARED : GRID_H_PAD; };
+      cells = tokens.map(function (t, j) { return { box: j, text: t.text, start: t.start, end: t.end }; });
+      var printed = cells.map(function (c) { return c.text === " " ? "" : c.text; });
+      var size1 = sizeFor(printed, widths, heightPt, MAX_GRID_PT, MIN_GRID_PT, sharedPad);
+      if (size1 !== null) return { cells: withGlyphs(cells, colsPt, false), sizePt: size1, mode: "shared", overflow: 0, fits: true };
     }
-    var contents = groups.map(function (g) { return g.map(function (t) { return t.text; }).join(""); });
-    var printed = contents.map(function (c) { return c === " " ? "" : c; });
-    var size = sizeFor(printed, widths, heightPt, MAX_GRID_PT, MIN_GRID_PT, shared);
-    cells = groups.map(function (g, j) { return { box: j, text: contents[j], start: g[0].start, end: g[g.length - 1].end }; });
-    if (size === null) {
-      // even the minimum legible size is too large for some box: report
-      return { cells: cells, sizePt: MIN_GRID_PT, mode: "adaptive", overflow: Math.max(1, text.length - n), fits: false };
+
+    // uniform two-per-box
+    var placed = Math.min(text.length, 2 * n);
+    cells = [];
+    for (i = 0; 2 * i < placed; i++) cells.push({ box: i, text: text.slice(2 * i, Math.min(placed, 2 * i + 2)), start: 2 * i, end: Math.min(placed, 2 * i + 2) });
+    var slots = [], slotW = [];
+    for (i = 0; i < cells.length; i++) for (var k = 0; k < cells[i].text.length; k++) {
+      var ch = cells[i].text.charAt(k);
+      slots.push(ch === " " ? "" : ch); slotW.push(widths[cells[i].box] / 2);
     }
-    return { cells: cells, sizePt: size, mode: "adaptive", overflow: 0, fits: true };
+    var size2 = sizeFor(slots, slotW, heightPt, MAX_GRID_PT, MIN_GRID_PT, function () { return PAIR_PAD; });
+    var over2 = text.length - placed;
+    return {
+      cells: withGlyphs(cells, colsPt, true),
+      sizePt: size2 === null ? MIN_GRID_PT : size2,
+      mode: "paired",
+      overflow: over2 > 0 ? over2 : (size2 === null ? Math.max(1, text.length - n) : 0),
+      fits: over2 === 0 && size2 !== null,
+    };
   }
 
   /**
@@ -253,19 +233,81 @@
     return { sizePt: size, widthPt: w, fits: w <= avail + 1e-9, overflowPt: Math.max(0, w - avail) };
   }
 
+  /**
+   * Printed name (or other short continuous text) over a signature or
+   * consent line, centred. Sized from the line's real width and the clear
+   * space above it (measured on the original): one line when it fits
+   * comfortably, otherwise two balanced lines broken between words, one
+   * font size for both. Never truncated or abbreviated; if even the minimum
+   * size cannot hold the complete text, `fits` is false (staff review).
+   * @param {string} text
+   * @param {{widthPt:number, clearAbovePt:number, maxPt?:number, minPt?:number, padPt?:number}} area
+   * @returns {{lines:string[], sizePt:number, lineGapPt:number, fits:boolean, mode:"single"|"two-line"}}
+   */
+  function fitName(text, area) {
+    text = String(text === undefined || text === null ? "" : text).replace(/\s+/g, " ").trim();
+    var pad = area.padPt === undefined ? 4 : area.padPt;
+    var avail = area.widthPt - 2 * pad;
+    var clear = area.clearAbovePt || 12;
+    var max = area.maxPt || Math.min(12, Math.max(9.5, Math.floor(clear * 0.32 / STEP) * STEP));
+    var min = area.minPt || 7;
+    var GAP = 1.15;
+    var CAP = 0.72;
+    function heightFor(n, s) { return s * CAP + (n - 1) * s * GAP; }
+    function largest(widths, n) {
+      for (var s = max; s >= min - 1e-9; s -= STEP) {
+        var ok = heightFor(n, s) <= clear - 1 + 1e-9;
+        for (var i = 0; ok && i < widths.length; i++) if (widths[i] * s > avail + 1e-9) ok = false;
+        if (ok) return s;
+      }
+      return null;
+    }
+    if (!text) return { lines: [], sizePt: max, lineGapPt: max * GAP, fits: true, mode: "single" };
+    var unit = textWidth(text, 1);
+    var s1 = largest([unit], 1);
+    // balanced break: between words, or after a hyphen
+    var best = null;
+    for (var i = 1; i < text.length; i++) {
+      var a, b;
+      if (text.charAt(i) === " ") { a = text.slice(0, i); b = text.slice(i + 1); }
+      else if (text.charAt(i - 1) === "-") { a = text.slice(0, i); b = text.slice(i); }
+      else continue;
+      if (!a || !b) continue;
+      var wa = textWidth(a, 1), wb = textWidth(b, 1);
+      var worst = Math.max(wa, wb);
+      if (!best || worst < best.worst - 1e-9) best = { lines: [a, b], widths: [wa, wb], worst: worst };
+    }
+    var s2 = best ? largest(best.widths, 2) : null;
+    var comfortable = Math.max(min, max * 0.85);
+    if (s1 !== null && (s1 >= comfortable - 1e-9 || s2 === null || s1 >= s2)) return { lines: [text], sizePt: s1, lineGapPt: s1 * GAP, fits: true, mode: "single" };
+    if (s2 !== null) return { lines: best.lines, sizePt: s2, lineGapPt: s2 * GAP, fits: true, mode: "two-line" };
+    // cannot be held legibly: complete text at the minimum size, flagged
+    return { lines: best ? best.lines : [text], sizePt: min, lineGapPt: min * GAP, fits: false, mode: best ? "two-line" : "single" };
+  }
+
+  function glyphList(fit) {
+    var out = [];
+    for (var i = 0; i < fit.cells.length; i++) {
+      var g = fit.cells[i].glyphs;
+      if (g) for (var k = 0; k < g.length; k++) out.push(g[k]);
+    }
+    return out;
+  }
+
   // Index of the caret boundary nearest to x (pt from the grid's left
   // edge), given a fitGrid() result: 0..text.length.
   function caretFromX(fit, colsPt, x, textLength) {
     var x0 = colsPt[0];
-    if (!fit.cells.length) return 0;
-    for (var i = 0; i < fit.cells.length; i++) {
-      var c = fit.cells[i];
-      var a = colsPt[c.box] - x0, b = colsPt[c.box + 1] - x0;
-      if (x < a) return c.start;
+    var gl = glyphList(fit);
+    if (!gl.length) return 0;
+    for (var i = 0; i < gl.length; i++) {
+      var g = gl[i];
+      var a = g.x0 - x0, b = g.x1 - x0;
+      if (x < a) return g.start;
       if (x <= b) {
-        var span = c.end - c.start;
+        var span = g.end - g.start;
         var rel = (x - a) / Math.max(1e-6, b - a);
-        return c.start + Math.max(0, Math.min(span, Math.round(rel * span)));
+        return g.start + Math.max(0, Math.min(span, Math.round(rel * span)));
       }
     }
     return textLength;
@@ -275,29 +317,31 @@
   // character `index`.
   function xFromCaret(fit, colsPt, index, sizePt) {
     var x0 = colsPt[0];
-    for (var i = 0; i < fit.cells.length; i++) {
-      var c = fit.cells[i];
-      if (index >= c.start && index < c.end) {
-        var a = colsPt[c.box] - x0, b = colsPt[c.box + 1] - x0;
-        if (c.end - c.start === 1) return a + 1;
-        var w = textWidth(c.text, sizePt);
-        var left = a + (b - a - w) / 2;
-        return left + textWidth(c.text.slice(0, index - c.start), sizePt);
+    var gl = glyphList(fit);
+    for (var i = 0; i < gl.length; i++) {
+      var g = gl[i];
+      if (index >= g.start && index < g.end) {
+        if (g.end - g.start === 1) return g.x0 - x0 + (fit.mode === "paired" ? 0.3 : 1);
+        var w = textWidth(g.text, sizePt);
+        var left = g.cx - w / 2 - x0;
+        return left + textWidth(g.text.slice(0, index - g.start), sizePt);
       }
     }
-    var last = fit.cells[fit.cells.length - 1];
+    var last = gl[gl.length - 1];
     if (!last) return 1;
-    if (index >= last.end && last.box + 1 < colsPt.length - 1) return colsPt[last.box + 1] - x0 + 1;
-    var a2 = colsPt[last.box] - x0, b2 = colsPt[last.box + 1] - x0;
+    // after the last character: the next slot's start when there is one
+    if (fit.mode === "paired" && last.end - last.start === 1 && (last.x1 - last.x0) < (colsPt[colsPt.length - 1] - last.x1) + 1e-9 && last.x1 < colsPt[colsPt.length - 1] - 1e-9) return last.x1 - x0 + 0.3;
+    var lastCell = fit.cells[fit.cells.length - 1];
+    if (fit.mode !== "paired" && lastCell.box + 1 < colsPt.length - 1) return colsPt[lastCell.box + 1] - x0 + 1;
     var w2 = textWidth(last.text, sizePt);
-    return Math.min(b2 - 1, a2 + (b2 - a2 + w2) / 2);
+    return Math.min(last.x1 - x0 - 0.5, last.cx - x0 + w2 / 2 + 0.3);
   }
 
   return {
     VERSION: VERSION, MIN_GRID_PT: MIN_GRID_PT, MIN_LINE_PT: MIN_LINE_PT, MAX_GRID_PT: MAX_GRID_PT, MAX_LINE_PT: MAX_LINE_PT,
     LINE_PAD: LINE_PAD, GRID_V_PAD: GRID_V_PAD,
     charWidth: charWidth, textWidth: textWidth, tokenize: tokenize,
-    defaultPolicy: defaultPolicy, fitGrid: fitGrid, fitLine: fitLine,
+    defaultPolicy: defaultPolicy, fitGrid: fitGrid, fitLine: fitLine, fitName: fitName,
     caretFromX: caretFromX, xFromCaret: xFromCaret
   };
 });

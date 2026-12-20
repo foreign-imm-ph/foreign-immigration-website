@@ -1504,14 +1504,15 @@
       ]
     },
     "dateLine": {
-      "xStartPt": 36,
-      "xEndPt": 200,
-      "baselinePt": 95
+      "xStartPt": 81.5,
+      "xEndPt": 233,
+      "baselinePt": 84
     },
     "signatureLine": {
-      "xStartPt": 280,
-      "xEndPt": 576,
-      "baselinePt": 95
+      "xStartPt": 302.5,
+      "xEndPt": 529.5,
+      "baselinePt": 84,
+      "clearAbovePt": 29.5
     }
   },
   "customerPreviewCropBox": {

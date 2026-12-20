@@ -3814,22 +3814,24 @@
     },
     "dateLine": {
       "page": 1,
-      "xStartPt": 36.0,
-      "xEndPt": 160.0,
-      "baselinePt": 178.0
+      "xStartPt": 36,
+      "xEndPt": 125,
+      "baselinePt": 194.5
     },
     "signatureLine": {
       "page": 1,
-      "xStartPt": 420.0,
-      "xEndPt": 575.0,
-      "baselinePt": 178.0
+      "xStartPt": 409.5,
+      "xEndPt": 574,
+      "baselinePt": 194.5,
+      "clearAbovePt": 39.5
     },
     "petitionerSignatureLine": {
       "note": "Extra, form-specific: this form requires the PETITIONER's own wet-ink signature in addition to the applicant's, same as BOC04.QF.001.",
       "page": 1,
-      "xStartPt": 190.0,
-      "xEndPt": 370.0,
-      "baselinePt": 178.0
+      "xStartPt": 184.5,
+      "xEndPt": 353.5,
+      "baselinePt": 194.5,
+      "clearAbovePt": 38.0
     }
   },
   "customerPreviewCropBox": {

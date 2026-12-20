@@ -456,13 +456,14 @@
           ]
         }
       ],
-      "dateLine": "dateLine",
+      "dateLineNote": "No signing-date line: the only date on the form is Date Requested (a customer field); the signing date is never drawn over it.",
       "consentBlanks": [
         {
           "page": 0,
           "xStartPt": 86.88,
           "xEndPt": 197.39,
           "baselinePt": 492.33,
+          "clearAbovePt": 11.0,
           "value": "applicantName"
         },
         {
@@ -470,6 +471,7 @@
           "xStartPt": 354.68,
           "xEndPt": 434.76,
           "baselinePt": 492.33,
+          "clearAbovePt": 33.0,
           "value": "organisation"
         }
       ],
@@ -488,9 +490,10 @@
       ]
     },
     "signatureLine": {
-      "xStartPt": 180,
-      "xEndPt": 460,
-      "baselinePt": 432
+      "xStartPt": 210.5,
+      "xEndPt": 415,
+      "baselinePt": 419,
+      "clearAbovePt": 26.0
     },
     "dateLine": {
       "xStartPt": 58.16,

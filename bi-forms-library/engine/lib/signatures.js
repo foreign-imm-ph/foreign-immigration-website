@@ -22,7 +22,7 @@
 const { rgb } = require("pdf-lib");
 const CharFit = require("./char-fit");
 const { MONTH_CODES } = require("./dates");
-const { CONSENT_VERSION, signatureConfig, signatoryRoles, printedNameFor } = require("./signature-config");
+const { CONSENT_VERSION, signatureConfig, signatoryRoles, printedNameFor, signatureTextPlan, signatureTextIssues } = require("./signature-config");
 
 function formatSigningDate(isoOrSqlite) {
   const d = new Date(String(isoOrSqlite).replace(" ", "T") + (/[zZ+]/.test(String(isoOrSqlite)) ? "" : "Z"));
@@ -39,6 +39,21 @@ function drawLineText(page, font, text, line, maxPt) {
   const w = CharFit.textWidth(text, fit.sizePt);
   const x = line.xStartPt + Math.max(CharFit.LINE_PAD, (width - w) / 2);
   page.drawText(text, { x, y: line.baselinePt + 1.5, size: fit.sizePt, font, color: rgb(0, 0, 0) });
+}
+
+// One fitName() result, centred on its line; the last line sits on the
+// rule, the first above it. Returns the height the text occupies.
+function drawFittedName(page, font, entry) {
+  const { line, fit } = entry;
+  const width = line.xEndPt - line.xStartPt;
+  const n = fit.lines.length;
+  fit.lines.forEach((t, i) => {
+    const w = CharFit.textWidth(t, fit.sizePt);
+    const x = line.xStartPt + (width - w) / 2;
+    const y = line.baselinePt + 1.5 + (n - 1 - i) * fit.lineGapPt;
+    page.drawText(t, { x, y, size: fit.sizePt, font, color: rgb(0, 0, 0) });
+  });
+  return n ? 1.5 + fit.sizePt * 0.72 + (n - 1) * fit.lineGapPt : 0;
 }
 
 function base64ToBytes(b64) {
@@ -65,21 +80,40 @@ async function drawSignatures(doc, font, coordinateMap, signatures, opts = {}) {
   const sb = coordinateMap.signatureBlock;
   const drawn = [];
   const byRole = new Map((signatures || []).map((s) => [s.role, s]));
+  const plan = signatureTextPlan(coordinateMap, signatures);
+  const nameHeight = new Map();
+  for (const entry of plan) {
+    const h = drawFittedName(pages[entry.page], font, entry);
+    if (entry.id.startsWith("printedName.")) nameHeight.set(entry.id.slice(12), h);
+  }
   for (const signatory of el.signatories) {
     const sig = byRole.get(signatory.role);
     if (!sig) continue;
     const line = sb[signatory.line];
     if (!line) continue;
     const page = pages[line.page || 0];
-    const nameLine = signatory.printedNameLine ? sb[signatory.printedNameLine] : line;
-    drawLineText(pages[nameLine.page || 0], font, String(sig.signerName || "").toUpperCase(), nameLine, 9);
     if (sig.method === "electronic" && sig.imagePngBase64 && opts.includeImages !== false) {
       const png = await doc.embedPng(base64ToBytes(sig.imagePngBase64));
-      const maxW = (line.xEndPt - line.xStartPt) * 0.8;
-      const maxH = 26;
+      const width = line.xEndPt - line.xStartPt;
+      const clear = line.clearAbovePt || 26;
+      // the signature sits over the printed name as a hand signature does:
+      // its lower part may cross the name's upper half and the rule, never
+      // the wording above the measured clear space
+      const nameEntry = signatory.printedNameLine ? null : plan.find((p) => p.id === `printedName.${signatory.role}`);
+      const nameH = nameEntry ? (nameHeight.get(signatory.role) || 0) : 0;
+      // overlap: the strokes may cross the upper half of the TOP name line
+      // only, so every line of the name stays legible
+      const top = line.baselinePt + clear - 1;
+      let bottom = line.baselinePt + Math.max(0.5, nameH - (nameEntry ? nameEntry.fit.sizePt * 0.45 : 0));
+      // in a tight area keep a usable signature height (more overlap)
+      if (top - bottom < 14) bottom = Math.max(line.baselinePt + 0.5, top - 14);
+      const maxH = Math.min(40, Math.max(8, top - bottom));
+      const maxW = width * 0.85;
+      // natural proportions: one scale factor for both axes
       const scale = Math.min(maxW / png.width, maxH / png.height);
       const w = png.width * scale, h = png.height * scale;
-      page.drawImage(png, { x: line.xStartPt + (line.xEndPt - line.xStartPt - w) / 2, y: line.baselinePt + 3, width: w, height: h });
+      const y = Math.max(line.baselinePt - 2, Math.min(bottom, top - h));
+      page.drawImage(png, { x: line.xStartPt + (width - w) / 2, y, width: w, height: h });
     }
     drawn.push(signatory.role);
   }
@@ -88,7 +122,7 @@ async function drawSignatures(doc, font, coordinateMap, signatures, opts = {}) {
   // person dates the paper themselves)
   if (applicant && applicant.method === "electronic" && el.dateLine && sb[el.dateLine]) {
     const dl = sb[el.dateLine];
-    drawLineText(pages[dl.page || 0], font, formatSigningDate(applicant.createdAt), dl, 9);
+    drawLineText(pages[dl.page || 0], font, formatSigningDate(applicant.createdAt), dl, 10);
   }
   if (applicant) {
     // the form's own consent tick box (affirmative consent was given)
@@ -98,12 +132,8 @@ async function drawSignatures(doc, font, coordinateMap, signatures, opts = {}) {
       const w = CharFit.textWidth("X", size);
       pages[box.page || 0].drawText("X", { x: box.xLeftPt + (box.xRightPt - box.xLeftPt - w) / 2, y: box.yBottomPt + (box.yTopPt - box.yBottomPt - size * 0.718) / 2, size, font, color: rgb(0, 0, 0) });
     }
-    for (const blank of el.consentBlanks || []) {
-      const text = blank.value === "organisation" ? el.organisationName : String(applicant.signerName || "").toUpperCase();
-      drawLineText(pages[blank.page || 0], font, text, blank, 9);
-    }
   }
   return drawn;
 }
 
-module.exports = { CONSENT_VERSION, signatureConfig, signatoryRoles, printedNameFor, formatSigningDate, drawSignatures };
+module.exports = { CONSENT_VERSION, signatureConfig, signatoryRoles, printedNameFor, signatureTextPlan, signatureTextIssues, formatSigningDate, drawSignatures };

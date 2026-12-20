@@ -531,7 +531,7 @@
           ]
         }
       ],
-      "dateLine": "dateLine"
+      "dateLineNote": "No signing-date line: the form has one Date field at the top (dateTop), which the customer completes; the signing date is never drawn over it."
     },
     "note": "Wet-ink signature required (the applicant's own, and conditionally a representative's). Deliberately left blank -- not populated by this automation.",
     "roles": {
@@ -547,7 +547,8 @@
     "signatureLine": {
       "xStartPt": 364.8,
       "xEndPt": 575.76,
-      "baselinePt": 289.2
+      "baselinePt": 289.2,
+      "clearAbovePt": 47.5
     },
     "dateLine": {
       "note": "This form has no separate signature-block date line -- the single Date field at the top of the letter (dateTop, a freeTextField) already covers it. Reusing dateTop's own coordinates here only to satisfy the shared schema's required dateLine property; never drawn twice.",

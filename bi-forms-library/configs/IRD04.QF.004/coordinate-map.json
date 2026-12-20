@@ -1175,6 +1175,7 @@
           "xStartPt": 97.95,
           "xEndPt": 184.39,
           "baselinePt": 90.77,
+          "clearAbovePt": 5.5,
           "value": "applicantName"
         },
         {
@@ -1182,6 +1183,7 @@
           "xStartPt": 303.91,
           "xEndPt": 366.38,
           "baselinePt": 90.77,
+          "clearAbovePt": 5.5,
           "value": "organisation"
         }
       ],
@@ -1201,12 +1203,13 @@
     "signatureLine": {
       "xStartPt": 76.32,
       "xEndPt": 226.32,
-      "baselinePt": 35.12
+      "baselinePt": 33,
+      "clearAbovePt": 18.0
     },
     "dateLine": {
       "xStartPt": 273.6,
       "xEndPt": 364.32,
-      "baselinePt": 35.12
+      "baselinePt": 33
     }
   },
   "customerPreviewCropBox": {

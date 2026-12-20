@@ -3141,14 +3141,16 @@
           "page": 1,
           "xStartPt": 73.44,
           "xEndPt": 235.08,
-          "baselinePt": 249.77,
+          "baselinePt": 249,
+          "clearAbovePt": 22.0,
           "value": "applicantName"
         },
         {
           "page": 1,
           "xStartPt": 407.3,
           "xEndPt": 573.62,
-          "baselinePt": 249.77,
+          "baselinePt": 249,
+          "clearAbovePt": 61.5,
           "value": "organisation"
         }
       ],
@@ -3170,20 +3172,22 @@
       "page": 1,
       "xStartPt": 40.8,
       "xEndPt": 139.92,
-      "baselinePt": 167.84
+      "baselinePt": 166
     },
     "signatureLine": {
       "page": 1,
       "xStartPt": 414.0,
       "xEndPt": 578.64,
-      "baselinePt": 167.84
+      "baselinePt": 166,
+      "clearAbovePt": 34.0
     },
     "petitionerSignatureLine": {
       "note": "Extra, form-specific: this form requires the PETITIONER's own wet-ink signature in addition to the applicant's, distinct from the schema's required signatureLine (the applicant's own). Positioned between the Date and Applicant's Signature columns.",
       "page": 1,
       "xStartPt": 188.88,
       "xEndPt": 357.84,
-      "baselinePt": 167.84
+      "baselinePt": 166,
+      "clearAbovePt": 34.0
     }
   },
   "customerPreviewCropBox": {

@@ -166,14 +166,88 @@ test("continuous fields: e-mail rectangles are lines (case preserved), grids els
   assert.equal(L("CGAF-003-Rev 2").fields.find((x) => x.key === "emailAddress").kind, "charBox"); // a real grid there
 });
 
-test("electronic signatures configured for all 14 forms; printed names skip N/A", () => {
+test("electronic signatures: every form with an applicant signature line; none on CGAF-003 (BI-only lines); printed names skip N/A", () => {
   for (const id of listFormIds()) {
     const c = loadFormConfig(id);
     const el = c.coordinateMap.signatureBlock && c.coordinateMap.signatureBlock.electronic;
+    if (id === "CGAF-003-Rev 2") { assert.equal(el.allowed, false, id); continue; }
     assert.ok(el && el.allowed && el.signatories.some((s) => s.role === "applicant"), id);
   }
   const boc = loadFormConfig("BOC04.QF.001").coordinateMap;
   assert.equal(printedNameFor(boc, "applicant", { firstGivenName: "Eszter", middleName: "N/A", lastName: "Kovacs" }), "ESZTER KOVACS");
+});
+
+test("signature areas: measured on the original, never over a customer field, a BI-only section or another line", () => {
+  for (const id of listFormIds()) {
+    const cm = loadFormConfig(id).coordinateMap;
+    const el = cm.signatureBlock.electronic;
+    if (!el.allowed) continue;
+    const sb = cm.signatureBlock;
+    const lines = [];
+    for (const s of el.signatories) {
+      lines.push([s.line, sb[s.line]]);
+      if (s.printedNameLine) lines.push([s.printedNameLine, sb[s.printedNameLine]]);
+    }
+    if (el.dateLine) lines.push([el.dateLine, sb[el.dateLine]]);
+    (el.consentBlanks || []).forEach((b, i) => lines.push([`blank${i}`, b]));
+    for (const [k, L] of lines) {
+      assert.ok(L, `${id} ${k}`);
+      if (k !== el.dateLine) assert.ok(L.clearAbovePt > 0, `${id} ${k} clearAbovePt measured`);
+      const page = L.page || 0;
+      const top = L.baselinePt + (L.clearAbovePt ? L.clearAbovePt - 1 : 8); // drawing stays 1pt inside the measured space
+      for (const coll of ["charBoxFields", "freeTextFields", "checkboxFields"]) {
+        for (const [fk, f] of Object.entries(cm[coll] || {})) {
+          if ((f.page || 0) !== page || !f.roles) continue;
+          let x0, x1, y0, y1;
+          if (f.colsPt) { x0 = f.colsPt[0]; x1 = f.colsPt[f.colsPt.length - 1]; y0 = f.yBottomPt; y1 = f.yTopPt; }
+          else if (f.xStartPt !== undefined) { x0 = f.xStartPt; x1 = f.xEndPt; y0 = f.baselinePt; y1 = f.baselinePt + 8; }
+          else { x0 = f.xLeftPt; x1 = f.xRightPt; y0 = f.yBottomPt; y1 = f.yTopPt; }
+          const overlaps = x0 < L.xEndPt - 0.5 && x1 > L.xStartPt + 0.5 && y0 < top && y1 > L.baselinePt + 0.5;
+          assert.ok(!overlaps, `${id} ${k} overlaps ${coll}.${fk} (${f.label})`);
+        }
+      }
+    }
+  }
+});
+
+test("char-fit: an overflowing line is paired UNIFORMLY -- every box two characters, one size, reading order kept", () => {
+  const cols = Array.from({ length: 21 }, (_, i) => 35.5 + i * 12.96);
+  for (const t of ["SANTIAGO-FERNANDEZ DE LA CRUZ", "MARIA CLARA DE LOS SANTOS-VILLANUEVA Y", "O'BRIEN-MACDONALD, JOHN PATRICK JR."]) {
+    const f = CharFit.fitGrid(t, cols, 12.7, "adaptive");
+    assert.equal(f.mode, "paired", t);
+    assert.equal(f.fits, true, t);
+    assert.ok(f.sizePt >= CharFit.MIN_GRID_PT);
+    f.cells.forEach((c, i) => {
+      assert.equal(c.box, i);
+      assert.equal(c.text.length, i === f.cells.length - 1 ? (t.length % 2 || 2) : 2, `${t} box ${i}`);
+      assert.equal(c.glyphs.length, c.text.length);
+    });
+    assert.equal(f.cells.map((c) => c.text).join(""), t); // nothing added, nothing dropped
+    // one pitch along the line: glyph centres are evenly spaced
+    const cx = f.cells.flatMap((c) => c.glyphs.map((g) => g.cx));
+    for (let i = 1; i < cx.length; i++) assert.ok(Math.abs((cx[i] - cx[i - 1]) - 6.48) < 1e-6);
+  }
+  // a mark sharing its letter's box keeps one-per-box when that alone fits
+  const sh = CharFit.fitGrid("DELA CRUZ JR.", Array.from({ length: 13 }, (_, i) => i * 13), 12.7, "adaptive");
+  assert.equal(sh.mode, "shared");
+  assert.equal(sh.cells[sh.cells.length - 1].text, "R.");
+  // strict fields never pair
+  assert.equal(CharFit.fitGrid("P1234567890123456789012", cols, 12.7, "strict").mode, "single");
+});
+
+test("printed names: larger default, one line when comfortable, two balanced lines when long, flagged when even that fails", () => {
+  const area = { widthPt: 164.6, clearAbovePt: 34.5 }; // BOC04.QF.001 applicant line
+  const short = CharFit.fitName("ANA LIM", area);
+  assert.equal(short.mode, "single");
+  assert.ok(short.sizePt >= 10.5, `short name ${short.sizePt}pt`);
+  const two = CharFit.fitName("MARIA ISABEL VICTORIA DE LOS SANTOS-VILLANUEVA", area);
+  assert.equal(two.mode, "two-line");
+  assert.equal(two.lines.join(" "), "MARIA ISABEL VICTORIA DE LOS SANTOS-VILLANUEVA");
+  const w = two.lines.map((l) => CharFit.textWidth(l, 1));
+  assert.ok(Math.abs(w[0] - w[1]) / Math.max(...w) < 0.35, "balanced");
+  const huge = CharFit.fitName("JEAN-BAPTISTE ALEXANDRE MAXIMILIEN DE LA ROCHEFOUCAULD-MONTMORENCY Y BORBON", area);
+  assert.equal(huge.fits, false);
+  assert.equal(huge.lines.join(" ").replace(/\s/g, ""), "JEAN-BAPTISTE ALEXANDRE MAXIMILIEN DE LA ROCHEFOUCAULD-MONTMORENCY Y BORBON".replace(/\s/g, ""));
 });
 
 test("additional children and additional trips are asked off the form and validated like the server", () => {

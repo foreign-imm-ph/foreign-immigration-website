@@ -1018,14 +1018,16 @@
           "page": 0,
           "xStartPt": 43.07,
           "xEndPt": 233.4,
-          "baselinePt": 191.92,
+          "baselinePt": 184,
+          "clearAbovePt": 19.0,
           "value": "applicantName"
         },
         {
           "page": 0,
           "xStartPt": 382.68,
           "xEndPt": 573.01,
-          "baselinePt": 191.92,
+          "baselinePt": 184,
+          "clearAbovePt": 47.5,
           "value": "organisation"
         }
       ],
@@ -1045,12 +1047,13 @@
     "signatureLine": {
       "xStartPt": 417.69,
       "xEndPt": 577.99,
-      "baselinePt": 90.94
+      "baselinePt": 84.5,
+      "clearAbovePt": 37.0
     },
     "dateLine": {
       "xStartPt": 36.64,
       "xEndPt": 193.39,
-      "baselinePt": 90.94
+      "baselinePt": 84.5
     }
   },
   "customerPreviewCropBox": {

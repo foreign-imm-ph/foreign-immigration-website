@@ -29,7 +29,8 @@ const { getRegions, getCanvasDimsForRegions, mapPointToCanvasTdPt } = require(".
 const { fieldsForAudience } = require("./field-permissions");
 const { notApplicableRule } = require("./not-applicable");
 const { isContinuous, textCaseOf, fitPolicyOf } = require("./pdf-fields-meta");
-const { signatureConfig } = require("./signature-config");
+const { signatureConfig, nameArea } = require("./signature-config");
+const CharFit = require("./char-fit");
 
 const LAYOUT_VERSION = 1;
 const FIELD_COLLECTIONS = [
@@ -334,6 +335,27 @@ function buildInteractiveLayout(coordinateMap, questionnaire, opts = {}) {
   // Certification / consent / electronic signatures (signatureBlock.electronic):
   // who may sign and how the printed name is composed -- no geometry.
   layout.signing = signingInfo(coordinateMap);
+  // Fixed text FIS prints on every copy (the agent/representative consent
+  // blank: FOREIGN IMMIGRATION SERVICES) -- shown read-only in both
+  // editors with the same fitName() layout the PDF uses.
+  const fixedTexts = [];
+  const sigEl = signatureConfig(coordinateMap);
+  for (const blank of (sigEl && sigEl.consentBlanks) || []) {
+    if (blank.value !== "organisation") continue;
+    const page = blank.page || 0;
+    const area = nameArea(blank, "blank");
+    const fit = CharFit.fitName(sigEl.organisationName, area);
+    const heightPt = Math.max(area.clearAbovePt, fit.sizePt * 0.72 + 2.5);
+    let top, base;
+    try {
+      top = mapPointToCanvasTdPt(pageHeightPt, regions, dims, blank.baselinePt + heightPt, blank.baselinePt, blank.baselinePt + heightPt, page);
+      base = mapPointToCanvasTdPt(pageHeightPt, regions, dims, blank.baselinePt, blank.baselinePt, blank.baselinePt + heightPt, page);
+    } catch {
+      continue;
+    }
+    fixedTexts.push({ text: sigEl.organisationName, owner: "fis", rect: { xPt: blank.xStartPt, yPt: top, wPt: blank.xEndPt - blank.xStartPt, hPt: base - top }, lines: fit.lines, sizePt: fit.sizePt, lineGapPt: fit.lineGapPt });
+  }
+  if (fixedTexts.length) layout.fixedTexts = fixedTexts;
 
   // Form-specific "Write N/A if not applicable" rule (lib/not-applicable.js),
   // limited to the listed customer dataKeys that actually have a field here.

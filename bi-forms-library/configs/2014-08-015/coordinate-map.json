@@ -245,9 +245,9 @@
     },
     "note": "Wet-ink signature and in-person printed name required by the official form, same policy as CCS-A-CDR-2016/CCS-A-NTSP-2016. Deliberately left blank -- not populated by this automation.",
     "roles": { "suppliedBy": "customer_wet_ink", "editableBy": ["none_system_generated"], "approvedBy": "n/a", "visibleTo": ["staff"] },
-    "signatureLine": { "xStartPt": 36.024, "xEndPt": 190.9148, "baselinePt": 288.36 },
-    "printedNameLine": { "xStartPt": 219.22, "xEndPt": 391.1533, "baselinePt": 288.36 },
-    "dateLine": { "xStartPt": 432.17, "xEndPt": 575.5386, "baselinePt": 288.36 }
+    "signatureLine": { "xStartPt": 36.024, "xEndPt": 190.9148, "baselinePt": 278.5, "clearAbovePt": 12.5 },
+    "printedNameLine": { "xStartPt": 219.22, "xEndPt": 391.1533, "baselinePt": 278.5, "clearAbovePt": 12.5 },
+    "dateLine": { "xStartPt": 432.17, "xEndPt": 575.5386, "baselinePt": 278.5 }
   },
   "customerVisibleRegions": {
     "note": "Two disjoint regions, same pattern as 2014-13-006. A prior pass set a single region ending at yBottomPt 401.9 (immediately before the 'Contact Number(s) in the Philippines' heading, which introduces the staff-only Landline/Mobile fields) and never noticed that this also silently excluded the Email Address field -- which is customer-supplied but sits BELOW the staff-only Landline/Mobile block in the form's print layout (Landline/Mobile yBottomPt 370.2, Email yTopPt 357.24/yBottomPt 338.52). That bug was caught by svg-compose.js refusing to draw the out-of-region field (not by the engine test suite's own 'ink is visible' assertion, which never got far enough to check) and fixed here: region A covers everything from the top down to the Landline/Mobile box's own bottom edge (401.9 is Passport Number's edge, used unchanged); region B is a narrow slice covering only the Email Address label+field (370.2 to 338.52), confirmed via direct pdftotext -bbox measurement to sit flush against Landline/Mobile's bottom edge above and the staff-only 'Purpose:' free-text block below (338.55), with no staff field anywhere inside either region.",

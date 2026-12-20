@@ -84,7 +84,8 @@ async function buildStaffDocument(originalBytes, coordinateMap, bindings, data, 
   const resolved = resolveFieldValues(bindings, data);
   const staffFields = fieldsForAudience(coordinateMap, "staff");
   drawFields(pages, font, coordinateMap, staffFields, resolved, overflowReport);
-  if (opts.signatures && opts.signatures.length) await drawSignatures(doc, font, coordinateMap, opts.signatures, { includeImages: true });
+  // always: FIS on the agent/representative consent blank, then any signatures
+  await drawSignatures(doc, font, coordinateMap, opts.signatures || [], { includeImages: true });
   await applyMetadataStandard(doc, coordinateMap.formTitle);
   const stampFont = await doc.embedFont(StandardFonts.HelveticaOblique);
   for (const page of pages) {
@@ -105,7 +106,7 @@ async function buildCustomerFieldsDocument(originalBytes, coordinateMap, binding
   const resolved = resolveFieldValues(bindings, data);
   const customerFields = fieldsForAudience(coordinateMap, "customer");
   drawFields(pages, font, coordinateMap, customerFields, resolved, overflowReport);
-  if (opts.signatures && opts.signatures.length) await drawSignatures(doc, font, coordinateMap, opts.signatures, { includeImages: false });
+  await drawSignatures(doc, font, coordinateMap, opts.signatures || [], { includeImages: false });
   await applyMetadataStandard(doc, coordinateMap.formTitle);
   return { bytes: await doc.save(), overflowReport };
 }

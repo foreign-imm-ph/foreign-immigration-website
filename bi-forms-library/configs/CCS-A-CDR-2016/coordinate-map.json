@@ -914,12 +914,13 @@
     "dateLine": {
       "xStartPt": 36,
       "xEndPt": 188.64,
-      "baselinePt": 365.5
+      "baselinePt": 363
     },
     "signatureLine": {
       "xStartPt": 360,
       "xEndPt": 570,
-      "baselinePt": 365.5
+      "baselinePt": 363,
+      "clearAbovePt": 35.5
     }
   },
   "customerPreviewCropBox": {

@@ -433,8 +433,8 @@
     },
     "note": "Wet-ink signature required by the official form, same as CCS-A-CDR-2016. Deliberately left blank -- not populated by this automation.",
     "roles": { "suppliedBy": "customer_wet_ink", "editableBy": ["none_system_generated"], "approvedBy": "n/a", "visibleTo": ["staff"] },
-    "dateLine": { "xStartPt": 36, "xEndPt": 198.94, "baselinePt": 356.35 },
-    "signatureLine": { "xStartPt": 324.13, "xEndPt": 548.0, "baselinePt": 356.35 }
+    "dateLine": { "xStartPt": 36, "xEndPt": 198.94, "baselinePt": 358 },
+    "signatureLine": { "xStartPt": 324.13, "xEndPt": 548.0, "baselinePt": 358, "clearAbovePt": 50.0 }
   },
   "customerPreviewCropBox": {
     "note": "Mirrors CCS-A-CDR-2016's own policy exactly: visible area ends immediately after Passport Number and before the 'Contact Number(s) in the Philippines' heading. Heading occupies pdf_y 474.38-482.19 (measured via pdftotext -bbox); Passport Number's own box bottom is at 487.32. yBottomPt sits in the confirmed-safe gap between the two.",

@@ -64,9 +64,18 @@ function populateCharField(page, font, coordinateMap, fieldKey, value, overflowR
       issue: `Value "${value}" (${v.length} characters) cannot be printed legibly in the ${f.colsPt.length - 1} boxes on the form -- ${fit.overflow} character(s) would not fit. Flag for staff review.`,
     });
   }
+  // each glyph run centred on its slot (char-fit.js): one per box, or two
+  // equal slots per box along the whole line -- one size throughout
   for (const cell of fit.cells) {
-    drawTextInBox(page, font, cell.text, f.colsPt[cell.box], f.colsPt[cell.box + 1], f.yBottomPt, f.yTopPt, fit.sizePt);
+    for (const g of cell.glyphs) drawTextCentredAt(page, font, g.text, g.cx, f.yBottomPt, f.yTopPt, fit.sizePt);
   }
+}
+
+function drawTextCentredAt(page, font, text, cx, yBottom, yTop, size) {
+  if (!text || !text.trim()) return;
+  const w = CharFit.textWidth(text, size);
+  const y = yBottom + (yTop - yBottom - size * 0.718) / 2;
+  page.drawText(text, { x: cx - w / 2, y, size, font, color: rgb(0, 0, 0) });
 }
 
 // Centers a run of one or two characters inside a box (spaces print as
