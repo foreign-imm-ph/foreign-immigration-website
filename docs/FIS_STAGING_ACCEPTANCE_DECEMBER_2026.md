@@ -67,7 +67,7 @@ official originals and backgrounds with fictional data, and deployed to
 | Engine `interactive-layout.test.js` + `uat-corrections.test.js` | 105/105 (uat: 22, incl. 6 new) |
 | Worker vitest | 385 passed, 2 skipped, 4 todo (incl. readiness and approval-confirmation tests) |
 | Browser journeys (real assets, incl. new journey 21) | one consolidated run: 71/76 passed; the 5 failures were the new safeguards exposing two genuine defects (Readiness did not refresh after a staff save; a finished passport upload wiped a just-ticked consent) plus two test updates (journey 13 now sees the overflow before clicking; CGAF-003 has no signature step). After the fixes the affected journeys — 13, all of 19 (14 forms), 20, 21 — were re-run: 34/34 |
-| CI | the run on `ce96046` failed on exactly those journey-19 issues (fixed in `fe08b93`, `ba6811f`); see the resumption log for the result on the final commit |
+| CI (GitHub Actions, synthetic stand-in assets) | **success on `ba6811f`** (the final code commit); the earlier run on `ce96046` had failed on exactly the journey-19 issues fixed in `fe08b93` / `ba6811f` |
 
 Specimens (fictional data, real originals — kept outside the repository and
 sent in the session): uniform paired lines, long names with spaces and

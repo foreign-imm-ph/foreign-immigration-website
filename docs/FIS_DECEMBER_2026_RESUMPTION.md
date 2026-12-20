@@ -21,8 +21,8 @@ CGAF-003 signature pointed at a BI-only line). Full record:
 **RESUME POINT:** the owner's next manual acceptance pass on staging (Round 3
 test steps, fresh links in the session) and the seven owner decisions listed
 there. No new migration this round; production still needs migration 0023
-from round 2 when the sixth release is approved. CI: confirm the run on the
-final round-3 commit is green before any release.
+from round 2 when the sixth release is approved. CI: green on the final round-3
+code commit `ba6811f`.
 
 ## Update 6 — 18 December 2026: owner UAT corrections implemented, on staging (owner acceptance NOT complete)
 
