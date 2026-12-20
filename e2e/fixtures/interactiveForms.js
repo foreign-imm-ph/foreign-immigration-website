@@ -108,6 +108,10 @@ async function completeSubmissionPrerequisitesUi(page, { signerName = "FICTIONAL
     await pp.setInputFiles({ name: "fictional-passport.jpg", mimeType: "image/jpeg", buffer: FICTIONAL_JPEG });
     await expect(page.locator('.portal-passport[data-passport="ok"]')).toBeVisible({ timeout: 15_000 });
   }
+  // a form without an applicant signature line (CGAF-003-Rev 2) has no
+  // certification panel: nothing to sign
+  await page.locator("[data-fif-cert-host]").first().waitFor({ state: "attached", timeout: 15_000 }).catch(() => {});
+  if (!(await page.locator("[data-fif-cert]").count())) return;
   const consent = page.locator('[data-fif-consent="applicant"]');
   await consent.waitFor({ timeout: 15_000 });
   await consent.check();

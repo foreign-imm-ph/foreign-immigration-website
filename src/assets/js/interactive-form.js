@@ -1094,7 +1094,11 @@
     var lang = LANGS.indexOf(cfg.lang) !== -1 ? cfg.lang : "en";
     var S = Object.assign({}, STRINGS.en, STRINGS[lang]);
     var key = cfg.cacheKey || "default";
-    var st = certCache[key] || (certCache[key] = { sigs: null, loading: false });
+    var st = certCache[key] || (certCache[key] = { sigs: null, loading: false, draft: {} });
+    if (!st.draft) st.draft = {};
+    // in-progress input survives a re-render of the review (e.g. when the
+    // passport upload finishes): consent, declaration, name and strokes
+    function draftFor(role) { return st.draft[role] || (st.draft[role] = { consent: false, declare: false, name: null, ink: null }); }
     var box = el("div", { class: "fif-cert", "data-fif-cert": "" });
     host.innerHTML = "";
     host.appendChild(box);
@@ -1109,7 +1113,7 @@
     }
     function activeFor(role) { return (st.sigs || []).filter(function (x) { return x.role === role; })[0] || null; }
     function fmtDate(v) { try { var d = new Date(String(v).replace(" ", "T") + "Z"); return d.toLocaleString(lang); } catch (e) { return String(v); } }
-    function pad() {
+    function pad(draft) {
       var canvas = el("canvas", { class: "fif-pad", "data-fif-pad": "", "aria-label": S.signHere, role: "img" });
       var ctx = null, drawing = false, ink = false, last = null, bounds = null;
       function size() {
@@ -1118,6 +1122,17 @@
         canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
         ctx = canvas.getContext("2d"); ctx.scale(dpr, dpr);
         ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#111";
+      }
+      function keep() { if (draft && ink) { try { draft.ink = { url: canvas.toDataURL("image/png"), bounds: bounds, w: canvas.width, h: canvas.height }; } catch (e) { /* ignore */ } } }
+      function restore() {
+        if (!draft || !draft.ink || !ctx) return;
+        var img = new Image();
+        img.onload = function () {
+          if (canvas.width !== draft.ink.w || canvas.height !== draft.ink.h) return; // layout changed: start again
+          ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(img, 0, 0); ctx.restore();
+          ink = true; bounds = draft.ink.bounds;
+        };
+        img.src = draft.ink.url;
       }
       function pos(ev) { var r = canvas.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
       function grow(p) { if (!bounds) bounds = { x0: p.x, y0: p.y, x1: p.x, y1: p.y }; else { bounds.x0 = Math.min(bounds.x0, p.x); bounds.y0 = Math.min(bounds.y0, p.y); bounds.x1 = Math.max(bounds.x1, p.x); bounds.y1 = Math.max(bounds.y1, p.y); } }
@@ -1134,11 +1149,11 @@
         ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
         last = p; ink = true; ev.preventDefault();
       });
-      ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { canvas.addEventListener(n, function () { drawing = false; }); });
+      ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { canvas.addEventListener(n, function () { if (drawing) keep(); drawing = false; }); });
       return {
         el: canvas,
-        init: function () { size(); },
-        clear: function () { if (!ctx) size(); ctx.clearRect(0, 0, canvas.width, canvas.height); ink = false; bounds = null; },
+        init: function () { size(); restore(); },
+        clear: function () { if (!ctx) size(); ctx.clearRect(0, 0, canvas.width, canvas.height); ink = false; bounds = null; if (draft) draft.ink = null; },
         hasInk: function () { return ink; },
         // the drawn strokes only, cropped (transparent background)
         toPng: function () {
@@ -1171,16 +1186,21 @@
         return wrap;
       }
       if (!cfg.editable) { wrap.appendChild(el("div", { class: "fif-msg fif-msg--warn", text: S.signatureNeeded })); return wrap; }
+      var dr = draftFor(sig.role);
       var consent = el("input", { type: "checkbox", "data-fif-consent": sig.role });
+      consent.checked = dr.consent;
+      consent.addEventListener("change", function () { dr.consent = consent.checked; });
       var declare = petitioner ? el("input", { type: "checkbox", "data-fif-declare": sig.role }) : null;
+      if (declare) { declare.checked = dr.declare; declare.addEventListener("change", function () { dr.declare = declare.checked; }); }
       var nameInp = el("input", { type: "text", "data-fif-signer-name": sig.role, autocomplete: "name", autocapitalize: "characters", spellcheck: "false" });
-      nameInp.value = nameFor(sig);
+      nameInp.value = dr.name !== null ? dr.name : nameFor(sig);
+      nameInp.addEventListener("input", function () { dr.name = nameInp.value; });
       wrap.appendChild(el("label", { class: "fif-check-row" }, [consent, el("span", { text: S.consentBox })]));
       if (declare) wrap.appendChild(el("label", { class: "fif-check-row" }, [declare, el("span", { text: S.petitionerDeclare })]));
       wrap.appendChild(el("label", { text: petitioner ? S.petitionerName : S.printedName }));
       wrap.appendChild(nameInp);
       wrap.appendChild(el("div", { class: "fif-msg fif-msg--info", text: S.signHere }));
-      var p = pad();
+      var p = pad(dr);
       wrap.appendChild(p.el);
       var msg = el("div", { class: "fif-msg fif-msg--err", role: "alert" });
       var send = function (method) {
@@ -1195,7 +1215,7 @@
         // to exactly what will be submitted
         Promise.resolve(cfg.beforeSign ? cfg.beforeSign() : null)
           .then(function () { return cfg.api.sign(body); })
-          .then(function (sigs) { st.sigs = sigs; draw(); if (cfg.onChange) cfg.onChange(); }, function (err) { msg.textContent = (err && err.message) || S.signingFailed; });
+          .then(function (sigs) { st.sigs = sigs; st.draft[sig.role] = null; draw(); if (cfg.onChange) cfg.onChange(); }, function (err) { msg.textContent = (err && err.message) || S.signingFailed; });
       };
       var btns = el("div", { class: "fif-row" }, [
         el("button", { type: "button", class: "fif-mini", "data-fif-pad-clear": sig.role, text: S.clearPad, onclick: function () { p.clear(); } }),
@@ -2457,7 +2477,7 @@
       // Certification, consent and signatures
       var certHost = el("div", { "data-fif-cert-host": "" });
       summaryEl.appendChild(certHost);
-      var cert = opts.signing && L.signing ? mountCertification(certHost, { lang: lang, signing: L.signing, getAnswers: function () { return state.answers; }, api: opts.signing, editable: opts.editable, beforeSign: flushSave, onChange: function () { renderFoot(); } }) : null;
+      var cert = opts.signing && L.signing ? mountCertification(certHost, { lang: lang, signing: L.signing, cacheKey: "fif-" + (opts.signing.key || "default"), getAnswers: function () { return state.answers; }, api: opts.signing, editable: opts.editable, beforeSign: flushSave, onChange: function () { renderFoot(); } }) : null;
       var certOk = !cert || cert.isComplete();
       var ok = formOk && pass.uploaded && certOk;
       var readyEl = ok ? el("div", { class: "fif-alert fif-alert--ok", "data-fif-ready": "", text: S.readyToSubmit }) : null;

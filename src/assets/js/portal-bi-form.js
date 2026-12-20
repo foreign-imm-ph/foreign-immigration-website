@@ -999,6 +999,7 @@
   function signingApi(submissionId) {
     function asJson(r) { return r.json().then(function (b) { if (!r.ok) { var e = new Error(b.error || ("HTTP " + r.status)); throw e; } return b; }); }
     return {
+      key: submissionId, // certification state is kept per application
       list: function () { return window.portalFetch("/api/bi-forms/" + submissionId + "/signatures").then(asJson).then(function (b) { return b.signatures; }); },
       sign: function (body) { return window.portalFetch("/api/bi-forms/" + submissionId + "/signatures", { method: "POST", body: JSON.stringify(body) }).then(asJson).then(function (b) { return b.signatures; }); },
       withdraw: function (role) { return window.portalFetch("/api/bi-forms/" + submissionId + "/signatures/" + role, { method: "DELETE" }).then(asJson); }
