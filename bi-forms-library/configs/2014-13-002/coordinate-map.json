@@ -903,6 +903,28 @@
       "clearAbovePt": 35.5
     }
   },
+  "customerVisibleRegions": {
+    "note": "Round 4: the original crop box plus the signature band (getRegions prefers this list).",
+    "regions": [
+      {
+        "id": "applicant_fields",
+        "label": "Applicant personal information (the customer preview crop box)",
+        "xLeftPt": 0,
+        "xRightPt": 612,
+        "yBottomPt": 480.4,
+        "yTopPt": 936
+      },
+      {
+        "id": "signature_band",
+        "label": "Applicant signature over printed name (printed name only)",
+        "note": "Dec 2026 round 4 (owner decision H): a narrow band around the applicant's signature line and its caption, so the customer copy shows the applicant's printed name where the form prints it. Contains only the signature/date lines and their captions -- no government-only content; staff-only field values are never drawn on the customer copy.",
+        "xLeftPt": 0,
+        "xRightPt": 612,
+        "yBottomPt": 366.5,
+        "yTopPt": 403.5
+      }
+    ]
+  },
   "customerPreviewCropBox": {
     "note": "Per explicit instruction: visible area ends immediately after the Passport Number field, before the 'Contact Number(s) in the Philippines' heading. Passport Number's bottom border measured at td(top-down)=455.2-455.6pt; the heading's own topmost ink begins at td=455.60pt -- essentially no gap between them on this form (tighter than CCS-A-CDR-2016). yBottomPt set to the border's own bottom edge (td 455.6 -> bottom-up 480.4) since there is no spare margin to work with.",
     "xLeftPt": 0,

@@ -204,7 +204,7 @@ function buildFieldTextElements(coordinateMap, measureFont, resolved, overflowFi
       const baselinePdf = L.baselinePt + lift + (fit.lines.length - 1 - i) * fit.lineGapPt;
       let tdPt;
       try {
-        tdPt = mapPointToCanvasTdPt(pageHeightPt, regions, dims, baselinePdf, L.baselinePt, baselinePdf + fit.sizePt, entry.page);
+        tdPt = mapPointToCanvasTdPt(pageHeightPt, regions, dims, baselinePdf, L.baselinePt, baselinePdf + fit.sizePt * 0.72, entry.page);
       } catch {
         return; // outside the customer-visible regions
       }

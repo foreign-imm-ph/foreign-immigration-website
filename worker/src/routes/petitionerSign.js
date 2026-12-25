@@ -96,7 +96,7 @@ export async function handlePetitionerSign(request, env, url) {
     return html(page(lang, `<div class="card" data-petitioner-page>${langSel}<h1>${esc(t.title)}</h1><p>${esc(t.intro)}</p>
       <dl><dt>${esc(t.application)}</dt><dd>${esc(info.form.title)} <span class="muted">(BI ${esc(info.form.biFormId)})</span></dd><dt>${esc(t.applicant)}</dt><dd>${esc(info.applicantName || "—")}</dd></dl>
       <p class="muted">${esc(t.review)}</p></div>
-      <div class="card" id="cert"></div>
+      <div class="card fif" id="cert"></div>
       <script src="/sign/assets/interactive-form.js"></script>
       <script>(function(){var b=${boot};var host=document.getElementById("cert");
         function call(p,init){return fetch(b.base+p,Object.assign({credentials:"omit",headers:{"Content-Type":"application/json"}},init||{})).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j;});});}

@@ -36,6 +36,7 @@
       regionLabel: "State / Province / Region", cityLabel: "City", postalCodeLabel: "Postal Code",
       addressLine1Label: "Address Line 1", addressLine2Label: "Address Line 2 (optional)",
       deliveryNotice: "Free regular nationwide delivery within the Philippines. International delivery charges are quoted separately. Processing times exclude delivery time.",
+      processingNotice: "Estimated processing times are shown in business days. Government processing times remain subject to the relevant authority.",
       processingOptionHeading: "Choose a Processing Option",
       expressProcessingLabel: "Express Processing",
       regularProcessingLabel: "Regular Processing",
@@ -109,6 +110,7 @@
       regionLabel: "省/州/地区", cityLabel: "城市", postalCodeLabel: "邮政编码",
       addressLine1Label: "地址第一行", addressLine2Label: "地址第二行（选填）",
       deliveryNotice: "菲律宾境内享免费普通全国配送。国际配送费用另行报价。处理时间不包含配送时间。",
+      processingNotice: "预计处理时间以工作日计。政府处理时间以相关机关为准。",
       processingOptionHeading: "选择处理方式",
       expressProcessingLabel: "加急处理",
       regularProcessingLabel: "普通处理",
@@ -182,6 +184,7 @@
       regionLabel: "省/州/地區", cityLabel: "城市", postalCodeLabel: "郵遞區號",
       addressLine1Label: "地址第一行", addressLine2Label: "地址第二行（選填）",
       deliveryNotice: "菲律賓境內享免費一般全國配送。國際配送費用另行報價。處理時間不包含配送時間。",
+      processingNotice: "預計處理時間以工作日計。政府處理時間以相關機關為準。",
       processingOptionHeading: "選擇處理方式",
       expressProcessingLabel: "加急處理",
       regularProcessingLabel: "一般處理",
@@ -255,6 +258,7 @@
       regionLabel: "주/도/지역", cityLabel: "도시", postalCodeLabel: "우편번호",
       addressLine1Label: "주소 1", addressLine2Label: "주소 2 (선택)",
       deliveryNotice: "필리핀 국내 일반 배송은 무료입니다. 국제 배송료는 별도로 견적됩니다. 처리 기간에는 배송 기간이 포함되지 않습니다.",
+      processingNotice: "예상 처리 기간은 영업일 기준입니다. 정부 처리 기간은 관계 기관의 사정에 따릅니다.",
       processingOptionHeading: "처리 옵션 선택",
       expressProcessingLabel: "신속 처리",
       regularProcessingLabel: "일반 처리",
@@ -328,6 +332,7 @@
       regionLabel: "都道府県・州・地域", cityLabel: "市区町村", postalCodeLabel: "郵便番号",
       addressLine1Label: "住所1", addressLine2Label: "住所2（任意）",
       deliveryNotice: "フィリピン国内の通常配送は無料です。海外配送料は別途お見積りいたします。処理期間には配送期間は含まれません。",
+      processingNotice: "処理予定期間は営業日で表示しています。政府の処理期間は関係機関によります。",
       processingOptionHeading: "処理オプションを選択してください",
       expressProcessingLabel: "エクスプレス処理",
       regularProcessingLabel: "通常処理",
@@ -401,6 +406,7 @@
       regionLabel: "Tỉnh / Thành Phố / Khu Vực", cityLabel: "Thành Phố", postalCodeLabel: "Mã Bưu Điện",
       addressLine1Label: "Địa Chỉ Dòng 1", addressLine2Label: "Địa Chỉ Dòng 2 (tùy chọn)",
       deliveryNotice: "Miễn phí giao hàng thông thường trên toàn quốc tại Philippines. Phí giao hàng quốc tế sẽ được báo giá riêng. Thời gian xử lý không bao gồm thời gian giao hàng.",
+      processingNotice: "Thời gian xử lý dự kiến được tính theo ngày làm việc. Thời gian xử lý của cơ quan nhà nước tùy thuộc vào cơ quan có thẩm quyền.",
       processingOptionHeading: "Chọn Hình Thức Xử Lý",
       expressProcessingLabel: "Xử Lý Nhanh",
       regularProcessingLabel: "Xử Lý Thường",
@@ -715,7 +721,7 @@
       "<h3>" + escapeHtml(t(lang, "processingOptionHeading")) + "</h3>" +
       '<form id="instant-services-tier-form" class="enquiry-form">' +
       '<div class="processing-tier-options">' + cardsHtml + "</div>" +
-      '<div class="context-note"><p>' + escapeHtml(t(lang, "deliveryNotice")) + "</p></div>" +
+      '<div class="context-note"><p>' + escapeHtml(t(lang, "processingNotice")) + "</p><p>" + escapeHtml(t(lang, "deliveryNotice")) + "</p></div>" +
       '<div class="enquiry-form-actions"><button type="submit" class="btn btn-primary">' + escapeHtml(t(lang, "continueButton")) + '</button><p class="form-status" aria-live="polite"></p></div>' +
       "</form></div>";
 

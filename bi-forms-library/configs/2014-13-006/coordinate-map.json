@@ -1622,7 +1622,8 @@
         "xRightPt": 612,
         "yBottomPt": 434,
         "yTopPt": 505.8
-      }
+      },
+      {"id": "signature_band", "label": "Applicant signature over printed name (printed name only)", "note": "Dec 2026 round 4 (owner decision H): a narrow band around the applicant's signature line and its caption, so the customer copy shows the applicant's printed name where the form prints it. Contains only the signature/date lines and their captions -- no government-only content; staff-only field values are never drawn on the customer copy.", "xLeftPt": 0, "xRightPt": 612, "yBottomPt": 382, "yTopPt": 419}
     ]
   },
   "biOnlySections": [

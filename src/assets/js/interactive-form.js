@@ -73,7 +73,15 @@
       submit: "Submit to FIS",
       submitting: "Submitting…",
       missingBeforeSubmit: "Please complete the highlighted fields before submitting, or tick “I'm not sure”.",
-      readyToSubmit: "Everything required is filled in. Check the form above, then submit.",
+      readyToSubmit: "Your application is ready to submit. Please check the form above, then submit.",
+      fisHandlesTitle: "After you submit, FIS will take care of:",
+      fisHandlesAssist: "{n} item(s) you asked us to help with — we will complete them for you.",
+      fisHandlesPetitioner: "The petitioner's signature — we will arrange it with the petitioner directly.",
+      fisHandlesSworn: "The formal oath or affirmation for this sworn application — we will arrange it with you before filing.",
+      fisHandlesInPerson: "Your signature on the printed form — we will arrange it with you.",
+      fisHandlesChildren: "The supplementary form for your additional children.",
+      fisHandlesTrips: "Your additional trips, included in the travel-records request.",
+      fisHandlesNothingMore: "You do not need to do anything else now — we will contact you only if we need something.",
       useClassic: "Prefer a simple list of questions? Use the classic questionnaire",
       editField: "Edit: {label}",
       showGuidance: "Show guidance: {label}",
@@ -120,7 +128,7 @@
       uploadFailed: "The upload failed. Please try again with a JPEG, PNG or PDF file.",
       certTitle: "Certification and consent",
       certIntro: "By signing, you confirm the certification and consent printed on the official form: the information you have given is true and complete, your documents are genuine, and you consent to the Bureau of Immigration and FIS using your personal data for this application.",
-      certSworn: "This is a sworn application: by signing, you swear or affirm that all the information you have given is true and correct.",
+      certSworn: "This is a sworn application. Your electronic signature confirms your answers; the formal oath or affirmation is arranged separately by FIS before filing — it does not stop you submitting now.",
       consentBox: "I have read and agree to the certification and consent.",
       printedName: "Your full name, printed under your signature",
       signHere: "Sign in the box with your mouse, trackpad or finger",
@@ -136,7 +144,7 @@
       emptySignature: "Please draw your signature in the box first.",
       signingFailed: "Your signature could not be saved. Please try again.",
       petitionerTitle: "Petitioner's signature",
-      petitionerExplain: "Only the petitioner may sign here, personally. If the petitioner is not with you now, leave this — FIS will arrange their signature.",
+      petitionerExplain: "Only the petitioner may sign here, personally. If the petitioner is not with you now, leave this — FIS will send the petitioner a secure link to sign, and you can submit without it.",
       petitionerName: "Petitioner's full name",
       petitionerDeclare: "I am the petitioner named on this form and I am signing personally, for myself.",
       submitProblems: "The form could not be submitted yet:",
@@ -178,7 +186,15 @@
       submit: "提交给 FIS",
       submitting: "正在提交…",
       missingBeforeSubmit: "提交前请填写标出的项目，或勾选“我不确定”。",
-      readyToSubmit: "所有必填项均已填写。请检查上方表格后提交。",
+      readyToSubmit: "您的申请已可提交。请检查上方表格后提交。",
+      fisHandlesTitle: "您提交后，FIS 将为您处理：",
+      fisHandlesAssist: "您请我们协助的 {n} 项——我们会为您完成。",
+      fisHandlesPetitioner: "担保人的签名——我们会直接与担保人安排。",
+      fisHandlesSworn: "本宣誓申请的正式宣誓或郑重声明——我们会在递交前与您安排。",
+      fisHandlesInPerson: "您在纸本表格上的签名——我们会与您安排。",
+      fisHandlesChildren: "为您其他子女准备的补充表格。",
+      fisHandlesTrips: "将您的其他旅行纳入出入境记录申请。",
+      fisHandlesNothingMore: "您现在无需再做任何事——只有在需要时我们才会联系您。",
       useClassic: "想使用简单的问题列表？改用经典问卷",
       editField: "编辑：{label}",
       showGuidance: "显示说明：{label}",
@@ -225,7 +241,7 @@
       uploadFailed: "上传失败，请使用 JPEG、PNG 或 PDF 文件重试。",
       certTitle: "声明与同意",
       certIntro: "签名即表示您确认官方表格上印有的声明与同意内容：您提供的信息真实完整，您的文件真实有效，并同意移民局和 FIS 为本申请使用您的个人资料。",
-      certSworn: "这是一份宣誓申请：签名即表示您宣誓或郑重声明所提供的全部信息真实无误。",
+      certSworn: "这是一份宣誓申请。您的电子签名用于确认您的答案；正式宣誓或郑重声明将由 FIS 在递交前另行安排，不影响您现在提交。",
       consentBox: "我已阅读并同意上述声明与同意内容。",
       printedName: "您的全名（将印在签名下方）",
       signHere: "请用鼠标、触控板或手指在框内签名",
@@ -241,7 +257,7 @@
       emptySignature: "请先在框内签名。",
       signingFailed: "签名未能保存，请重试。",
       petitionerTitle: "申请担保人签名",
-      petitionerExplain: "只有担保人本人可以在此亲自签名。如担保人现在不在您身边，请跳过此处——FIS 会安排其签名。",
+      petitionerExplain: "只有担保人本人可以在此亲自签名。如担保人现在不在您身边，请跳过此处——FIS 会向担保人发送安全签名链接，您无需等待即可提交。",
       petitionerName: "担保人全名",
       petitionerDeclare: "我是本表格所列的担保人，由本人亲自签名。",
       submitProblems: "表格暂时无法提交：",
@@ -283,7 +299,15 @@
       submit: "提交給 FIS",
       submitting: "正在提交…",
       missingBeforeSubmit: "提交前請填寫標出的項目，或勾選「我不確定」。",
-      readyToSubmit: "所有必填項均已填寫。請檢查上方表格後提交。",
+      readyToSubmit: "您的申請已可提交。請檢查上方表格後提交。",
+      fisHandlesTitle: "您提交後，FIS 將為您處理：",
+      fisHandlesAssist: "您請我們協助的 {n} 項——我們會為您完成。",
+      fisHandlesPetitioner: "擔保人的簽名——我們會直接與擔保人安排。",
+      fisHandlesSworn: "本宣誓申請的正式宣誓或鄭重聲明——我們會在遞交前與您安排。",
+      fisHandlesInPerson: "您在紙本表格上的簽名——我們會與您安排。",
+      fisHandlesChildren: "為您其他子女準備的補充表格。",
+      fisHandlesTrips: "將您的其他旅行納入出入境紀錄申請。",
+      fisHandlesNothingMore: "您現在無須再做任何事——只有在需要時我們才會聯絡您。",
       useClassic: "想使用簡單的問題清單？改用經典問卷",
       editField: "編輯：{label}",
       showGuidance: "顯示說明：{label}",
@@ -330,7 +354,7 @@
       uploadFailed: "上傳失敗，請使用 JPEG、PNG 或 PDF 檔案重試。",
       certTitle: "聲明與同意",
       certIntro: "簽名即表示您確認官方表格上印有的聲明與同意內容：您提供的資料真實完整，您的文件真實有效，並同意移民局和 FIS 為本申請使用您的個人資料。",
-      certSworn: "這是一份宣誓申請：簽名即表示您宣誓或鄭重聲明所提供的全部資料真實無誤。",
+      certSworn: "這是一份宣誓申請。您的電子簽名用於確認您的答案；正式宣誓或鄭重聲明將由 FIS 在遞交前另行安排，不影響您現在提交。",
       consentBox: "我已閱讀並同意上述聲明與同意內容。",
       printedName: "您的全名（將印在簽名下方）",
       signHere: "請用滑鼠、觸控板或手指在框內簽名",
@@ -346,7 +370,7 @@
       emptySignature: "請先在框內簽名。",
       signingFailed: "簽名未能儲存，請重試。",
       petitionerTitle: "申請擔保人簽名",
-      petitionerExplain: "只有擔保人本人可以在此親自簽名。如擔保人現在不在您身邊，請略過此處——FIS 會安排其簽名。",
+      petitionerExplain: "只有擔保人本人可以在此親自簽名。如擔保人現在不在您身邊，請略過此處——FIS 會向擔保人傳送安全簽名連結，您無須等待即可提交。",
       petitionerName: "擔保人全名",
       petitionerDeclare: "我是本表格所列的擔保人，由本人親自簽名。",
       submitProblems: "表格暫時無法提交：",
@@ -388,7 +412,15 @@
       submit: "FIS에 제출",
       submitting: "제출 중…",
       missingBeforeSubmit: "제출하기 전에 표시된 항목을 입력하거나 “잘 모르겠습니다”를 선택하세요.",
-      readyToSubmit: "필수 항목이 모두 입력되었습니다. 위의 양식을 확인한 후 제출하세요.",
+      readyToSubmit: "신청서를 제출할 준비가 되었습니다. 위의 양식을 확인한 후 제출해 주십시오.",
+      fisHandlesTitle: "제출하신 후 FIS가 처리해 드릴 사항:",
+      fisHandlesAssist: "도움을 요청하신 {n}개 항목 — 저희가 대신 작성해 드립니다.",
+      fisHandlesPetitioner: "청원인의 서명 — 저희가 청원인과 직접 진행합니다.",
+      fisHandlesSworn: "이 선서 신청서의 정식 선서 또는 확약 — 제출 전에 함께 일정을 잡아 드립니다.",
+      fisHandlesInPerson: "인쇄된 양식에 하실 서명 — 저희가 일정을 잡아 드립니다.",
+      fisHandlesChildren: "추가 자녀에 관한 보충 양식.",
+      fisHandlesTrips: "추가 여행 정보를 출입국 기록 요청에 포함.",
+      fisHandlesNothingMore: "지금 더 하실 일은 없습니다. 필요한 경우에만 연락드리겠습니다.",
       useClassic: "간단한 질문 목록이 더 편하신가요? 기존 설문 사용",
       editField: "수정: {label}",
       showGuidance: "안내 보기: {label}",
@@ -435,7 +467,7 @@
       uploadFailed: "업로드에 실패했습니다. JPEG, PNG 또는 PDF 파일로 다시 시도해 주십시오.",
       certTitle: "확인 및 동의",
       certIntro: "서명하시면 공식 양식에 인쇄된 확인 및 동의 내용을 확인하는 것입니다. 제공하신 정보가 사실이며 완전하고, 서류가 진본이며, 이 신청을 위해 이민국과 FIS가 귀하의 개인정보를 사용하는 데 동의합니다.",
-      certSworn: "이 신청서는 선서 신청서입니다. 서명하시면 제공하신 모든 정보가 사실이며 정확함을 선서하거나 확약하는 것입니다.",
+      certSworn: "이 신청서는 선서 신청서입니다. 전자 서명은 답변 내용을 확인하는 것이며, 정식 선서 또는 확약은 제출 전에 FIS가 별도로 준비합니다. 지금 제출하시는 데에는 영향이 없습니다.",
       consentBox: "확인 및 동의 내용을 읽었으며 이에 동의합니다.",
       printedName: "서명 아래에 인쇄될 성명",
       signHere: "마우스, 트랙패드 또는 손가락으로 상자 안에 서명해 주십시오",
@@ -451,7 +483,7 @@
       emptySignature: "먼저 상자 안에 서명해 주십시오.",
       signingFailed: "서명을 저장하지 못했습니다. 다시 시도해 주십시오.",
       petitionerTitle: "청원인 서명",
-      petitionerExplain: "청원인 본인만 이곳에 직접 서명할 수 있습니다. 청원인이 지금 함께 있지 않다면 비워 두십시오. FIS가 서명을 받도록 처리합니다.",
+      petitionerExplain: "청원인 본인만 여기에 직접 서명할 수 있습니다. 청원인이 지금 함께 계시지 않으면 비워 두십시오. FIS가 청원인에게 안전한 서명 링크를 보내 드리며, 서명 없이도 제출하실 수 있습니다.",
       petitionerName: "청원인 성명",
       petitionerDeclare: "본인은 이 양식에 기재된 청원인이며, 직접 서명합니다.",
       submitProblems: "아직 양식을 제출할 수 없습니다:",
@@ -493,7 +525,15 @@
       submit: "FIS に送信",
       submitting: "送信中…",
       missingBeforeSubmit: "送信する前に、強調表示された項目を入力するか「わからない」にチェックしてください。",
-      readyToSubmit: "必須項目はすべて入力済みです。上の様式を確認してから送信してください。",
+      readyToSubmit: "申請を送信する準備ができました。上の様式をご確認のうえ送信してください。",
+      fisHandlesTitle: "送信後、FIS が次の対応を行います：",
+      fisHandlesAssist: "サポートをご依頼の {n} 項目 — こちらで記入いたします。",
+      fisHandlesPetitioner: "請願者の署名 — 請願者と直接手配いたします。",
+      fisHandlesSworn: "この宣誓申請の正式な宣誓・確約 — 提出前にお客様と手配いたします。",
+      fisHandlesInPerson: "印刷した様式へのご署名 — こちらで手配いたします。",
+      fisHandlesChildren: "追加のお子様についての補足様式。",
+      fisHandlesTrips: "追加の渡航を渡航記録の請求に含めます。",
+      fisHandlesNothingMore: "今は他に何もしていただく必要はありません。必要な場合のみご連絡いたします。",
       useClassic: "質問リスト形式がよろしいですか？従来の質問票を使う",
       editField: "編集：{label}",
       showGuidance: "ガイドを表示：{label}",
@@ -540,7 +580,7 @@
       uploadFailed: "アップロードに失敗しました。JPEG、PNG または PDF ファイルでもう一度お試しください。",
       certTitle: "宣誓および同意",
       certIntro: "署名により、公式様式に記載された宣誓および同意の内容を確認したことになります。ご提供の情報は真実かつ完全であり、書類は真正であり、本申請のために入国管理局およびFISがお客様の個人情報を使用することに同意します。",
-      certSworn: "これは宣誓による申請です。署名により、ご提供のすべての情報が真実かつ正確であることを宣誓または確約したことになります。",
+      certSworn: "これは宣誓による申請です。電子署名は回答内容の確認であり、正式な宣誓・確約は提出前に FIS が別途手配します。今の送信には影響しません。",
       consentBox: "宣誓および同意の内容を読み、同意します。",
       printedName: "署名の下に印字される氏名",
       signHere: "マウス、トラックパッドまたは指で枠内に署名してください",
@@ -556,7 +596,7 @@
       emptySignature: "まず枠内に署名してください。",
       signingFailed: "署名を保存できませんでした。もう一度お試しください。",
       petitionerTitle: "申請保証人の署名",
-      petitionerExplain: "ここには申請保証人ご本人のみが直接署名できます。申請保証人が今ご一緒でない場合は空欄のままにしてください。FISが署名の手配をいたします。",
+      petitionerExplain: "ここで署名できるのは請願者ご本人のみです。請願者が今ご一緒でない場合は空欄のままにしてください。FIS が請願者に安全な署名リンクをお送りします。署名がなくても送信できます。",
       petitionerName: "申請保証人の氏名",
       petitionerDeclare: "私はこの様式に記載された申請保証人本人であり、自ら署名します。",
       submitProblems: "まだ送信できません：",
@@ -598,7 +638,15 @@
       submit: "Gửi cho FIS",
       submitting: "Đang gửi…",
       missingBeforeSubmit: "Vui lòng điền các mục được đánh dấu trước khi gửi, hoặc chọn “Tôi không chắc”.",
-      readyToSubmit: "Đã điền đủ các mục bắt buộc. Hãy kiểm tra mẫu đơn phía trên rồi gửi.",
+      readyToSubmit: "Hồ sơ của quý khách đã sẵn sàng để gửi. Vui lòng kiểm tra mẫu đơn phía trên rồi gửi.",
+      fisHandlesTitle: "Sau khi quý khách gửi, FIS sẽ lo liệu:",
+      fisHandlesAssist: "{n} mục quý khách nhờ chúng tôi hỗ trợ — chúng tôi sẽ hoàn thành giúp quý khách.",
+      fisHandlesPetitioner: "Chữ ký của người bảo lãnh — chúng tôi sẽ trực tiếp sắp xếp với người bảo lãnh.",
+      fisHandlesSworn: "Việc tuyên thệ hoặc xác nhận chính thức cho hồ sơ này — chúng tôi sẽ sắp xếp với quý khách trước khi nộp.",
+      fisHandlesInPerson: "Chữ ký của quý khách trên mẫu đơn in — chúng tôi sẽ sắp xếp với quý khách.",
+      fisHandlesChildren: "Mẫu bổ sung cho các con khác của quý khách.",
+      fisHandlesTrips: "Đưa các chuyến đi khác của quý khách vào yêu cầu hồ sơ xuất nhập cảnh.",
+      fisHandlesNothingMore: "Quý khách không cần làm gì thêm lúc này — chúng tôi chỉ liên hệ khi cần.",
       useClassic: "Muốn dùng danh sách câu hỏi đơn giản? Dùng bảng câu hỏi cổ điển",
       editField: "Sửa: {label}",
       showGuidance: "Xem hướng dẫn: {label}",
@@ -645,7 +693,7 @@
       uploadFailed: "Tải lên không thành công. Vui lòng thử lại với tệp JPEG, PNG hoặc PDF.",
       certTitle: "Cam kết và đồng ý",
       certIntro: "Khi ký, quý khách xác nhận nội dung cam kết và đồng ý in trên mẫu đơn chính thức: thông tin quý khách cung cấp là đúng sự thật và đầy đủ, giấy tờ là thật, và quý khách đồng ý để Cục Di trú và FIS sử dụng dữ liệu cá nhân của quý khách cho hồ sơ này.",
-      certSworn: "Đây là đơn có tuyên thệ: khi ký, quý khách tuyên thệ hoặc cam đoan rằng mọi thông tin đã cung cấp là đúng sự thật và chính xác.",
+      certSworn: "Đây là hồ sơ có tuyên thệ. Chữ ký điện tử xác nhận câu trả lời của quý khách; việc tuyên thệ hoặc xác nhận chính thức sẽ do FIS sắp xếp riêng trước khi nộp — không ảnh hưởng đến việc quý khách gửi hồ sơ bây giờ.",
       consentBox: "Tôi đã đọc và đồng ý với nội dung cam kết và đồng ý.",
       printedName: "Họ tên đầy đủ của quý khách, in bên dưới chữ ký",
       signHere: "Ký vào khung bằng chuột, bàn di chuột hoặc ngón tay",
@@ -661,7 +709,7 @@
       emptySignature: "Vui lòng ký vào khung trước.",
       signingFailed: "Không lưu được chữ ký. Vui lòng thử lại.",
       petitionerTitle: "Chữ ký của người bảo lãnh",
-      petitionerExplain: "Chỉ người bảo lãnh mới được tự mình ký tại đây. Nếu người bảo lãnh không có mặt lúc này, hãy để trống — FIS sẽ sắp xếp để họ ký.",
+      petitionerExplain: "Chỉ người bảo lãnh mới được tự ký tại đây. Nếu người bảo lãnh không có mặt, vui lòng bỏ trống — FIS sẽ gửi cho người bảo lãnh một liên kết ký an toàn, và quý khách vẫn có thể gửi hồ sơ.",
       petitionerName: "Họ tên đầy đủ của người bảo lãnh",
       petitionerDeclare: "Tôi là người bảo lãnh có tên trên mẫu đơn này và tôi tự mình ký.",
       submitProblems: "Chưa thể nộp mẫu đơn:",
@@ -869,6 +917,10 @@
     ".fif-char[data-paired=true]{justify-content:stretch}",
     ".fif-rowflag{flex-basis:100%;border:1px solid var(--fif-line,#cfd6cf);border-left:3px solid var(--fif-green);border-radius:6px;padding:6px 8px;margin:2px 0 4px;background:#f6faf7}",
     ".fif-rowflag-head{font-size:12px;font-weight:700;color:var(--fif-green);margin-bottom:2px}",
+    ".fif-handles{border:1px solid #cfe3d6;background:#f3faf5;border-radius:8px;padding:10px 14px;margin:8px 0;color:#14361f}",
+    ".fif-handles ul{margin:6px 0 4px 18px;padding:0}",
+    ".fif-handles li{margin:2px 0}",
+    ".fif-sheet-text{display:block;width:100%;box-sizing:border-box;resize:none;overflow-y:auto;font:inherit;font-size:16px;line-height:1.35;padding:10px 12px;border:1px solid #9aa59c;border-radius:8px;min-height:44px;word-break:break-word}",
     ".fif-fixed{position:absolute;pointer-events:none;box-shadow:inset 0 -2px 0 rgba(13,61,37,.35)}",
     ".fif-fixed-line{position:absolute;left:0;right:0;text-align:center;white-space:nowrap;line-height:1;font-family:Helvetica,Arial,'Liberation Sans',sans-serif;color:var(--fif-ink)}",
     ".fif-slot{flex:0 0 50%;width:50%;height:100%;display:flex;align-items:center;justify-content:center}",
@@ -1018,13 +1070,18 @@
     ".fif-legend .ls{box-shadow:inset 0 0 0 2px rgba(13,61,37,.8);background:rgba(13,61,37,.08)}",
     ".fif-legend .lr{background:rgba(214,150,20,.3);box-shadow:inset 0 0 0 2px rgba(214,150,20,.9)}",
     ".fif-legend .lp{border:2px dashed #7a6a55;background:rgba(122,106,85,.16)}",
-    ".fif-issues{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px;font-size:.84rem;position:sticky;top:0;z-index:9;background:#fff;border:1px solid #e3ddd0;border-radius:4px;padding:6px 8px;box-shadow:0 2px 6px rgba(0,0,0,.05)}",
+    ".fif-issues{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px;font-size:.84rem;background:#fff;border:1px solid #e3ddd0;border-radius:4px;padding:6px 8px;box-shadow:0 2px 6px rgba(0,0,0,.05)}",
     ".fif-issues strong{color:var(--fif-green);margin-right:4px}",
     ".fif-issue{font:inherit;font-size:.8rem;border-radius:999px;padding:2px 10px;min-height:28px;cursor:pointer;border:1px solid #e0b860;background:#fff7e3;color:#5a4100}",
     ".fif-issue[data-severity=info]{border-color:#cfcfcf;background:#f4f4f4;color:#4d524d}",
     ".fif-issue[data-severity=assist]{border-color:#9db4cc;background:#eaf1f8;color:#1f3f60}",
     ".fif-issue:focus-visible{outline:3px solid var(--fif-gold);outline-offset:1px}",
-    ".fif-sticky{position:sticky;bottom:0;z-index:8;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:#fff;border-top:1px solid #e3ddd0;box-shadow:0 -4px 12px rgba(0,0,0,.06);padding:10px 4px;margin-top:10px}",
+    // staff action bar: in the page flow below the document (never over
+    // it); pinned to the bottom only while there are unsaved changes, and
+    // then only the save row
+    ".fif-sticky[data-unsaved=true]{position:sticky;bottom:0}",
+    ".fif-sticky[data-unsaved=true] form,.fif-sticky[data-unsaved=true] [data-fif-filing-outstanding],.fif-sticky[data-unsaved=true] [data-fif-approve-why]{display:none}",
+    ".fif-sticky{position:static;z-index:8;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:#fff;border-top:1px solid #e3ddd0;box-shadow:0 -4px 12px rgba(0,0,0,.06);padding:10px 4px;margin-top:10px}",
     ".fif-sticky form{margin:0}",
     ".fif-staff-supp{margin-top:12px;border:1px solid #e3ddd0;border-radius:6px;padding:10px 12px;background:#fff;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 16px;font-size:.88rem}",
     ".fif-staff-supp:empty{display:none}",
@@ -1124,13 +1181,17 @@
         ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#111";
       }
       function keep() { if (draft && ink) { try { draft.ink = { url: canvas.toDataURL("image/png"), bounds: bounds, w: canvas.width, h: canvas.height }; } catch (e) { /* ignore */ } } }
+      var pendingUrl = null;
       function restore() {
         if (!draft || !draft.ink || !ctx) return;
+        if (canvas.width !== draft.ink.w || canvas.height !== draft.ink.h) { draft.ink = null; return; } // layout changed: start again
+        // the strokes count at once (Sign works immediately); they are
+        // painted back as soon as the image has decoded
+        ink = true; bounds = draft.ink.bounds; pendingUrl = draft.ink.url;
         var img = new Image();
         img.onload = function () {
-          if (canvas.width !== draft.ink.w || canvas.height !== draft.ink.h) return; // layout changed: start again
           ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(img, 0, 0); ctx.restore();
-          ink = true; bounds = draft.ink.bounds;
+          pendingUrl = null;
         };
         img.src = draft.ink.url;
       }
@@ -1153,10 +1214,11 @@
       return {
         el: canvas,
         init: function () { size(); restore(); },
-        clear: function () { if (!ctx) size(); ctx.clearRect(0, 0, canvas.width, canvas.height); ink = false; bounds = null; if (draft) draft.ink = null; },
+        clear: function () { if (!ctx) size(); ctx.clearRect(0, 0, canvas.width, canvas.height); ink = false; bounds = null; pendingUrl = null; if (draft) draft.ink = null; },
         hasInk: function () { return ink; },
         // the drawn strokes only, cropped (transparent background)
         toPng: function () {
+          if (pendingUrl) return pendingUrl; // restored strokes not painted yet: the saved image itself
           var dpr = window.devicePixelRatio || 1, padPx = 6;
           var b = bounds || { x0: 0, y0: 0, x1: canvas.width / dpr, y1: canvas.height / dpr };
           var x = Math.max(0, (b.x0 - padPx) * dpr), y = Math.max(0, (b.y0 - padPx) * dpr);
@@ -1172,7 +1234,7 @@
       var wrap = el("div", { class: "fif-q", "data-fif-signatory": sig.role });
       var petitioner = sig.role === "petitioner";
       if (petitioner) wrap.appendChild(el("h4", { text: S.petitionerTitle }));
-      if (petitioner) wrap.appendChild(el("div", { class: "fif-msg fif-msg--info", text: S.petitionerExplain }));
+      if (petitioner && !cfg.petitionerPage) wrap.appendChild(el("div", { class: "fif-msg fif-msg--info", text: S.petitionerExplain }));
       var cur = activeFor(sig.role);
       if (cur) {
         wrap.appendChild(el("div", { class: "fif-msg", "data-fif-signed": cur.method, text: cur.method === "in_person" ? S.signedInPerson : fmt(S.signedAt, { date: fmtDate(cur.signedAt) }) }));
@@ -1240,6 +1302,8 @@
     if (st.sigs === null) load();
     return {
       isComplete: function () { return !!activeFor("applicant"); },
+      has: function (role) { return !!activeFor(role); },
+      method: function (role) { var a = activeFor(role); return a ? a.method : null; },
       refresh: function () { st.sigs = null; draw(); load(); }
     };
   }
@@ -2468,14 +2532,18 @@
       // Required now: the passport information page (uploaded below the
       // form) -- the server refuses submission without it too.
       var pass = opts.passport ? opts.passport.get() : { uploaded: true };
-      var passBox = el("div", { class: "fif-passport", "data-fif-passport": pass.uploaded ? "ok" : "missing", "data-ok": pass.uploaded ? "true" : "false" }, [
+      // one passport component: the host's own upload panel, mounted here
+      // (falls back to a summary box when the host has none)
+      var passHost = opts.passport && opts.passport.mount ? el("div", { class: "fif-passport-host", "data-fif-passport": pass.uploaded ? "ok" : "missing" }) : null;
+      var passBox = passHost || el("div", { class: "fif-passport", "data-fif-passport": pass.uploaded ? "ok" : "missing", "data-ok": pass.uploaded ? "true" : "false" }, [
         el("strong", { text: S.passportTitle }),
         el("div", { class: "fif-msg", text: S.passportExplain }),
         el("div", { class: "fif-msg", text: S.passportWhy }),
         el("div", { class: "fif-msg" + (pass.uploaded ? "" : " fif-msg--err"), "data-fif-passport-status": "", text: pass.uploaded ? fmt(S.passportUploaded, { name: pass.name || "" }) : S.passportMissing })
       ]);
-      if (!pass.uploaded && opts.passport && opts.passport.focus) passBox.appendChild(el("button", { type: "button", class: "fif-mini", text: S.passportUpload, onclick: function () { opts.passport.focus(); } }));
+      if (!passHost && !pass.uploaded && opts.passport && opts.passport.focus) passBox.appendChild(el("button", { type: "button", class: "fif-mini", text: S.passportUpload, onclick: function () { opts.passport.focus(); } }));
       summaryEl.appendChild(passBox);
+      if (passHost) opts.passport.mount(passHost);
       // Certification, consent and signatures
       var certHost = el("div", { "data-fif-cert-host": "" });
       summaryEl.appendChild(certHost);
@@ -2484,6 +2552,31 @@
       var ok = formOk && pass.uploaded && certOk;
       var readyEl = ok ? el("div", { class: "fif-alert fif-alert--ok", "data-fif-ready": "", text: S.readyToSubmit }) : null;
       if (readyEl) summaryEl.insertBefore(readyEl, summaryEl.firstChild);
+      // what FIS handles after submission (never a reason to wait)
+      var handles = [];
+      var filled = function (k) { return (state.answers[k] || []).filter(function (r) { return rowHasValue(r); }).length; };
+      var nAssist = (state.answers.__unsureFields || []).length;
+      if (nAssist) handles.push(["assist", fmt(S.fisHandlesAssist, { n: nAssist })]);
+      if (L.signing && cert) {
+        var pet = L.signing.signatories.filter(function (x) { return x.role === "petitioner"; })[0];
+        var petNamed = pet && (pet.printedNameFrom || []).some(function (k) { var v = String(state.answers[k] || "").trim(); return v && !/^n\/?a$/i.test(v); });
+        if (petNamed && !cert.has("petitioner")) handles.push(["petitioner", S.fisHandlesPetitioner]);
+        if (cert.method("applicant") === "in_person") handles.push(["inPerson", S.fisHandlesInPerson]);
+        if (L.signing.sworn) handles.push(["sworn", S.fisHandlesSworn]);
+      }
+      if (state.answers.moreThanTwoChildren === true && filled("additionalChildren")) handles.push(["children", S.fisHandlesChildren]);
+      if (filled("additionalTrips")) handles.push(["trips", S.fisHandlesTrips]);
+      if (handles.length || ok) {
+        var hb = el("div", { class: "fif-handles", "data-fif-handles": String(handles.length) });
+        if (handles.length) {
+          hb.appendChild(el("strong", { text: S.fisHandlesTitle }));
+          var ul = el("ul");
+          handles.forEach(function (h) { ul.appendChild(el("li", { "data-fif-handle": h[0], text: h[1] })); });
+          hb.appendChild(ul);
+        }
+        if (ok) hb.appendChild(el("p", { class: "fif-msg", text: S.fisHandlesNothingMore }));
+        if (readyEl) summaryEl.insertBefore(hb, readyEl.nextSibling); else summaryEl.appendChild(hb);
+      }
       var submitBtn = el("button", { type: "button", class: "fif-btn", "data-fif-submit": "", text: S.submit });
       submitBtn.addEventListener("click", function () {
         if (!ok) {
@@ -2686,6 +2779,7 @@
     function renderStaffBar() {
       if (!staffBar) return;
       var n = dirtyCount();
+      staffBar.setAttribute("data-unsaved", n ? "true" : "false");
       staffBar.innerHTML = "";
       if (staffAlertEl) staffBar.appendChild(staffAlertEl);
       staffBar.appendChild(el("div", { class: "fif-msg", "data-fif-dirty": String(n), text: n ? fmt(T.unsaved, { n: n }) : T.noChanges }));
@@ -2941,6 +3035,11 @@
     rootEl.appendChild(sheet);
     var sheetOpen = null;
     function openSheet(e) {
+      // the section indicator, progress and document viewport always follow
+      // the field being edited (a tap or Previous/Next into another section
+      // switches the section first)
+      var cur = currentStep();
+      if (mode === "customer" && cur.kind === "section" && typeof e.sectionIndex === "number" && cur.index !== e.sectionIndex) goToStep(stepOfSection(e.sectionIndex), true);
       sheetOpen = e;
       state.activeEntry = e.id;
       allEntries().forEach(function (x) { x.fields.forEach(renderField); });
@@ -2980,18 +3079,26 @@
         ctrl.addEventListener("change", function () { setValue(e, ctrl.value); renderSheetMsgs(e); });
       } else {
         var numeric = q.datePart === "day" || q.datePart === "year";
-        ctrl = el("input", {
-          type: "text", "data-fif-sheet-input": "", "aria-label": lab.text, autocomplete: "off", spellcheck: "false", translate: "no",
-          autocapitalize: "characters", enterkeyhint: idx < list.length - 1 ? "next" : "done", inputmode: numeric ? "numeric" : null,
+        // a text answer wraps onto as many lines as it needs, so a long
+        // answer stays fully visible and editable on a phone (no hidden
+        // sideways scrolling); it is still one line of data -- Enter moves on
+        var wrap = !numeric && !q.datePart;
+        ctrl = el(wrap ? "textarea" : "input", {
+          type: wrap ? null : "text", rows: wrap ? "1" : null, class: wrap ? "fif-sheet-text" : null, "data-fif-sheet-input": "", "aria-label": lab.text, autocomplete: "off", spellcheck: "false", translate: "no",
+          autocapitalize: f.textCase === "preserve" ? "none" : "characters", enterkeyhint: idx < list.length - 1 ? "next" : "done", inputmode: numeric ? "numeric" : (f.textCase === "preserve" && /mail/i.test(f.key) ? "email" : null),
           maxlength: q.datePart === "day" ? "2" : q.datePart === "year" ? "4" : null
         });
         ctrl.value = readValue(e);
+        var grow = function () { if (!wrap) return; ctrl.style.height = "auto"; ctrl.style.height = Math.min(ctrl.scrollHeight, 160) + "px"; };
         ctrl.addEventListener("input", function () {
           var v = ctrl.value;
+          if (wrap && /[\r\n]/.test(v)) { v = v.replace(/[\r\n]+/g, " "); ctrl.value = v; }
           if (numeric) { var d = v.replace(/\D/g, ""); if (d !== v) ctrl.value = v = d; }
           setValue(e, v);
           renderSheetMsgs(e);
+          grow();
         });
+        requestAnimationFrame(grow);
         ctrl.addEventListener("blur", function () { padDay(e, ctrl); });
         ctrl.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); padDay(e, ctrl); var nx = list[idx + 1]; if (nx) openSheet(nx); else closeSheet(); } });
       }

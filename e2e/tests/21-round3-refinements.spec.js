@@ -215,7 +215,7 @@ test.describe("Journey 21: round 3 refinements", () => {
       await openInteractive(page, { formId: "BOC04.QF.001", label: "r3-phone" });
       const long = "DE LOS SANTOS-VILLANUEVA Y MONTEMAYOR-GUTIERREZ";
       await page.locator('.fif-field[data-field-key="lastName"] .fif-hit').click();
-      const input = page.locator("[data-fif-sheet] input").first();
+      const input = page.locator("[data-fif-sheet-input]");
       await expect(input).toBeVisible();
       await input.fill(long);
       const st = await pairedState(page, "lastName");

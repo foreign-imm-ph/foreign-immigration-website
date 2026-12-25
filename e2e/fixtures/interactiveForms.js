@@ -104,7 +104,8 @@ async function charsOf(page, key) {
 const FICTIONAL_JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(120, 7)]);
 async function completeSubmissionPrerequisitesUi(page, { signerName = "FICTIONAL TESTER", inPerson = false } = {}) {
   const pp = page.locator(".portal-bi-form-passport-upload");
-  if (await pp.count()) {
+  // (already uploaded -> not replaced: a replacement re-renders the review)
+  if (await pp.count() && !(await page.locator('.portal-passport[data-passport="ok"]').count())) {
     await pp.setInputFiles({ name: "fictional-passport.jpg", mimeType: "image/jpeg", buffer: FICTIONAL_JPEG });
     await expect(page.locator('.portal-passport[data-passport="ok"]')).toBeVisible({ timeout: 15_000 });
   }

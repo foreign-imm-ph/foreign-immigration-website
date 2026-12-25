@@ -1059,6 +1059,7 @@
     });
 
     var interactiveInstance = null;
+    var passportPanelEl = null; // the single passport upload panel (may be mounted inside the review)
 
     function probeInteractive(data) {
       if (!window.FisInteractiveForm || !CUSTOMER_EDITABLE_STATUSES[data.submission.status]) return Promise.resolve(null);
@@ -1120,7 +1121,15 @@
         signing: signingApi(submissionId),
         passport: {
           get: function () { var pp = latestPassport(data.docsData || {}); return { uploaded: !!pp, name: pp ? pp.original_filename : "" }; },
-          focus: function () { var inp = containerEl.querySelector(".portal-bi-form-passport-upload"); if (inp) { inp.scrollIntoView({ block: "center", behavior: "smooth" }); inp.focus(); } }
+          focus: function () { var inp = containerEl.querySelector(".portal-bi-form-passport-upload"); if (inp) { inp.scrollIntoView({ block: "center", behavior: "smooth" }); inp.focus(); } },
+          // ONE passport panel: the portal's own upload component is moved
+          // into the review step (not shown twice)
+          mount: function (host) {
+            var sec = containerEl.querySelector(".portal-passport") || passportPanelEl;
+            if (!sec) return;
+            passportPanelEl = sec;
+            host.appendChild(sec);
+          }
         },
         onUseClassic: switchToClassic,
       });
@@ -1601,11 +1610,13 @@
             return window.portalFetch("/api/bi-forms/" + submissionId + "/documents").then(function (r) { return r.json(); }).then(function (fresh) {
               docsData.uploads = fresh.uploads;
               data.docsData = docsData;
-              var section = root.querySelector(".portal-passport");
-              if (section) {
+              var section = root.querySelector(".portal-passport") || passportPanelEl;
+              if (section && section.parentNode) {
                 var tmp = document.createElement("div");
                 tmp.innerHTML = passportBlockHtml(lang, docsData, true);
-                section.parentNode.replaceChild(tmp.firstChild, section);
+                var fresh2 = tmp.firstChild;
+                section.parentNode.replaceChild(fresh2, section);
+                passportPanelEl = fresh2;
                 wirePassport();
               }
               if (interactiveInstance && interactiveInstance.refresh) interactiveInstance.refresh();
