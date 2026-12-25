@@ -353,7 +353,8 @@ function buildInteractiveLayout(coordinateMap, questionnaire, opts = {}) {
     } catch {
       continue;
     }
-    fixedTexts.push({ text: sigEl.organisationName, owner: "fis", rect: { xPt: blank.xStartPt, yPt: top, wPt: blank.xEndPt - blank.xStartPt, hPt: base - top }, lines: fit.lines, sizePt: fit.sizePt, lineGapPt: fit.lineGapPt });
+    if (fit.omit) continue; // staff hand-print it
+    fixedTexts.push({ text: sigEl.organisationName, owner: "fis", rect: { xPt: blank.xStartPt, yPt: top, wPt: blank.xEndPt - blank.xStartPt, hPt: base - top }, lines: fit.lines, sizePt: fit.sizePt, lineGapPt: fit.lineGapPt, hScale: fit.hScale || 1, liftPt: fit.baselineOffsetPt });
   }
   if (fixedTexts.length) layout.fixedTexts = fixedTexts;
 

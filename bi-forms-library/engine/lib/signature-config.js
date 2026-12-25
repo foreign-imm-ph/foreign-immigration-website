@@ -40,7 +40,9 @@ function nameArea(line, kind) {
     maxPt: line.maxNamePt || (blank ? 9 : undefined),
     minPt: line.minNamePt || (blank ? 5 : 7),
     padPt: blank ? 1.5 : 4,
-    fallback: blank ? "single-line" : undefined,
+    baselineOffsetPt: blank ? 0.8 : 1.5,
+    fallback: blank ? "condensed" : undefined,
+    condensedMinPt: 4.5,
   };
 }
 
@@ -53,7 +55,7 @@ const ROLE_LABEL = { applicant: "Applicant", petitioner: "Petitioner" };
  * @param {object[]} signatures active records { role, method, signerName }
  * @returns {Array<{id, label, page, line, text, fit}>}
  */
-function signatureTextPlan(coordinateMap, signatures) {
+function signatureTextPlan(coordinateMap, signatures, opts = {}) {
   const el = signatureConfig(coordinateMap);
   if (!el) return [];
   const sb = coordinateMap.signatureBlock;
@@ -72,16 +74,19 @@ function signatureTextPlan(coordinateMap, signatures) {
     // the representative is always FIS; the applicant's own name only once
     // they have signed (it is their consent)
     if (blank.value !== "organisation" && !applicant) return;
-    const text = blank.value === "organisation" ? el.organisationName : String(applicant.signerName || "").replace(/\s+/g, " ").trim().toUpperCase();
+    // the full accredited business name (Staff Portal settings / the
+    // application's representative snapshot), never abbreviated
+    const text = blank.value === "organisation" ? String(opts.businessName || el.organisationName) : String(applicant.signerName || "").replace(/\s+/g, " ").trim().toUpperCase();
     out.push({ id: `consentBlank.${i}`, label: blank.value === "organisation" ? "Consent: agent/representative name" : "Consent: applicant name", page: blank.page || 0, line: blank, text, fit: CharFit.fitName(text, nameArea(blank, "blank")) });
   });
   return out;
 }
 
-// Printed text that cannot be held legibly (complete) in its area: staff
-// must review before the document is filed.
-function signatureTextIssues(coordinateMap, signatures) {
-  return signatureTextPlan(coordinateMap, signatures).filter((p) => p.text && !p.fit.fits).map((p) => ({ id: p.id, label: p.label, text: p.text }));
+// Printed text that cannot be held legibly (complete) in its area. omitted:
+// not printed at all -- staff hand-print it; otherwise printed complete at
+// the minimum size and flagged for staff to check.
+function signatureTextIssues(coordinateMap, signatures, opts = {}) {
+  return signatureTextPlan(coordinateMap, signatures, opts).filter((p) => p.text && !p.fit.fits).map((p) => ({ id: p.id, label: p.label, text: p.text, omitted: !!p.fit.omit }));
 }
 
 module.exports = { CONSENT_VERSION, signatureConfig, signatoryRoles, printedNameFor, nameArea, signatureTextPlan, signatureTextIssues };

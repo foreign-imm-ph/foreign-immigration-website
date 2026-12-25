@@ -19,7 +19,7 @@
 // records -- never from anything a browser sends at that moment. Pure apart
 // from the pdf-lib document passed in; importable by the Worker.
 
-const { rgb } = require("pdf-lib");
+const { rgb, pushGraphicsState, popGraphicsState, setCharacterSqueeze } = require("pdf-lib");
 const CharFit = require("./char-fit");
 const { MONTH_CODES } = require("./dates");
 const { CONSENT_VERSION, signatureConfig, signatoryRoles, printedNameFor, signatureTextPlan, signatureTextIssues } = require("./signature-config");
@@ -42,18 +42,27 @@ function drawLineText(page, font, text, line, maxPt) {
 }
 
 // One fitName() result, centred on its line; the last line sits on the
-// rule, the first above it. Returns the height the text occupies.
+// rule, the first above it. Condensed type (hScale < 1) narrows the letters
+// (PDF horizontal scaling) without changing their height. An omitted entry
+// (cannot be printed legibly) is left blank for staff to hand-print.
+// Returns the height the text occupies.
 function drawFittedName(page, font, entry) {
   const { line, fit } = entry;
+  if (fit.omit) return 0;
   const width = line.xEndPt - line.xStartPt;
   const n = fit.lines.length;
+  const lift = fit.baselineOffsetPt === undefined ? 1.5 : fit.baselineOffsetPt;
+  const k = fit.hScale && fit.hScale < 1 ? fit.hScale : 1;
+  if (k < 1) page.pushOperators(pushGraphicsState(), setCharacterSqueeze(Math.round(k * 1000) / 10));
   fit.lines.forEach((t, i) => {
-    const w = CharFit.textWidth(t, fit.sizePt);
+    const w = CharFit.textWidth(t, fit.sizePt) * k;
+    // the text matrix position is not affected by horizontal scaling
     const x = line.xStartPt + (width - w) / 2;
-    const y = line.baselinePt + 1.5 + (n - 1 - i) * fit.lineGapPt;
+    const y = line.baselinePt + lift + (n - 1 - i) * fit.lineGapPt;
     page.drawText(t, { x, y, size: fit.sizePt, font, color: rgb(0, 0, 0) });
   });
-  return n ? 1.5 + fit.sizePt * 0.72 + (n - 1) * fit.lineGapPt : 0;
+  if (k < 1) page.pushOperators(popGraphicsState());
+  return n ? lift + fit.sizePt * 0.72 + (n - 1) * fit.lineGapPt : 0;
 }
 
 function base64ToBytes(b64) {
@@ -80,7 +89,7 @@ async function drawSignatures(doc, font, coordinateMap, signatures, opts = {}) {
   const sb = coordinateMap.signatureBlock;
   const drawn = [];
   const byRole = new Map((signatures || []).map((s) => [s.role, s]));
-  const plan = signatureTextPlan(coordinateMap, signatures);
+  const plan = signatureTextPlan(coordinateMap, signatures, { businessName: opts.businessName });
   const nameHeight = new Map();
   for (const entry of plan) {
     const h = drawFittedName(pages[entry.page], font, entry);
@@ -104,8 +113,12 @@ async function drawSignatures(doc, font, coordinateMap, signatures, opts = {}) {
       // overlap: the strokes may cross the upper half of the TOP name line
       // only, so every line of the name stays legible
       const top = line.baselinePt + clear - 1;
-      let bottom = line.baselinePt + Math.max(0.5, nameH - (nameEntry ? nameEntry.fit.sizePt * 0.45 : 0));
-      // in a tight area keep a usable signature height (more overlap)
+      // where the space allows a comfortable signature above the name, it
+      // does not touch the name at all; otherwise it may cross the upper
+      // half of the TOP name line only; in a very tight area it keeps a
+      // usable height (more overlap)
+      let bottom = line.baselinePt + nameH + 0.75;
+      if (top - bottom < 16) bottom = line.baselinePt + Math.max(0.5, nameH - (nameEntry ? nameEntry.fit.sizePt * 0.45 : 0));
       if (top - bottom < 14) bottom = Math.max(line.baselinePt + 0.5, top - 14);
       const maxH = Math.min(40, Math.max(8, top - bottom));
       const maxW = width * 0.85;

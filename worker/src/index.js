@@ -9,6 +9,7 @@ import { handleListMessages, handleSendMessage, handleUploadMessageAttachment, h
 import { handleListPayments, handleGetQrPhImage, handleUploadPaymentProof } from "./routes/payments.js";
 import { handleGetProfile, handleUpdateProfile, handleSetOwnConsent } from "./routes/profile.js";
 import { handleStaffRequest } from "./routes/staff.js";
+import { handlePetitionerSign } from "./routes/petitionerSign.js";
 import {
   handleListBiForms,
   handleGetInteractiveLayout,
@@ -63,6 +64,16 @@ export default {
     // they're intentionally not part of the JSON API / CORS surface below.
     if (path.startsWith("/staff")) {
       return handleStaffRequest(request, env, url);
+    }
+
+    // Petitioner signing (single-use expiring link, its own page on this
+    // origin; same-origin check for POST inside the handler)
+    if (path.startsWith("/sign/")) {
+      const response = await withErrorHandling(async () => (await handlePetitionerSign(request, env, url)) || json({ error: "Not found" }, { status: 404 }));
+      const headers = new Headers(response.headers);
+      // the page sets its own no-referrer policy (the link is the credential)
+      for (const [k, v] of Object.entries(securityHeaders())) if (!headers.has(k)) headers.set(k, v);
+      return new Response(response.body, { status: response.status, headers });
     }
 
     // withErrorHandling's own catch block returns an error Response

@@ -30,6 +30,7 @@
 // Workers runtime -- fixed with a btoa()-based encoder). Both would have
 // silently broken the live Worker; neither was visible without actually
 // running inside workerd.
+import { printedNameFor } from "../../../bi-forms-library/engine/lib/signature-config.js";
 import resvgWasmModule from "@resvg/resvg-wasm/index_bg.wasm";
 import fontRegular from "../../../bi-forms-library/engine/assets/fonts/LiberationSans-Regular.ttf";
 import fontBold from "../../../bi-forms-library/engine/assets/fonts/LiberationSans-Bold.ttf";
@@ -67,13 +68,16 @@ export async function renderDraftPreviewImage(env, biFormId, coordinateMap, ques
   const backgroundPngBytes = new Uint8Array(await backgroundObject.arrayBuffer());
 
   const { buildComposedSvg, renderComposedPng, highlightRectForQuestion } = await getComposer();
-  const { svg, widthPx, heightPx, overflowFields } = await buildComposedSvg(coordinateMap, questionnaire, data, backgroundPngBytes);
+  // the applicant's printed name in its signature area, from the answers
+  const name = printedNameFor(coordinateMap, "applicant", data || {});
+  const { svg, widthPx, heightPx, overflowFields } = await buildComposedSvg(coordinateMap, questionnaire, data, backgroundPngBytes, { signatures: name ? [{ role: "applicant", signerName: name }] : [] });
   const pngBytes = await renderComposedPng(svg, widthPx, heightPx, resvgWasmModule, fontBuffers);
   const highlight = activeQuestion ? highlightRectForQuestion(coordinateMap, activeQuestion) : null;
   return { pngBytes, widthPx, heightPx, highlight, overflowFields };
 }
 
-export async function composeAndFinalizeCustomerPreview(env, biFormId, coordinateMap, questionnaire, data) {
+// extras: { signatures (printed names only), businessName }
+export async function composeAndFinalizeCustomerPreview(env, biFormId, coordinateMap, questionnaire, data, extras = {}) {
   const backgroundKey = backgroundTemplateKey(biFormId);
   const backgroundObject = await env.BI_FORMS_LIBRARY.get(backgroundKey);
   if (!backgroundObject) {
@@ -92,6 +96,7 @@ export async function composeAndFinalizeCustomerPreview(env, biFormId, coordinat
     backgroundPngBytes,
     resvgWasmInput: resvgWasmModule,
     fontBuffers,
+    extras,
   });
   return bytes;
 }

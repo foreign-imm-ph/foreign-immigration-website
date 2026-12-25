@@ -3,6 +3,7 @@ import { getClientByEmail, createClient, insertUniqueReference, logAudit } from 
 import { requireStaff } from "../lib/staffAuth.js";
 import { isSameSiteOrigin } from "../lib/session.js";
 import { staffPage, escapeHtml } from "../lib/staffHtml.js";
+import { viewAccreditationSettings, postAccreditationSettings, postRepresentative } from "./staffSettings.js";
 import { streamObject, HttpError, documentKey, sniffContentType, sanitiseFilename } from "../lib/storage.js";
 import {
   sendMagicLink,
@@ -44,6 +45,11 @@ import {
   downloadBiFormDocument,
   viewInteractiveBiForm,
   biFormReadiness,
+  assignBiFormRepresentative,
+  updateFilingTask,
+  createPetitionerLinkRoute,
+  revokePetitionerLinkRoute,
+  recordSignatureDecision,
   interactiveStaffBackground,
   interactiveFormScript,
   charFitScript,
@@ -234,6 +240,22 @@ async function dispatch(request, env, url) {
   if (path === "/bi-forms/" && method === "GET") return listBiForms(env, staff, url);
   const biFormMatch = path.match(/^\/bi-forms\/([^/]+)\/?$/);
   if (biFormMatch && method === "GET") return viewBiForm(env, staff, biFormMatch[1]);
+
+  // Round 4: representative assignment, filing tasks, petitioner links,
+  // post-signature amendment decisions; accreditation settings
+  const repAssignMatch = path.match(/^\/bi-forms\/([^/]+)\/representative$/);
+  if (repAssignMatch && method === "POST") return assignBiFormRepresentative(request, env, staff, repAssignMatch[1]);
+  const filingTaskMatch = path.match(/^\/bi-forms\/([^/]+)\/filing-tasks$/);
+  if (filingTaskMatch && method === "POST") return updateFilingTask(request, env, staff, filingTaskMatch[1]);
+  const petLinkMatch = path.match(/^\/bi-forms\/([^/]+)\/petitioner-link(\/revoke)?$/);
+  if (petLinkMatch && method === "POST") return petLinkMatch[2] ? revokePetitionerLinkRoute(request, env, staff, petLinkMatch[1]) : createPetitionerLinkRoute(request, env, staff, petLinkMatch[1]);
+  const sigDecisionMatch = path.match(/^\/bi-forms\/([^/]+)\/signature-decision$/);
+  if (sigDecisionMatch && method === "POST") return recordSignatureDecision(request, env, staff, sigDecisionMatch[1]);
+  if (path === "/settings/accreditation" && method === "GET") return viewAccreditationSettings(env, staff);
+  if (path === "/settings/accreditation" && method === "POST") return postAccreditationSettings(request, env, staff);
+  if (path === "/settings/accreditation/representatives" && method === "POST") return postRepresentative(request, env, staff, null);
+  const repEditMatch = path.match(/^\/settings\/accreditation\/representatives\/([^/]+)$/);
+  if (repEditMatch && method === "POST") return postRepresentative(request, env, staff, repEditMatch[1]);
 
   const readinessMatch = path.match(/^\/bi-forms\/([^/]+)\/readiness$/);
   if (readinessMatch && method === "GET") return biFormReadiness(env, staff, readinessMatch[1]);

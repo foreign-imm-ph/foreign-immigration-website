@@ -111,6 +111,7 @@ export function staffPage(title, bodyHtml, staffEmail, status = 200) {
       <a href="/staff/enquiries/archived/">Archived Enquiries</a>
       <a href="/staff/applications/">Applications</a>
       <a href="/staff/bi-forms/">BI Forms</a>
+      <a href="/staff/settings/accreditation">Accreditation &amp; Representatives</a>
       <a href="/staff/instant-services/orders/">Instant Services Orders</a>
       <a href="/staff/instant-services/catalogue/">Instant Services Catalogue</a>
       <a href="/staff/instant-services/payment-settings/">Instant Services Payment Settings</a>

@@ -5,9 +5,13 @@
 //   - affirmative consent is required for every signing act;
 //   - a petitioner signs only with their own identity declaration (one
 //     signatory may never sign as another);
-//   - each signature is bound to a hash of the customer's answers at the
-//     moment of signing -- any later change to the answers withdraws it, so
-//     a signature always belongs to the exact application version signed;
+//   - each signature is bound to a hash (and a copy) of the customer's
+//     answers at the moment of signing. A change the CUSTOMER makes before
+//     submitting withdraws it (they sign again in the same session). A
+//     change FIS staff make afterwards never asks the customer to sign
+//     again: the signature and what it covered are kept, the amendment is
+//     shown to staff, and staff decide whether formal re-execution is
+//     needed (round 4, owner decision B);
 //   - superseded / withdrawn signatures are kept (revoked) as the audit
 //     trail; nothing is deleted.
 import { sha256Hex, newId } from "./crypto.js";
@@ -92,7 +96,7 @@ function decodePngDataUrl(value) {
   return b64;
 }
 
-export async function createSignature(env, request, { submission, client, coordinateMap, questionnaire, body }) {
+export async function createSignature(env, request, { submission, client, coordinateMap, questionnaire, body, via = "customer_session" }) {
   const el = signatureConfig(coordinateMap);
   if (!el) throw new HttpError(404, "This form does not take electronic signatures.");
   const role = String(body.role || "");
@@ -111,15 +115,19 @@ export async function createSignature(env, request, { submission, client, coordi
   const image = method === "electronic" ? decodePngDataUrl(body.imagePng) : null;
   const answers = submission.customer_answers_json ? JSON.parse(submission.customer_answers_json) : {};
   const hash = await answersHash(questionnaire, answers);
+  // provenance: exactly what was signed (later FIS amendments are compared
+  // against this, never silently presented as signed)
+  const signed = customerOwnedAnswers(questionnaire, answers);
+  delete signed.__originalSubmission;
   const ip = request.headers.get("CF-Connecting-IP") || "";
   const ua = (request.headers.get("User-Agent") || "").slice(0, 300);
   await revokeSignatures(env.DB, submission.id, "superseded", role);
   const id = newId();
   await env.DB.prepare(
-    `INSERT INTO bi_form_signatures (id, submission_id, client_id, role, method, signer_name, image_png_base64, consent_given, consent_version, declaration, answers_sha256, ip_sha256, user_agent)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)`
+    `INSERT INTO bi_form_signatures (id, submission_id, client_id, role, method, signer_name, image_png_base64, consent_given, consent_version, declaration, answers_sha256, ip_sha256, user_agent, signed_answers_json, signed_via)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)`
   )
-    .bind(id, submission.id, client.id, role, method, signerName, image, CONSENT_VERSION, declaration, hash, ip ? await sha256Hex(ip) : null, ua || null)
+    .bind(id, submission.id, client ? client.id : submission.client_id, role, method, signerName, image, CONSENT_VERSION, declaration, hash, ip ? await sha256Hex(ip) : null, ua || null, JSON.stringify(signed), via)
     .run();
   return id;
 }

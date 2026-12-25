@@ -1697,8 +1697,10 @@
     (L.fixedTexts || []).forEach(function (t) {
       var fx = el("div", { class: "fif-fixed", "data-fif-fixed": t.owner, title: S.fisCompletes, style: "left:" + pct(t.rect.xPt, CW) + ";top:" + pct(t.rect.yPt, CH) + ";width:" + pct(t.rect.wPt, CW) + ";height:" + pct(t.rect.hPt, CH) });
       t.lines.forEach(function (line, i) {
-        var up = 1.5 + (t.lines.length - 1 - i) * t.lineGapPt;
-        fx.appendChild(el("span", { class: "fif-fixed-line", style: "bottom:" + pct(up, t.rect.hPt) + ";font-size:calc(var(--s) * " + t.sizePt.toFixed(2) + "px)", text: line }));
+        var up = (t.liftPt === undefined ? 1.5 : t.liftPt) + (t.lines.length - 1 - i) * t.lineGapPt;
+        // condensed type (as printed): narrower letters, same height
+        var sq = t.hScale && t.hScale < 1 ? ";transform:scaleX(" + t.hScale + ");transform-origin:50% 100%" : "";
+        fx.appendChild(el("span", { class: "fif-fixed-line", style: "bottom:" + pct(up, t.rect.hPt) + ";font-size:calc(var(--s) * " + t.sizePt.toFixed(2) + "px)" + sq, text: line }));
       });
       layer.appendChild(fx);
     });

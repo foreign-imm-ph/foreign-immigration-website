@@ -242,7 +242,7 @@
    * size cannot hold the complete text, `fits` is false (staff review).
    * @param {string} text
    * @param {{widthPt:number, clearAbovePt:number, maxPt?:number, minPt?:number, padPt?:number, fallback?:"single-line"}} area
-   * @returns {{lines:string[], sizePt:number, lineGapPt:number, fits:boolean, mode:"single"|"two-line"}}
+   * @returns {{lines:string[], sizePt:number, lineGapPt:number, hScale:number, baselineOffsetPt:number, fits:boolean, omit?:boolean, mode:"single"|"two-line"|"condensed"|"omitted"}}
    */
   function fitName(text, area) {
     text = String(text === undefined || text === null ? "" : text).replace(/\s+/g, " ").trim();
@@ -253,9 +253,11 @@
     var min = area.minPt || 7;
     var GAP = 1.15;
     var CAP = 0.72;
-    // the bottom line sits 1.5pt above the rule; the top line's capitals
-    // must stay inside the measured clear space
-    function heightFor(n, s) { return 1.5 + s * CAP + (n - 1) * s * GAP; }
+    // the bottom line sits just above the rule (1.5pt on a signature line,
+    // less on a consent blank inside running text); the top line's
+    // capitals must stay inside the measured clear space
+    var lift = area.baselineOffsetPt === undefined ? 1.5 : area.baselineOffsetPt;
+    function heightFor(n, s) { return lift + s * CAP + (n - 1) * s * GAP; }
     function largest(widths, n) {
       for (var s = max; s >= min - 1e-9; s -= STEP) {
         var ok = heightFor(n, s) <= clear - 1 + 1e-9;
@@ -264,7 +266,7 @@
       }
       return null;
     }
-    if (!text) return { lines: [], sizePt: max, lineGapPt: max * GAP, fits: true, mode: "single" };
+    if (!text) return { lines: [], sizePt: max, lineGapPt: max * GAP, fits: true, mode: "single", hScale: 1, baselineOffsetPt: lift };
     var unit = textWidth(text, 1);
     var s1 = largest([unit], 1);
     // balanced break: between words, or after a hyphen
@@ -281,18 +283,27 @@
     }
     var s2 = best ? largest(best.widths, 2) : null;
     var comfortable = Math.max(min, max * 0.85);
-    if (s1 !== null && (s1 >= comfortable - 1e-9 || s2 === null || s1 >= s2)) return { lines: [text], sizePt: s1, lineGapPt: s1 * GAP, fits: true, mode: "single" };
-    if (s2 !== null) return { lines: best.lines, sizePt: s2, lineGapPt: s2 * GAP, fits: true, mode: "two-line" };
-    // cannot be held legibly: the complete text is still printed (never cut)
-    // and flagged for staff. Inside running text (a consent blank) it stays
-    // on one line within the blank, however small, so it never runs into
-    // the printed wording around it; on a signature line it uses two lines
-    // at the minimum size.
-    if (area.fallback === "single-line") {
-      var sz = Math.max(2, Math.floor(Math.min(avail / unit, (clear - 2.5) / CAP) / STEP) * STEP);
-      return { lines: [text], sizePt: sz, lineGapPt: sz * GAP, fits: false, mode: "single" };
+    var R = function (o) { o.lineGapPt = o.sizePt * GAP; o.baselineOffsetPt = lift; if (!o.hScale) o.hScale = 1; return o; };
+    if (s1 !== null && (s1 >= comfortable - 1e-9 || s2 === null || s1 >= s2)) return R({ lines: [text], sizePt: s1, fits: true, mode: "single" });
+    if (s2 !== null) return R({ lines: best.lines, sizePt: s2, fits: true, mode: "two-line" });
+    // Inside running text (a consent blank) the name stays on ONE line
+    // within its blank, never over the form's wording: condensed type
+    // (narrower letters, same height) down to 75% width at no less than
+    // area.condensedMinPt. If even that cannot hold the complete text, it
+    // is not printed at all (omit) and staff hand-print it -- never
+    // truncated or abbreviated.
+    if (area.fallback === "condensed") {
+      var cmin = area.condensedMinPt || 4.5, smin = 0.75;
+      var hmax = Math.min(max, (clear - 1 - lift) / CAP);
+      var size = Math.floor(hmax * 100) / 100;
+      var scale = avail / (unit * size);
+      if (scale < smin) { size = Math.floor((avail / (unit * smin)) * 100) / 100; scale = smin; }
+      if (size >= cmin - 1e-9) return R({ lines: [text], sizePt: size, hScale: Math.min(1, Math.floor(scale * 1000) / 1000), fits: true, mode: "condensed" });
+      return R({ lines: [text], sizePt: cmin, hScale: smin, fits: false, omit: true, mode: "omitted" });
     }
-    return { lines: best ? best.lines : [text], sizePt: min, lineGapPt: min * GAP, fits: false, mode: best ? "two-line" : "single" };
+    // a signature line: the complete name on two lines at the minimum size,
+    // flagged for staff to check
+    return R({ lines: best ? best.lines : [text], sizePt: min, fits: false, mode: best ? "two-line" : "single" });
   }
 
   function glyphList(fit) {

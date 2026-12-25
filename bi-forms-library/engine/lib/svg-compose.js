@@ -97,7 +97,7 @@ function bytesToBase64(bytes) {
 // Builds the SVG <text> elements for every customer-visible field with a
 // resolved, non-empty value. Mirrors render-pipeline.js's drawFields()
 // field-by-field, but emits SVG markup instead of pdf-lib drawText calls.
-function buildFieldTextElements(coordinateMap, measureFont, resolved, overflowFields) {
+function buildFieldTextElements(coordinateMap, measureFont, resolved, overflowFields, extras = {}) {
   const pageHeightPt = coordinateMap.pageHeightPt;
   const regions = getRegions(coordinateMap);
   const dims = getCanvasDims(coordinateMap);
@@ -189,20 +189,29 @@ function buildFieldTextElements(coordinateMap, measureFont, resolved, overflowFi
     pushFreeTextElement(elements, measureFont, pageHeightPt, regions, dims, f, String(value ?? ""), available);
   }
 
-  // FIS's own fixed text (the agent/representative consent blank), laid
-  // out exactly as the staff document prints it (signature-config.js).
-  for (const entry of signatureTextPlan(coordinateMap, [])) {
+  // Printed names in the signature areas (the applicant's printed name,
+  // never a signature image -- the customer copy shows no signatures) and
+  // FIS's own fixed text on the agent/representative consent blank, laid
+  // out exactly as the staff document prints them (signature-config.js).
+  const printedOnly = (extras.signatures || []).map((sig) => ({ role: sig.role, signerName: sig.signerName }));
+  for (const entry of signatureTextPlan(coordinateMap, printedOnly, { businessName: extras.businessName })) {
     const L = entry.line;
-    entry.fit.lines.forEach((t, i) => {
-      const baselinePdf = L.baselinePt + 1.5 + (entry.fit.lines.length - 1 - i) * entry.fit.lineGapPt;
+    const fit = entry.fit;
+    if (fit.omit) continue;
+    const lift = fit.baselineOffsetPt === undefined ? 1.5 : fit.baselineOffsetPt;
+    const k = fit.hScale && fit.hScale < 1 ? fit.hScale : 1;
+    fit.lines.forEach((t, i) => {
+      const baselinePdf = L.baselinePt + lift + (fit.lines.length - 1 - i) * fit.lineGapPt;
       let tdPt;
       try {
-        tdPt = mapPointToCanvasTdPt(pageHeightPt, regions, dims, baselinePdf, L.baselinePt, baselinePdf + entry.fit.sizePt, entry.page);
+        tdPt = mapPointToCanvasTdPt(pageHeightPt, regions, dims, baselinePdf, L.baselinePt, baselinePdf + fit.sizePt, entry.page);
       } catch {
         return; // outside the customer-visible regions
       }
       const cx = (L.xStartPt + L.xEndPt) / 2;
-      elements.push(`<text x="${(cx * SCALE).toFixed(2)}" y="${(tdPt * SCALE).toFixed(2)}" font-size="${(entry.fit.sizePt * SCALE).toFixed(2)}" text-anchor="middle" font-family="Liberation Sans" fill="black">${escapeXmlText(t)}</text>`);
+      // condensed type: narrower letters, same height
+      const attrs = k < 1 ? `x="0" y="0" transform="translate(${(cx * SCALE).toFixed(2)} ${(tdPt * SCALE).toFixed(2)}) scale(${k} 1)"` : `x="${(cx * SCALE).toFixed(2)}" y="${(tdPt * SCALE).toFixed(2)}"`;
+      elements.push(`<text ${attrs} font-size="${(fit.sizePt * SCALE).toFixed(2)}" text-anchor="middle" font-family="Liberation Sans" fill="black">${escapeXmlText(t)}</text>`);
     });
   }
 
@@ -354,7 +363,7 @@ function buildDividerCaptionElement(dims) {
 // customer-visible field value, the multi-region divider caption (if
 // any), and the watermark -- one single document, rendered by resvg in
 // one pass.
-async function buildComposedSvg(coordinateMap, questionnaire, data, backgroundPngBytes) {
+async function buildComposedSvg(coordinateMap, questionnaire, data, backgroundPngBytes, extras = {}) {
   const measureDoc = await PDFDocument.create();
   const measureFont = await measureDoc.embedFont(StandardFonts.Helvetica);
 
@@ -366,7 +375,7 @@ async function buildComposedSvg(coordinateMap, questionnaire, data, backgroundPn
   const resolved = resolveFieldValues(bindings, data);
 
   const overflowFields = [];
-  const fieldElements = buildFieldTextElements(coordinateMap, measureFont, resolved, overflowFields);
+  const fieldElements = buildFieldTextElements(coordinateMap, measureFont, resolved, overflowFields, extras);
   const dividerElement = buildDividerCaptionElement(dims);
   const watermarkElement = buildWatermarkElement(coordinateMap, measureFont, dims);
 
@@ -417,8 +426,9 @@ async function composeAndFinalizeCustomerPreviewWasm({
   backgroundPngBytes,
   resvgWasmInput,
   fontBuffers,
+  extras = {},
 }) {
-  const { svg, widthPx, heightPx, dims } = await buildComposedSvg(coordinateMap, questionnaire, data, backgroundPngBytes);
+  const { svg, widthPx, heightPx, dims } = await buildComposedSvg(coordinateMap, questionnaire, data, backgroundPngBytes, extras);
   const canvasPng = await renderComposedPng(svg, widthPx, heightPx, resvgWasmInput, fontBuffers);
 
   const doc = await PDFDocument.create();

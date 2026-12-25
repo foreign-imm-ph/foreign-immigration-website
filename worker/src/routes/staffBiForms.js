@@ -19,7 +19,10 @@ import { applyConfirmedNotApplicable, notApplicableRule } from "../../../bi-form
 import { approvalBlockers, hasBlockers, dropInapplicableAnswers, customerOwnedAnswers } from "../../../bi-forms-library/engine/lib/completeness.js";
 import { parseCellPath } from "../../../bi-forms-library/engine/lib/questionnaire-answers.js";
 import { listActiveSignatures, signaturesForDocument, answersHash, publicSignature } from "../lib/biFormSignatures.js";
-import { computeReadiness, readinessHtml, confirmationInputsHtml } from "../lib/biFormReadiness.js";
+import { computeReadiness, readinessHtml } from "../lib/biFormReadiness.js";
+import { listRepresentatives, currentAssignment, assignRepresentative, businessNameFor, representativeFieldsOf, representativeName, currentAccreditation } from "../lib/fisRepresentatives.js";
+import { createPetitionerLink, revokePetitionerLinks } from "../lib/biFormPetitioner.js";
+import { logAudit as logAuditDb } from "../lib/db.js";
 import {
   createSubmission,
   getSubmissionById,
@@ -298,7 +301,7 @@ export async function viewBiForm(env, staff, submissionId) {
   }
   const readiness = await computeReadiness(env, submission, { coordinateMap, questionnaire });
   if (["under_review", "approved"].includes(submission.status)) {
-    actions.push(`<form method="POST" action="/staff/bi-forms/${submissionId}/approve">${confirmationInputsHtml(readiness)}<button type="submit"${readiness.blocking.length ? ' disabled title="Resolve the items marked “Must resolve” under Readiness first."' : ""}>${submission.status === "approved" ? "Regenerate documents" : "Approve and generate documents"}</button></form>`);
+    actions.push(`<form method="POST" action="/staff/bi-forms/${submissionId}/approve"><p class="muted" style="margin:0 0 .3rem">Approval prepares the documents. Filing requirements listed under Readiness stay outstanding until each is marked done.</p><button type="submit"${readiness.blocking.length ? ' disabled title="Resolve the items marked “Must resolve” under Readiness first."' : ""}>${submission.status === "approved" ? "Regenerate documents" : "Approve for preparation and generate documents"}</button></form>`);
   }
   if (submission.status === "approved") {
     actions.push(`<form method="POST" action="/staff/bi-forms/${submissionId}/publish"><button type="submit">Publish to client</button></form>`);
@@ -315,7 +318,8 @@ export async function viewBiForm(env, staff, submissionId) {
        <p><strong>${escapeHtml(client ? client.full_name : "")}</strong> &lt;${escapeHtml(client ? client.email : "")}&gt;</p>
        <p><strong>Status:</strong> <span class="status">${escapeHtml(submission.status)}</span>${assistanceBadge}</p>
      </div>
-     ${readinessHtml(readiness)}
+     ${readinessHtml(readiness, { base: `/staff/bi-forms/${submissionId}`, canAct: STAFF_ACT_STATUSES.includes(submission.status) })}
+     ${await representativeCardHtml(env, submission, staffFields, "")}
      ${isInteractiveEnabled(submission.bi_form_id) ? `<div class="card"><p><a href="/staff/bi-forms/${submissionId}/interactive"><strong>Open the interactive official-form editor</strong></a> <span class="muted">(prototype — the same official form the customer filled in, with staff fields and protected sections; saves through the same audited actions below)</span></p></div>` : ""}
      <div class="card"><h2>Customer answers</h2>${renderAnswers(questionnaire, submission.customer_answers_json)}</div>
      <div class="card"><h2>Staff-controlled fields</h2>${staffFieldsFormHtml ? "" : '<p class="muted">This form has no staff-controlled fields.</p>'}</div>
@@ -335,6 +339,8 @@ export async function viewBiForm(env, staff, submissionId) {
 // existing approveBiForm -- no new write path, no new answer shape.
 // ---------------------------------------------------------------------
 const STAFF_EDITABLE_STATUSES = ["under_review", "revision_requested", "approved"];
+// statuses in which staff record filing work / assign representatives
+const STAFF_ACT_STATUSES = ["submitted", "under_review", "approved", "published"];
 
 function jsonForScript(value) {
   return JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
@@ -382,7 +388,7 @@ export async function viewInteractiveBiForm(env, staff, submissionId) {
   const passportDocs = (await env.DB.prepare("SELECT id, original_filename, created_at FROM documents WHERE bi_form_submission_id = ? AND kind = 'client_upload' AND document_type = 'passport_bio' ORDER BY created_at DESC").bind(submissionId).all()).results || [];
   const readiness = await computeReadiness(env, submission, { coordinateMap, questionnaire });
   const data = {
-    readiness: { stage: readiness.stage, blocking: readiness.blocking.length, confirmations: readiness.confirmations },
+    readiness: { stage: readiness.stage, blocking: readiness.blocking.length, filingOutstanding: readiness.filingOutstanding.length },
     layout: interactiveLayout(submission.bi_form_id, "staff"),
     signatures,
     signatureRoles: (coordinateMap.signatureBlock && coordinateMap.signatureBlock.electronic && coordinateMap.signatureBlock.electronic.allowed) ? coordinateMap.signatureBlock.electronic.signatories.map((x) => ({ role: x.role, optional: !!x.optional })) : [],
@@ -399,7 +405,8 @@ export async function viewInteractiveBiForm(env, staff, submissionId) {
   return staffPage(
     `${friendly.title} (interactive)`,
     `${back}${header}
-     ${readinessHtml(readiness)}
+     ${readinessHtml(readiness, { base: `/staff/bi-forms/${submissionId}`, ret: "interactive", canAct: STAFF_ACT_STATUSES.includes(submission.status) })}
+     ${await representativeCardHtml(env, submission, staffOwnedFields(coordinateMap, questionnaire), "interactive")}
      <div id="fif-root"></div>
      <script type="application/json" id="fif-data">${jsonForScript(data)}</script>
      <script src="/staff/assets/char-fit.js"></script>
@@ -425,20 +432,12 @@ export async function viewInteractiveBiForm(env, staff, submissionId) {
            f.method = "POST"; f.action = d.base + "/approve";
            var b = document.createElement("button");
            b.type = "submit"; b.className = "fif-btn"; b.setAttribute("data-fif-approve", "");
-           b.textContent = d.status === "approved" ? "Regenerate documents" : "Approve and generate documents";
+           b.textContent = d.status === "approved" ? "Regenerate documents" : "Approve for preparation";
            var why = unsaved ? "Save your changes first." : attention ? "Resolve the items under “Needs attention” first." : d.readiness.blocking ? "Resolve the items marked “Must resolve” under Readiness first." : "";
            if (why) { b.disabled = true; b.title = why; }
-           // operational items approval must not pass over silently: one
-           // explicit tick each (recorded in the history)
-           (d.readiness.confirmations || []).forEach(function (c) {
-             var l = document.createElement("label");
-             l.style.display = "block"; l.style.margin = "4px 0";
-             var cb = document.createElement("input");
-             cb.type = "checkbox"; cb.name = "confirm"; cb.value = c.id; cb.required = true; cb.setAttribute("data-readiness-ack", c.id);
-             l.appendChild(cb); l.appendChild(document.createTextNode(" " + c.text));
-             f.appendChild(l);
-           });
            f.appendChild(b); wrap.appendChild(f);
+           // approval prepares documents; filing requirements stay open
+           if (!why && d.readiness.filingOutstanding) { var fo = document.createElement("span"); fo.className = "fif-msg"; fo.setAttribute("data-fif-filing-outstanding", String(d.readiness.filingOutstanding)); fo.textContent = d.readiness.filingOutstanding + " filing requirement(s) stay outstanding after approval (see Readiness)."; wrap.appendChild(fo); }
            if (why) { var w = document.createElement("span"); w.className = "fif-msg"; w.setAttribute("data-fif-approve-why", ""); w.textContent = why; wrap.appendChild(w); }
          }
          return wrap;
@@ -497,9 +496,9 @@ function staffTasksFor(questionnaire, answers, signatures, coordinateMap) {
     for (const s of el.signatories) {
       const sig = signatures.find((x) => x.role === s.role);
       const who = s.role === "petitioner" ? "Petitioner" : "Applicant";
-      if (!sig) tasks.push({ kind: "signature", text: `${who} signature not given yet${s.optional ? " — arrange the petitioner's own signature (in person, or electronically in their own session)" : ""}.` });
+      if (!sig) tasks.push({ kind: "signature", text: `${who} signature not given yet${s.optional ? " — send the petitioner a secure signing link from Readiness, or obtain it in person" : ""}.` });
       else if (sig.method === "in_person") tasks.push({ kind: "signature", text: `${who} chose to sign the printed form in person at FIS.` });
-      else if (!sig.current) tasks.push({ kind: "signature", text: `${who}'s electronic signature was given on an earlier version of the answers — it is not printed; ask them to sign again.` });
+      else if (!sig.current) tasks.push({ kind: "signature", text: `${who} signed before FIS amended the answers — record under Readiness whether the signature stands or was re-executed offline (the customer is not asked to sign again).` });
     }
   }
   return tasks;
@@ -519,8 +518,8 @@ export async function biFormReadiness(env, staff, submissionId) {
   const submission = await requireSubmission(env, submissionId);
   const readiness = await computeReadiness(env, submission, getFormConfig(submission.bi_form_id));
   return new Response(JSON.stringify({
-    readiness: { stage: readiness.stage, blocking: readiness.blocking.length, confirmations: readiness.confirmations },
-    html: readinessHtml(readiness),
+    readiness: { stage: readiness.stage, blocking: readiness.blocking.length, filingOutstanding: readiness.filingOutstanding.length },
+    html: readinessHtml(readiness, { base: `/staff/bi-forms/${submissionId}`, ret: "interactive", canAct: STAFF_ACT_STATUSES.includes(submission.status) }),
   }), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 }
 
@@ -772,21 +771,19 @@ export async function approveBiForm(request, env, staff, submissionId) {
   if (missing.length > 0) {
     throw new HttpError(422, `Missing required staff field(s): ${missing.map((f) => f.label).join(", ")}`);
   }
-  // Everything else the Readiness card lists: blocking items (e.g. the
-  // passport, an answer that cannot be printed legibly) stop approval;
-  // operational items (signatures still to be given, supplementary forms,
-  // additional trips, a printed name to check) need an explicit tick each.
+  // Everything else the Readiness card lists that blocks document
+  // preparation (e.g. the passport, an answer that cannot be printed
+  // legibly). Filing requirements (a signature to be obtained, a formal
+  // execution, a supplementary form) do NOT stop preparation: they stay
+  // outstanding until staff mark them done, and the application is not
+  // "ready for BI filing" before that.
   const readiness = await computeReadiness(env, submission, { coordinateMap, questionnaire });
   if (readiness.blocking.length) {
     throw new HttpError(422, `This form cannot be approved yet -- ${readiness.blocking.join("; ")}. Nothing was generated.`);
   }
-  const form = await request.formData().catch(() => null);
-  const confirmed = new Set(form ? form.getAll("confirm").map(String) : []);
-  const unconfirmed = readiness.confirmations.filter((c) => !confirmed.has(c.id));
-  if (unconfirmed.length) {
-    throw new HttpError(422, `Confirm before approval: ${unconfirmed.map((c) => c.text).join("; ")}. Nothing was generated.`);
-  }
-  const confirmationNote = readiness.confirmations.length ? `Confirmed by ${staff.email}: ${readiness.confirmations.map((c) => c.text).join("; ")}` : null;
+  const confirmationNote = readiness.filingOutstanding.length
+    ? `Approved for preparation. Outstanding before BI filing: ${readiness.filingOutstanding.map((c) => c.text).join("; ")}`
+    : "Approved -- no filing requirements outstanding.";
   const originalBytes = new Uint8Array(await originalObject.arrayBuffer());
 
   // Form-specific "Write N/A if not applicable" (questionnaire.json
@@ -803,10 +800,15 @@ export async function approveBiForm(request, env, staff, submissionId) {
   // Signatures are drawn only from server records given against these
   // exact customer answers (a stale one never prints).
   const currentHash = await answersHash(questionnaire, customerAnswers);
-  const signatures = signaturesForDocument((await listActiveSignatures(env.DB, submissionId)).filter((r) => r.answers_sha256 === currentHash || r.method === "in_person"));
+  // what may be printed: an electronic signature only over the answers it
+  // covered (or where staff recorded it stands for FIS's later
+  // amendments); never on a sworn form (readiness.printableSignatures)
+  void currentHash;
+  const signatures = readiness.printable;
+  const businessName = await businessNameFor(env.DB, submissionId);
 
   const { buildStaffDocument } = await getDocumentBuilders();
-  const staffDoc = await buildStaffDocument(originalBytes, coordinateMap, bindings, data, { signatures });
+  const staffDoc = await buildStaffDocument(originalBytes, coordinateMap, bindings, data, { signatures, businessName });
 
   // "FIS Smart Application System" directive, non-negotiable requirement:
   // "Never silently truncate... customer information. If a field cannot
@@ -848,7 +850,8 @@ export async function approveBiForm(request, env, staff, submissionId) {
   // composeAndFinalizeCustomerPreview) -- it does not need originalBytes
   // or a pdf-lib-populated intermediate document at all, unlike the staff
   // PDF above.
-  const previewBytes = await composeAndFinalizeCustomerPreview(env, submission.bi_form_id, coordinateMap, questionnaire, data);
+  // the customer copy: printed names in the signature areas, no images
+  const previewBytes = await composeAndFinalizeCustomerPreview(env, submission.bi_form_id, coordinateMap, questionnaire, data, { signatures: signatures.map((x) => ({ role: x.role, signerName: x.signerName })), businessName });
 
   const previewKey = `clients/${submission.client_id}/bi-forms/${submissionId}/${newId()}-customer-preview.pdf`;
   await env.CLIENT_FILES.put(previewKey, previewBytes, { httpMetadata: { contentType: "application/pdf" } });
@@ -882,4 +885,97 @@ export async function downloadBiFormDocument(env, staff, submissionId, documentI
   const response = await streamObject(env.CLIENT_FILES, doc.r2_key, doc.original_filename, doc.content_type);
   if (!response) return notFound();
   return response;
+}
+
+
+// ---------------------------------------------------------------------
+// Round 4: accredited representative, filing tasks, petitioner links
+// ---------------------------------------------------------------------
+function backTo(request, submissionId, ret) {
+  return Response.redirect(`${new URL(request.url).origin}/staff/bi-forms/${submissionId}${ret === "interactive" ? "/interactive" : ""}`, 303);
+}
+
+async function representativeCardHtml(env, submission, staffFields, ret) {
+  const repFields = representativeFieldsOf(staffFields);
+  if (!repFields.length) return "";
+  const [reps, assignment, acc] = await Promise.all([listRepresentatives(env.DB, { activeOnly: true }), currentAssignment(env.DB, submission.id), currentAccreditation(env.DB)]);
+  const canAct = STAFF_ACT_STATUSES.concat(["revision_requested"]).includes(submission.status);
+  const snap = assignment && assignment.snapshot;
+  const current = snap
+    ? `<p data-rep-assigned="${escapeHtml(assignment.representativeId)}"><strong>${escapeHtml(representativeName(snap.representative))}</strong>${snap.representative.position ? ` — ${escapeHtml(snap.representative.position)}` : ""}<br><span class="muted">${escapeHtml(snap.accreditation.businessName || "")} · BI accreditation no. ${escapeHtml(snap.accreditation.accreditationNumber || "—")}${snap.accreditation.validUntil ? ` (valid until ${escapeHtml(snap.accreditation.validUntil)})` : ""} · snapshot taken ${escapeHtml(assignment.assignedAt)} by ${escapeHtml(assignment.assignedBy)}</span></p>`
+    : '<p class="muted" data-rep-assigned="">No representative assigned to this application yet.</p>';
+  const form = canAct && reps.length
+    ? `<form method="POST" action="/staff/bi-forms/${submission.id}/representative"><input type="hidden" name="return" value="${escapeHtml(ret)}"><label for="rep-select">${snap ? "Re-assign (takes a new snapshot of the current settings)" : "Assign"}</label><select name="representativeId" id="rep-select">${reps.map((r) => `<option value="${escapeHtml(r.id)}"${assignment && assignment.representativeId === r.id ? " selected" : ""}>${escapeHtml(representativeName(r))}${r.position ? ` — ${escapeHtml(r.position)}` : ""}</option>`).join("")}</select><button type="submit" data-rep-assign>Assign and fill the representative fields</button></form>`
+    : reps.length ? "" : '<p class="muted">No active representatives — add them under <a href="/staff/settings/accreditation">Accreditation &amp; Representatives</a>.</p>';
+  const accWarn = !acc.settings.accreditationNumber ? '<p class="muted">The BI accreditation number is not configured yet (<a href="/staff/settings/accreditation">settings</a>).</p>' : "";
+  return `<div class="card" data-representative-card><h2>Authorized representative</h2><p class="muted">Fills: ${repFields.map((f) => escapeHtml(f.label)).join(", ")}. Later changes to the settings do not alter this application unless it is re-assigned.</p>${current}${accWarn}${form}</div>`;
+}
+
+export async function assignBiFormRepresentative(request, env, staff, submissionId) {
+  const submission = await requireSubmission(env, submissionId);
+  if (!STAFF_ACT_STATUSES.concat(["revision_requested"]).includes(submission.status)) throw new HttpError(409, `A representative cannot be assigned in status "${submission.status}".`);
+  const { coordinateMap, questionnaire } = getFormConfig(submission.bi_form_id);
+  const form = await request.formData();
+  await assignRepresentative(env, staff, submission, staffOwnedFields(coordinateMap, questionnaire), String(form.get("representativeId") || ""));
+  return backTo(request, submissionId, String(form.get("return") || ""));
+}
+
+const FILING_ACTIONS = ["done", "not_applicable", "signature_stands", "reexecuted_offline"];
+
+// Marks a filing requirement done (who, when, optional note) or withdraws
+// that record. Only requirements the Readiness card currently lists can be
+// completed, with an action it offers for them.
+export async function updateFilingTask(request, env, staff, submissionId) {
+  const submission = await requireSubmission(env, submissionId);
+  if (!STAFF_ACT_STATUSES.includes(submission.status)) throw new HttpError(409, `Filing requirements cannot be updated in status "${submission.status}".`);
+  const form = await request.formData();
+  const key = String(form.get("task") || "");
+  const action = String(form.get("action") || "");
+  const note = String(form.get("note") || "").trim().slice(0, 300) || null;
+  const ret = String(form.get("return") || "");
+  if (action === "withdraw") {
+    await env.DB.prepare("UPDATE bi_form_filing_tasks SET withdrawn_at = datetime('now') WHERE submission_id = ? AND task_key = ? AND withdrawn_at IS NULL").bind(submissionId, key).run();
+    await logAuditDb(env.DB, { actorType: "staff", actorIdOrEmail: staff.email, action: "withdrew_bi_form_filing_task", targetTable: "bi_form_submissions", targetId: submissionId, metadata: JSON.stringify({ task: key }) });
+    return backTo(request, submissionId, ret);
+  }
+  if (!FILING_ACTIONS.includes(action)) throw new HttpError(400, "Unknown action.");
+  const readiness = await computeReadiness(env, submission, getFormConfig(submission.bi_form_id));
+  const item = readiness.filing.find((i) => i.key === key);
+  if (!item || !item.actions.includes(action)) throw new HttpError(400, "This requirement is not open for that action.");
+  await env.DB.prepare("UPDATE bi_form_filing_tasks SET withdrawn_at = datetime('now') WHERE submission_id = ? AND task_key = ? AND withdrawn_at IS NULL").bind(submissionId, key).run();
+  await env.DB.prepare("INSERT INTO bi_form_filing_tasks (id, submission_id, task_key, status, note, completed_by_staff_email) VALUES (?, ?, ?, ?, ?, ?)").bind(newId(), submissionId, key, action, note, staff.email).run();
+  await logAuditDb(env.DB, { actorType: "staff", actorIdOrEmail: staff.email, action: "completed_bi_form_filing_task", targetTable: "bi_form_submissions", targetId: submissionId, metadata: JSON.stringify({ task: key, status: action }) });
+  return backTo(request, submissionId, ret);
+}
+
+// The post-signature amendment decision is a filing task like the others.
+export const recordSignatureDecision = updateFilingTask;
+
+export async function createPetitionerLinkRoute(request, env, staff, submissionId) {
+  const submission = await requireSubmission(env, submissionId);
+  if (!STAFF_ACT_STATUSES.includes(submission.status)) throw new HttpError(409, `A petitioner link cannot be created in status "${submission.status}".`);
+  const { coordinateMap } = getFormConfig(submission.bi_form_id);
+  const form = await request.formData();
+  const ret = String(form.get("return") || "");
+  const { url, expiresAt } = await createPetitionerLink(env, staff, submission, coordinateMap, new URL(request.url).origin);
+  // shown once: only its hash is stored
+  return staffPage(
+    "Petitioner signing link",
+    `<h1>Petitioner signing link</h1>
+     <div class="card" data-petitioner-link-created>
+       <p>Send this link to the petitioner <strong>personally</strong> (it works once, for this application only, and expires ${escapeHtml(expiresAt)} UTC). It is shown only now — FIS keeps only a fingerprint of it.</p>
+       <p><input type="text" readonly value="${escapeHtml(url)}" style="width:100%" data-petitioner-link-url onclick="this.select()"></p>
+       <p class="muted">The petitioner reviews the declarations and signs with their own name and signature. Creating a new link cancels any earlier one.</p>
+       <form method="POST" action="/staff/bi-forms/${submissionId}/petitioner-link/revoke"><input type="hidden" name="return" value="${escapeHtml(ret)}"><button type="submit" class="secondary">Cancel this link</button></form>
+       <p><a href="/staff/bi-forms/${submissionId}${ret === "interactive" ? "/interactive" : ""}">← Back to the application</a></p>
+     </div>`,
+    staff.email
+  );
+}
+
+export async function revokePetitionerLinkRoute(request, env, staff, submissionId) {
+  await requireSubmission(env, submissionId);
+  const form = await request.formData();
+  await revokePetitionerLinks(env, staff, submissionId);
+  return backTo(request, submissionId, String(form.get("return") || ""));
 }

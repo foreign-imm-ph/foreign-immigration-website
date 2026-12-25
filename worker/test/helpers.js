@@ -192,6 +192,9 @@ export async function staffApprovalPrerequisites(env, submissionId, { passport =
        VALUES (?, ?, ?, ?, ?, 'fictional-passport.jpg', 'image/jpeg', 64, 'client', 'client_upload', 'passport_bio')`
     ).bind(crypto.randomUUID(), submission.application_id, submission.client_id, submissionId, `test/${crypto.randomUUID()}-passport.jpg`).run();
   }
-  const r = await computeReadiness(env, submission, getFormConfig(submission.bi_form_id));
-  return r.confirmations.map((c) => ["confirm", c.id]);
+  // round 4: approval no longer takes confirmations (filing requirements
+  // stay open after approval until marked done); kept as an empty body so
+  // callers need no change
+  await computeReadiness(env, submission, getFormConfig(submission.bi_form_id));
+  return [];
 }
