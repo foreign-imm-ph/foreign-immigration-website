@@ -65,6 +65,9 @@ fictional data):
 | Worker (vitest) | 389 passed, 2 skipped, 4 todo, 0 failed (37 files), incl. 6 new round-4 tests |
 | Browser journeys 01–22 (Chromium; desktop + iPhone 13 profile; all 14 forms in journey 19; six languages in journeys 06/18/22) | 79 / 80 in the consolidated run; the one failure was the round-3 travel test still expecting approval tick boxes, updated to the round-4 filing model and re-run: passed. Journey 22 (round 4): 4 / 4. |
 
+CI (GitHub Actions, synthetic backgrounds): **success** on `7cda597`
+(round-4 commits `718f029`, `8c737cb`, `5a0e728`, `682e07e`, `7cda597`).
+
 Three customer golden references (2014-13-002, 2014-13-006, CCS-A-CDR-2016)
 were regenerated because their approved customer region gained the
 signature band; no other reference changed.
