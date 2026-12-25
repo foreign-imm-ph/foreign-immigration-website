@@ -4,6 +4,26 @@ Autonomous session, 11–12 December 2026, on `claude/fis-website-planning-r52si
 Supersedes the "Exact next steps for Saturday" in `FIS_SMART_FORMS_HANDOVER.md`
 (October); the release plan is `FIS_PRODUCTION_INTEGRATION_AND_RELEASE.md` §15.
 
+## Update 8 — 25 December 2026: round-4 owner decisions implemented, on staging (owner acceptance NOT complete)
+
+All eight owner decisions (A–H) and eight corrections are implemented and on
+staging: Worker `88308128-ac1a-424a-9b73-e63402f17ec8`, Pages `84d17a67`,
+migration 0024 applied to staging D1, five customer backgrounds replaced in
+staging R2 (old ones backed up). Details, status per requirement and
+regression results: `FIS_STAGING_ACCEPTANCE_DECEMBER_2026.md` → Round 4;
+architecture: `FIS_INTERACTIVE_FORM_ARCHITECTURE.md` §13.
+
+To resume:
+- Stages are now customer submission → staff review → ready for final
+  approval → approved for preparation → ready for BI filing. Approval takes
+  no tick boxes; filing requirements are completed one by one afterwards.
+- Staff amendments never require the customer to sign again; signature
+  provenance and "signature stands / re-executed offline" decide what prints.
+- Owner to enter the real accreditation and representatives in Staff Portal
+  → Accreditation & Representatives (nothing was invented or seeded).
+- Not done (needs people): real Safari/iPhone test, native-speaker review,
+  paper legibility check of the condensed IRD04 consent line, BI acceptance.
+
 ## Update 7 — 20 December 2026: round-3 refinements implemented, on staging (owner acceptance NOT complete)
 
 The owner's 18 consolidated refinements (uniform two-per-box typography,

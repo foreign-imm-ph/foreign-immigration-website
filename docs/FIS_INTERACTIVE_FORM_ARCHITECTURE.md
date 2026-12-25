@@ -493,3 +493,35 @@ are not verified.
   audit comparing printed dividers with `colsPt`, and a rule finder for
   signature lines. The repository keeps the invariants as tests: signature
   areas never overlap customer fields; customer hit areas never overlap.
+
+## 13. Round 4 (25 Dec 2026) — stages, filing requirements, representatives, petitioner signing
+
+- **Readiness** (`worker/src/lib/biFormReadiness.js`): stages
+  `awaiting_customer`, `staff_review_required`, `ready_for_final_approval`,
+  `approved_for_preparation`, `ready_for_filing`. Items are `blocking`
+  (stop approval), `filing` (must be marked done before "ready for
+  filing"; completion rows in `bi_form_filing_tasks`, withdrawable,
+  audited) or `info`. `printableSignatures()` decides what the documents
+  print (image only over the signed answers or after a recorded
+  "signature stands"; never on sworn forms).
+- **Signature provenance**: `bi_form_signatures.signed_answers_json`,
+  `signed_via` (`customer_session` | `petitioner_link`). Customer edits
+  before submission still withdraw a signature; staff edits never do.
+- **Representatives** (`worker/src/lib/fisRepresentatives.js`,
+  `routes/staffSettings.js`): `fis_accreditation_settings` (append-only
+  history), `fis_representatives`, `bi_form_representative_assignments`
+  (snapshot JSON). Field mapping by key: `biAccreditationNumber`,
+  `representativeAccreditationNo` → accreditation number;
+  `nameOfAuthorizedRep` → "LAST, FIRST MIDDLE"; `methodOfApplication` →
+  the "Authorized Representative" option. The consent-line business name
+  comes from the snapshot, else the settings, else the default.
+- **Petitioner links** (`worker/src/lib/biFormPetitioner.js`,
+  `routes/petitionerSign.js`): `/sign/petitioner/:token` page + JSON on
+  the API origin (outside the CORS API), same-origin POST, no-referrer,
+  token hash only, single use, 7-day expiry, revocation.
+- **Engine**: `fitName` gains `baselineOffsetPt`, condensed fallback
+  (`hScale` ≥ 0.75, ≥ 4.5pt; PDF `Tz`, SVG `scale(k 1)`, CSS `scaleX`) and
+  `omit` (staff hand-print). `svg-compose` takes `extras {signatures,
+  businessName}` for printed names on the customer copy. Customer regions
+  may include a narrow `signature_band` (snapped to the 300-dpi grid).
+- Migration `0024_representatives_filing_petitioner.sql`.

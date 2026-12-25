@@ -5,6 +5,92 @@ production deploy, no production R2/D1 writes, no DNS/Access/secret changes, no 
 changed, no emails sent, no payments processed). One read-only `SELECT` of the
 production catalogue was run for the commercial-readiness summary below.
 
+## Round 4 — owner decisions and closing corrections (25 Dec 2026)
+
+The owner settled the seven open decisions and listed eight corrections,
+under one principle: the customer journey carries no barrier FIS can resolve
+after submission. Everything below is implemented on the dev branch,
+verified with the real originals and fictional data, and deployed to
+**staging only**. Owner acceptance is **not** complete.
+
+### Operational stages (principle 1)
+
+| Stage | Meaning | Who moves it |
+|---|---|---|
+| Customer submission readiness | passport uploaded, applicant consent + signature (or "sign in person"), required answers given or left to FIS | customer |
+| Customer submission accepted — staff review required | blocking items remain: missing answers, FIS-assistance requests, staff-owned fields, passport, unprintable answers | staff resolve |
+| Ready for final approval (document preparation) | nothing blocks preparation | staff approve |
+| Approved for preparation — filing requirements outstanding | documents generated; signatures to **obtain**, oath to execute, supplementary form to prepare, extra trips to include, names to hand-print | staff mark each done (who / when / note, audited) |
+| Ready for BI filing | approved and every filing requirement done | — |
+
+Approval no longer takes tick boxes: acknowledging a requirement is not
+completing it, so requirements stay open after approval until marked done
+(owner correction 7).
+
+### Decisions implemented
+
+| Decision | Implementation |
+|---|---|
+| A. FIS assistance | Customers submit and continue to checkout with open assistance requests; they are blocking items in the Staff Portal (resolved by staff, never by returning the application). Passport and applicant signature/consent remain the only customer prerequisites. |
+| B. Staff amendments | A staff correction never revokes the customer's signature or asks them to sign again. The answers as signed are stored with the signature (`signed_answers_json`, `signed_via`); the Readiness card lists exactly which answers FIS changed afterwards. The electronic signature is printed only over the answers it covered, or once staff record "signature stands for these amendments"; otherwise staff record "re-executed offline (wet ink)". Nothing is presented as signed in its amended form without that record. |
+| C. IRD04 consent line | FOREIGN IMMIGRATION SERVICES in full, in condensed type (same height, 75% width, 4.7pt — comparable to the form's own ~6pt text) inside the blank. If a name cannot be held legibly even so, it is left blank and becomes a "hand-print before filing" requirement — never truncated or abbreviated. |
+| D. CGAF-003-Rev 2 | Kept: no applicant signature collected or printed. No FIS authorisation is mixed into the official document. |
+| E. Accreditation & representatives | Staff Portal → *Accreditation & Representatives*: business name, BI accreditation number, validity dates, office address and contacts (every save kept as history), and a roster of representatives. Admins edit; others read. Assigning a representative to an application stores a **snapshot** and fills that form's accreditation number / representative name / method fields; later settings changes never alter it (re-assign to update). Expired accreditation blocks approval when filing through a representative. Nothing is seeded — the owner enters and verifies the real details. |
+| F. Sworn applications | 2021-03-001 submits and pays like any other. "Sworn application: oath/affirmation to be formally executed" is a filing requirement; the electronic signature is never printed as an oath (printed name only). Customer wording says FIS arranges the oath. |
+| G. Petitioner signing | Only forms with a petitioner line (BOC04.QF.001/002, CGAF-002-Rev3). Staff create a single-use, 7-day, revocable link (only its hash stored); the petitioner opens a six-language page on the API origin, sees the application and declarations, and signs with their own name, identity declaration and drawn signature. Created / opened / signed / cancelled are audited. It never blocks the applicant. |
+| H. Customer copy | The applicant's printed name appears in its signature area on the customer preview (never a signature image). Five forms whose approved customer crop excluded the signature line (2014-08-015, 2014-13-002, 2014-13-006, CCS-A-CDR-2016, CCS-A-NTSP-2016) gained a narrow band containing only the signature/date lines and captions; their customer backgrounds were regenerated. |
+
+### Corrections
+
+1. **Duplicate passport panels** — one component: the portal's upload panel is mounted inside the review.
+2. **Mobile section mismatch** (reproduced: Previous/Next in the phone sheet crossed into another section without switching it) — the section indicator, progress and viewport now follow the field being edited.
+3. **Long mobile answers** — the phone sheet uses an auto-growing wrapping field (still one line of data; Enter moves on); nothing hidden, nothing truncated.
+4. **Review messaging** — "Your application is ready to submit" is separate from "After you submit, FIS will take care of: …" (assistance items, petitioner signature, oath, in-person signing, supplementary children form, extra trips) and "You do not need to do anything else now". Six languages.
+5. **Staff action bar** — sits below the document; pinned only while changes are unsaved (save row only). The issues list no longer sticks over the form.
+6. **Signature over the name** — the signature sits clear of the printed name wherever the measured space allows; overlap only in tight areas.
+7. **Approved vs ready for filing** — see the stages above.
+8. **Processing option** — the business-day note and the site's existing sentence "Government processing times remain subject to the relevant authority". No price or processing time changed.
+
+Also fixed: a consent tick or a just-drawn signature no longer disappears when the review re-renders (e.g. a passport upload finishing).
+
+### Verification
+
+Consolidated final regression (dev branch, real originals and backgrounds,
+fictional data):
+
+| Suite | Result |
+|---|---|
+| Engine `tests/run-all.js` (14 forms, golden references) | 274 tests: 246 passed, 0 failed, 28 skipped (render-dependent tests skip only where no original exists) |
+| Engine unit tests (corrections, layout, round 4) | 110 / 110 passed |
+| Worker (vitest) | 389 passed, 2 skipped, 4 todo, 0 failed (37 files), incl. 6 new round-4 tests |
+| Browser journeys 01–22 (Chromium; desktop + iPhone 13 profile; all 14 forms in journey 19; six languages in journeys 06/18/22) | 79 / 80 in the consolidated run; the one failure was the round-3 travel test still expecting approval tick boxes, updated to the round-4 filing model and re-run: passed. Journey 22 (round 4): 4 / 4. |
+
+Three customer golden references (2014-13-002, 2014-13-006, CCS-A-CDR-2016)
+were regenerated because their approved customer region gained the
+signature band; no other reference changed.
+
+### Staging deployment (round 4)
+
+| Item | Value |
+|---|---|
+| Migration | `0024_representatives_filing_petitioner.sql` applied directly to staging D1 `fis-backend-staging` (5 tables, 2 columns; verified) |
+| R2 | 5 customer backgrounds replaced in `fis-bi-forms-library-staging` (previous objects backed up first; uploads verified by SHA-256 against the private manifest) |
+| Worker | `fis-backend-staging` version `88308128-ac1a-424a-9b73-e63402f17ec8` |
+| Pages | `fis-staging` deployment `84d17a67` (https://staging.foreignimmigration.ph) |
+| Live checks | smoke 29 / 29; round-3 checks 6 / 6; round-4 checks 11 / 11 (settings behind Access; invalid petitioner link refused; submission with two open assistance requests; signature provenance; petitioner link opens, refuses cross-origin signing, signs once, then 410; audit rows) |
+
+Production untouched: no merge into `main`, no production deploy, no
+production D1/R2 writes, no catalogue, price, DNS, Access or secret changes,
+no emails to customers, no payments.
+
+### Still requiring human verification
+
+- Real Safari / iPhone behaviour (finger signing, keyboard with the sheet, camera/file picker) — only Chromium (desktop and iPhone 13 profile) was used.
+- Native-speaker review of the six-language wording (rounds 2–4).
+- The owner's real accreditation number, validity dates, office details and representatives (Settings; nothing was invented).
+- Legibility of the condensed IRD04 consent line on a real printed copy.
+- BI acceptance of the filing approach (electronic signatures where used, formal oath execution for 2021-03-001, petitioner e-signatures) — not tested with BI.
+
 ## Round 3 — consolidated refinements (20 Dec 2026)
 
 The owner reviewed the round-2 screenshots and PDF specimens and asked for 18

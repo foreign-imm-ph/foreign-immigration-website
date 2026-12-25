@@ -93,3 +93,13 @@ New or changed customer strings, machine-drafted in all six languages and
 awaiting native-speaker review: `passportExplain` and `passportWhy` (the
 owner's passport wording), `boxesHintAdaptive`, `lineHint`, `rowFlagHead`.
 English is the owner's text where the owner supplied it.
+
+## Addendum — round 4 (25 Dec 2026)
+
+New or changed customer strings (machine-drafted, six languages, awaiting
+native-speaker review): `readyToSubmit`, `certSworn`, `petitionerExplain`,
+`fisHandlesTitle`, `fisHandlesAssist`, `fisHandlesPetitioner`,
+`fisHandlesSworn`, `fisHandlesInPerson`, `fisHandlesChildren`,
+`fisHandlesTrips`, `fisHandlesNothingMore`; the processing-option
+`processingNotice`; and the petitioner signing page (title, introduction,
+review note, done and invalid-link messages).
