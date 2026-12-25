@@ -66,8 +66,10 @@ describe("customer interactive layout and background", () => {
     expect(body.layout.restricted).toBeUndefined();
     const text = JSON.stringify(body);
     expect(text).not.toMatch(/Claim Stub|CCS\) Window|staff-backgrounds|originals\//);
-    // the canvas is the approved crop, never the full page
-    expect(body.layout.canvas.heightPt).toBeCloseTo(936 - 480.4, 3);
+    // the canvas is the approved crop plus (round 4) the narrow signature
+    // band and its divider -- never the full page
+    expect(body.layout.canvas.heightPt).toBeCloseTo((936 - 480.4) + (403.68 - 366.48) + 22, 3);
+    expect(body.layout.canvas.heightPt).toBeLessThan(936);
   });
 
   it("another customer gets 404 for both layout and background", async () => {

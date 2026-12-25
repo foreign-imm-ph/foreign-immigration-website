@@ -578,7 +578,12 @@ for (const formId of FORM_IDS) {
     // converting back to points, a quantization getCanvasDims()'s pure
     // arithmetic doesn't have -- the same documented tolerance the
     // existing "composed canvas height" test above uses.
-    assert.ok(Math.abs(pureDims.heightPt - rasterDims.heightPt) < 0.5, `${pureDims.heightPt} vs ${rasterDims.heightPt}`);
+    // Each region and each divider is rounded to whole 300-dpi pixels
+    // (<= 0.24pt each), so the bound grows with the number of rounded
+    // pieces (round 4 added a third region -- the signature band -- to
+    // some forms).
+    const pieces = 2 * pureDims.regionCount - 1;
+    assert.ok(Math.abs(pureDims.heightPt - rasterDims.heightPt) < Math.max(0.5, 0.24 * pieces + 0.05), `${pureDims.heightPt} vs ${rasterDims.heightPt}`);
     assert.equal(pureDims.regionCount, rasterDims.regionCount);
     assert.equal(pureDims.dividerPt, rasterDims.dividerPt);
   });

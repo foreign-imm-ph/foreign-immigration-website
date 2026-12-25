@@ -254,7 +254,7 @@
     "regions": [
       { "id": "applicant_fields", "label": "Applicant personal information through Passport Number", "xLeftPt": 0, "xRightPt": 612, "yBottomPt": 401.9, "yTopPt": 936 },
       { "id": "email_address", "label": "Email Address (below the staff-only Contact Number block)", "xLeftPt": 0, "xRightPt": 612, "yBottomPt": 338.52, "yTopPt": 370.2 },
-      {"id": "signature_band", "label": "Applicant signature over printed name (printed name only)", "note": "Dec 2026 round 4 (owner decision H): a narrow band around the applicant's signature line and its caption, so the customer copy shows the applicant's printed name where the form prints it. Contains only the signature/date lines and their captions -- no government-only content; staff-only field values are never drawn on the customer copy.", "xLeftPt": 0, "xRightPt": 612, "yBottomPt": 265.5, "yTopPt": 290.0}
+      {"id": "signature_band", "label": "Applicant signature over printed name (printed name only)", "note": "Dec 2026 round 4 (owner decision H): a narrow band around the applicant's signature line and its caption, so the customer copy shows the applicant's printed name where the form prints it. Contains only the signature/date lines and their captions -- no government-only content; staff-only field values are never drawn on the customer copy.", "xLeftPt": 0, "xRightPt": 612, "yBottomPt": 265.44, "yTopPt": 290.16}
     ]
   },
   "biOnlySections": [
