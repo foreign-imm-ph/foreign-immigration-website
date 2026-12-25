@@ -25,7 +25,7 @@
 // Without them (CI) the same journeys run on BLANK synthetic backgrounds of
 // the correct size -- a test fixture, never presented as the official form
 // -- and approval is asserted to refuse cleanly, writing nothing.
-const { completeSubmissionPrerequisitesUi, completeSubmissionPrerequisitesApi } = require("../fixtures/interactiveForms");
+const { completeSubmissionPrerequisitesUi, completeSubmissionPrerequisitesApi, formModel } = require("../fixtures/interactiveForms");
 const { test, expect, devices } = require("@playwright/test");
 const { execFileSync } = require("child_process");
 const fs = require("fs");
@@ -94,8 +94,11 @@ function installBackgrounds() {
   try {
     const customer = REAL_BG || path.join(tmp, "c.png");
     const staff = REAL_STAFF_BG || path.join(tmp, "s.png");
-    if (!REAL_BG) fs.writeFileSync(customer, blankPng(1224, 911));
-    if (!REAL_STAFF_BG) fs.writeFileSync(staff, blankPng(1224, 1872));
+    // CI stand-ins sized from the layout's own canvas (the approved customer
+    // regions -- round 4 added the signature band)
+    const model = formModel(FORM_ID);
+    if (!REAL_BG) fs.writeFileSync(customer, blankPng(Math.round(model.customer.canvas.widthPt * 2), Math.round(model.customer.canvas.heightPt * 2)));
+    if (!REAL_STAFF_BG) fs.writeFileSync(staff, blankPng(Math.round(model.staff.canvas.widthPt * 2), Math.round(model.staff.canvas.heightPt * 2)));
     r2Put(`backgrounds/${FORM_ID}.png`, customer, "image/png");
     r2Put(`staff-backgrounds/${FORM_ID}.png`, staff, "image/png");
     if (REAL_ORIGINAL) r2Put(`originals/${FORM_ID}.pdf`, REAL_ORIGINAL, "application/pdf");

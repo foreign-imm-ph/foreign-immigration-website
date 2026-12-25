@@ -17,7 +17,7 @@
 const { test, expect, devices } = require("@playwright/test");
 const fs = require("fs");
 const path = require("path");
-const { ensureTestStaffAdmin, signInStaff, d1Json, WORKER_BASE, tickApprovalConfirmations } = require("../fixtures/testHelpers");
+const { ensureTestStaffAdmin, signInStaff, d1Json, WORKER_BASE } = require("../fixtures/testHelpers");
 const { installFormAssets, hasRealOriginal, openInteractive, submissionRow, completeSubmissionPrerequisitesUi } = require("../fixtures/interactiveForms");
 
 const ARTIFACTS = process.env.FIS_E2E_ARTIFACT_DIR ? path.join(process.env.FIS_E2E_ARTIFACT_DIR, "round3") : null;
@@ -190,18 +190,24 @@ test.describe("Journey 21: round 3 refinements", () => {
     await expect(page.locator('[data-fif-dirty="0"]')).toBeVisible({ timeout: 15_000 });
     await page.goto(`${WORKER_BASE}/staff/bi-forms/${submissionId}`);
     await expect(card).toHaveAttribute("data-readiness-stage", "ready_for_final_approval");
-    await expect(page.locator('input[data-readiness-ack="supplementary.trips"]')).toBeVisible();
+    // round 4: the extra trip is a filing requirement (not a tick box at
+    // approval); approval prepares the documents
+    await expect(page.locator('[data-readiness-id="supplementary.trips"]')).toBeVisible();
+    await expect(page.locator('input[name="confirm"]')).toHaveCount(0);
     await shot(card, "08-staff-readiness-ready-for-final-approval");
     if (!hasRealOriginal("2014-13-006")) return;
-    // the browser itself refuses an unticked confirmation (required)
-    await page.locator('form[action$="/approve"] button[type="submit"]').click();
-    expect(submissionRow(submissionId).status).toBe("under_review");
-    await tickApprovalConfirmations(page);
     await page.locator('form[action$="/approve"] button[type="submit"]').click();
     await expect.poll(() => submissionRow(submissionId).status, { timeout: 30_000 }).toBe("approved");
     const note = d1Json(`SELECT note FROM bi_form_status_history WHERE bi_form_submission_id = '${submissionId}' AND status = 'approved'`)[0].note;
-    expect(note).toMatch(/Confirmed by .*additional trip/);
+    expect(note).toMatch(/Approved for preparation. Outstanding before BI filing: .*additional trip/);
     await page.goto(`${WORKER_BASE}/staff/bi-forms/${submissionId}`);
+    await expect(page.locator(".readiness")).toHaveAttribute("data-readiness-stage", "approved_for_preparation");
+    // staff completed a cell after the applicant signed: record that the
+    // signature stands (the customer is not asked to sign again), and that
+    // the extra trip went into the request -> ready for BI filing
+    const decision = page.locator('[data-readiness-id^="signature.applicant.amended"] [data-readiness-action="signature_stands"]');
+    if (await decision.count()) await decision.click();
+    await page.locator('[data-readiness-id="supplementary.trips"] [data-readiness-action="done"]').click();
     await expect(page.locator(".readiness")).toHaveAttribute("data-readiness-stage", "ready_for_filing");
   });
 
