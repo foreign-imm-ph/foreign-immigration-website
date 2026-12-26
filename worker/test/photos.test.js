@@ -66,8 +66,8 @@ describe("form-specific photograph requirement", () => {
     r = await computeReadiness(env, sub, getFormConfig("IRD04.QF.004"));
     const attach = r.filing.find((i) => i.key === "photo.attach");
     expect(attach.actions).toEqual(["done", "conventional_photo"]);
-    expect(attach.text).toMatch(/not verified/);
-    expect(attach.text).toMatch(/Computer generated or photocopied picture is not acceptable/);
+    expect(attach.text).toMatch(/owner confirmed on 26 Dec 2026 that BI accepts photographs FIS prepares and prints/);
+    expect(attach.text).not.toMatch(/not verified/);
   });
 });
 
@@ -101,7 +101,8 @@ describe("staff preparation, approval, replacement and print", () => {
     const page = await (await staffRequest(base, staff)).text();
     expect(page).toContain("data-photo-form-requirement");
     expect(page).toContain("A scanned copy photo and photo wearing eyewear");
-    expect(page).toContain("data-photo-unverified");
+    expect(page).toContain("data-photo-confirmed"); // owner confirmation, 26 Dec 2026
+    expect(page).not.toContain("data-photo-unverified");
 
     // larger than the selected crop = upscaling: refused
     expect((await staffRequest(`${base}/prepare`, staff, { method: "POST", json: { sourceDocumentId: doc.id, imageJpeg: dataUrl(fakeJpeg(600, 600)), crop: { x: 0, y: 0, side: 400 }, adjustments: {} } })).status).toBe(400);

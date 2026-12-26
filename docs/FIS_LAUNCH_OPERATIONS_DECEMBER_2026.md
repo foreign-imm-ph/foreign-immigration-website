@@ -177,14 +177,17 @@ pending photographs never block submission or payment.
 
 **Filing readiness (BI forms)**: "Glue the printed, approved photograph into
 the form's photograph box before filing" (not embedded in the PDF), with
-"done" or "conventional photograph obtained". Because BI's acceptance of a
-digitally prepared photograph is **not verified** for these forms — two of
-them refuse scanned pictures and IRD04 refuses computer-generated ones — the
-item quotes the form and suggests a conventional photograph when in doubt.
+"done" or "conventional photograph obtained".
 
-**Owner decision**: whether FIS-printed photographs from customer phone photos
-are acceptable to BI for NTSP, CGAF-003 and IRD04 (confirm with BI). Until
-confirmed, staff should treat each case with the readiness check above.
+**Owner confirmation (26 Dec 2026)**: the FIS owner confirmed that BI accepts
+photographs FIS prepares and prints from customer phone pictures for
+CCS-A-NTSP-2016, CGAF-003-Rev 2 and IRD04.QF.004. Recorded in
+`photo-specs.js` as `digitalPreparation: "owner_confirmed"` (the owner's
+confirmation, not published BI policy); the staff page and the filing item
+state it, and the "not verified" warning no longer appears. Each form's own
+conditions still apply (recent, colour, white background, unaltered; no
+eyewear/headwear where stated), and a conventional photograph can still be
+recorded. To restore the warning, set the value back to `"unverified"`.
 
 Migration `0026_application_photographs.sql` (additive).
 

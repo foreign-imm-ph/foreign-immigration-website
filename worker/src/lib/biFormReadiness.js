@@ -33,6 +33,7 @@ import { fieldsForAudience } from "../../../bi-forms-library/engine/lib/field-pe
 import { isContinuous, printedText, fitPolicyOf } from "../../../bi-forms-library/engine/lib/pdf-fields-meta.js";
 import { signatureTextIssues, signatureConfig } from "../../../bi-forms-library/engine/lib/signature-config.js";
 import { photoRequirementForForm, photoState, PHOTO_STATE_LABEL } from "./photos.js";
+import { DIGITAL_PREPARATION_CONFIRMATION } from "../../../bi-forms-library/engine/lib/photo-specs.js";
 import CharFit from "../../../bi-forms-library/engine/lib/char-fit.js";
 import { staffOwnedFields, getRequiredStaffFields } from "./biFormEngine.js";
 import { listActiveSignatures, answersHash } from "./biFormSignatures.js";
@@ -247,7 +248,7 @@ export async function computeReadiness(env, submission, { coordinateMap, questio
     }
     for (const st of states) photoItems.push({ level: "info", text: `Photograph: ${PHOTO_STATE_LABEL[st.state]}${st.preparation ? ` (${st.preparation.width_px} px, ${st.preparation.effective_dpi} DPI)` : ""}${page ? ` — ${page}` : ""}` });
     if (states.length || tasks.get("photo.determine")?.status === "photo_request") {
-      photoItems.push(filingItem("photo.attach", `Glue the printed, approved photograph into the form's photograph box before filing (it is not embedded in the PDF). ${photoReq.digitalPreparation === "unverified" ? `BI's acceptance of a digitally prepared photograph is not verified for this form — it states: “${photoReq.official.match(/[^.]*(scanned|Computer generated)[^.]*\./i)?.[0]?.trim() || photoReq.official}” If in doubt, obtain a conventional studio photograph.` : ""}`, ["done", "conventional_photo"]));
+      photoItems.push(filingItem("photo.attach", `Glue the printed, approved photograph into the form's photograph box before filing (it is not embedded in the PDF). ${photoReq.digitalPreparation === "owner_confirmed" ? `${DIGITAL_PREPARATION_CONFIRMATION.text} The photograph must still be the approved print, recent and unaltered; a conventional photograph can be recorded instead.` : photoReq.digitalPreparation === "unverified" ? `BI's acceptance of a digitally prepared photograph is not verified for this form — it states: “${photoReq.official.match(/[^.]*(scanned|Computer generated)[^.]*\./i)?.[0]?.trim() || photoReq.official}” If in doubt, obtain a conventional studio photograph.` : ""}`, ["done", "conventional_photo"]));
     }
   }
   add("photograph", "Application photograph", photoItems);

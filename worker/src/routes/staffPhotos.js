@@ -12,7 +12,7 @@ import { logAudit } from "../lib/db.js";
 import { newId } from "../lib/crypto.js";
 import { sendDocumentRequestNotification } from "../lib/email.js";
 import { PHOTO_SPECS, REPLACEMENT_REASONS, REPLACEMENT_REASON_KEYS, createPhotoRequest, currentPreparation, jpegSize, withJfifDpi, photoPrintPdf, photoRequirementForForm } from "../lib/photos.js";
-import { CHECK_LABELS, ADJUSTMENT_LIMITS } from "../../../bi-forms-library/engine/lib/photo-specs.js";
+import { CHECK_LABELS, ADJUSTMENT_LIMITS, DIGITAL_PREPARATION_CONFIRMATION } from "../../../bi-forms-library/engine/lib/photo-specs.js";
 
 const back = (request, path) => Response.redirect(`${new URL(request.url).origin}${path}`, 303);
 
@@ -143,6 +143,7 @@ async function photoPage(env, staff, ctx) {
   const reqBox = formReq
     ? `<div class="card" data-photo-form-requirement><h2>${escapeHtml(formId)} — the form's own photograph requirement</h2><blockquote>${escapeHtml(formReq.official)}</blockquote>
         <p><strong>Attachment:</strong> printed photograph glued into the form's photograph box (not embedded in the PDF).</p>
+        ${formReq.digitalPreparation === "owner_confirmed" ? `<p data-photo-confirmed><strong>Confirmed:</strong> ${escapeHtml(DIGITAL_PREPARATION_CONFIRMATION.text)} The form's own conditions above still apply (recent, colour, white background, unaltered).</p>` : ""}
         ${formReq.digitalPreparation === "unverified" ? `<p class="readiness-tag--filing" data-photo-unverified><strong>Not verified:</strong> BI's acceptance of a digitally prepared, printed photograph has not been confirmed for this form. If there is any doubt (e.g. the form refuses scanned or computer-generated pictures), request a conventional studio photograph below.</p>` : ""}</div>`
     : `<div class="card"><p>Service photograph: ${escapeHtml(spec.label)}, colour, plain white background, recent.</p></div>`;
   const reasons = REPLACEMENT_REASON_KEYS.map((k) => `<option value="${k}">${escapeHtml(REPLACEMENT_REASONS[k].en)}</option>`).join("");

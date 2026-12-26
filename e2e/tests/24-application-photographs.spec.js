@@ -71,7 +71,8 @@ test.describe("Journey 24: application photographs", () => {
       await page.goto(`${WORKER_BASE}/staff/applications/${order.application_id}`);
       await page.locator(`[data-photo-row="${req[0].id}"] a`).click();
       await expect(page.locator("[data-photo-form-requirement]")).toContainText("A scanned copy photo");
-      await expect(page.locator("[data-photo-unverified]")).toBeVisible();
+      await expect(page.locator("[data-photo-confirmed]")).toContainText("26 Dec 2026");
+      await expect(page.locator("[data-photo-unverified]")).toHaveCount(0);
       await expect(page.locator("#ph-orig-size")).toHaveText("1500 × 2000 px", { timeout: 15_000 });
       await page.locator("#ph-zoom").fill("75");
       await page.locator("#ph-y").fill("30");

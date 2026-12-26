@@ -26,7 +26,7 @@ test("only the forms whose official text asks for a photograph have a requiremen
   for (const id of Object.keys(FORM_PHOTO_REQUIREMENTS)) {
     const r = photoRequirementForForm(id);
     assert.strictEqual(r.attachment, "physical");
-    assert.strictEqual(r.digitalPreparation, "unverified");
+    assert.strictEqual(r.digitalPreparation, "owner_confirmed");
     assert.ok(r.checks.includes("whiteBackground") && r.checks.includes("recent3Months"));
   }
 });
