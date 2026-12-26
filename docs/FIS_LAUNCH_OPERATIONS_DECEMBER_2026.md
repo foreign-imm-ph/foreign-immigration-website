@@ -108,7 +108,30 @@ Migration: `0025_launch_operations.sql` (additive).
 6. Production release (merge, migrations 0024–0025, Worker and site
    deploy, offering activation) — requires explicit owner approval.
 
-## 5. Not verified here
+## 5. Tests and staging
+
+Targeted (not a full consolidated regression, per the owner's instruction):
+
+| Suite | Result |
+|---|---|
+| Worker (vitest) | 400 passed, 2 skipped, 4 todo, 0 failed (39 files; new: `launchOperations.test.js` 6, `timeFormats.test.js` 3, identity/amendment tests in `biForms-round4.test.js`) |
+| Engine unit tests | 110 / 110 |
+| Browser journeys 01, 02, 03, 09, 10, 12, 13, 18, 19 (all 14 forms), 20 | 44 / 44 |
+| Browser journeys 21, 22 | 7 / 7 |
+| Browser journey 23 (new: requirements, receipt next steps, dashboard, verification, reconciliation, email log) | 1 / 1 |
+
+Staging (`fis-backend-staging` / `fis-staging`):
+- Migration 0025 applied directly to staging D1 (verified).
+- Worker version `a6dce4c0-2254-426e-afc8-d61457d981df`; Pages deployment `4c86b805`.
+- Live checks: smoke 29 / 29; staff operations pages behind Cloudflare Access (4 / 4);
+  a signature in another person's name refused, the form's name accepted;
+  the verification email attempt logged without its sign-in link.
+- Rate limiting could not be demonstrated live from this sandbox: its
+  outbound requests use about a dozen rotating addresses, so no single
+  address reaches the limit. The window arithmetic was confirmed against
+  staging D1 and is covered by `timeFormats.test.js`.
+
+## 6. Not verified here
 
 Real email delivery (no staging key), real QR Ph payments, real devices
 and Safari, native-speaker review, BI filing acceptance.
