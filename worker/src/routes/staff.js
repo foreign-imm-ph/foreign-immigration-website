@@ -1,3 +1,4 @@
+import { requestPhotoRoute, photoRoute } from "./staffPhotos.js";
 import { dashboard, emailLog, testEmail, resendEmail, paymentsReconciliation, paymentsCsv, reconcilePayments } from "./staffOperations.js";
 import { paymentReceiptFieldsHtml, readPaymentReceipt, RECEIPT_UPDATE_SQL, receiptBinds, receiptSummaryHtml } from "../lib/paymentReceipt.js";
 import { newId, newToken, sha256Hex } from "../lib/crypto.js";
@@ -166,6 +167,10 @@ async function dispatch(request, env, url) {
   if (path === "/" && method === "GET") return dashboard(env, staff);
   if (path === "/operations/emails" && method === "GET") return emailLog(env, staff, url);
   if (path === "/operations/emails/test" && method === "POST") return testEmail(request, env, staff);
+  const photoRequestMatch = path.match(/^\/applications\/([^/]+)\/photos\/request$/);
+  if (photoRequestMatch && method === "POST") return requestPhotoRoute(request, env, staff, photoRequestMatch[1]);
+  const photoMatch = path.match(/^\/applications\/([^/]+)\/photos\/([^/]+)(?:\/(original\/[^/]+|prepare|approve|replace|prepared\.jpg|print\.pdf))?$/);
+  if (photoMatch) return photoRoute(request, env, staff, photoMatch[1], photoMatch[2], photoMatch[3] || "", method);
   const emailResendMatch = path.match(/^\/operations\/emails\/([^/]+)\/resend$/);
   if (emailResendMatch && method === "POST") return resendEmail(request, env, staff, emailResendMatch[1]);
   if (path === "/operations/payments" && method === "GET") return paymentsReconciliation(env, staff, url);
@@ -1392,6 +1397,15 @@ async function viewApplication(env, staff, id) {
   const docRequestRows = publishedDocRequests
     .map((dr) => {
       const matchingDoc = documents.find((d) => d.document_request_id === dr.id);
+      if (dr.kind === "photo") {
+        // application photograph: reviewed and prepared on its own page
+        return `<tr data-photo-row="${dr.id}">
+        <td>📷 ${escapeHtml(dr.label)}${dr.customer_choice === "later" ? ' <span class="muted">(customer will provide later)</span>' : ""}</td>
+        <td><span class="status">${escapeHtml(dr.status)}</span></td>
+        <td>${matchingDoc ? escapeHtml(matchingDoc.original_filename) : '<span class="muted">Not uploaded</span>'}</td>
+        <td><a href="/staff/applications/${id}/photos/${dr.id}">Review &amp; prepare photograph</a></td>
+      </tr>`;
+      }
       return `<tr>
         <td>${escapeHtml(dr.label)}</td>
         <td><span class="status">${escapeHtml(dr.status)}</span></td>
@@ -1541,6 +1555,9 @@ async function viewApplication(env, staff, id) {
          <label for="label">Request a document</label>
          <input type="text" name="label" id="label" placeholder="e.g. Passport bio page" required>
          <button type="submit">Request document</button>
+       </form>
+       <form method="POST" action="/staff/applications/${id}/photos/request" data-request-photo>
+         <button type="submit" class="secondary">Request a 2 × 2 ID photograph (FIS prepares and prints it)</button>
        </form>
      </div>
 

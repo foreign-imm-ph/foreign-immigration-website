@@ -34,6 +34,12 @@ export async function createRequirementRequests(db, { applicationId, serviceId }
   let n = 0;
   for (const r of reqs) {
     if (have.has(r.id)) continue;
+    if (r.kind === "photo") {
+      const { createPhotoRequest } = await import("./photos.js");
+      await createPhotoRequest(db, { applicationId, spec: r.photo_spec || "2x2", serviceRequirementId: r.id });
+      n++;
+      continue;
+    }
     const translated = lang !== "en" ? r.labels[lang] : null;
     const visible = lang === "en" || !!translated;
     await db.prepare(
@@ -55,7 +61,7 @@ export async function postPurchaseInstructions(db, serviceId, lang) {
 
 // Staff Portal section on the catalogue entry page.
 export function requirementsSectionHtml(serviceId, reqs, i18nByLang) {
-  const list = reqs.map((r) => `<li data-service-requirement="${r.id}"${r.active ? "" : ' class="muted"'}>${escapeHtml(r.label_en)}${REQUIREMENT_LANGS.filter((l) => r.labels[l]).length ? ` <span class="muted">(${REQUIREMENT_LANGS.filter((l) => r.labels[l]).join(", ")})</span>` : ' <span class="muted">(English only — other languages get a staff-translated draft)</span>'}${r.active ? "" : " — inactive"}
+  const list = reqs.map((r) => `<li data-service-requirement="${r.id}"${r.active ? "" : ' class="muted"'}>${r.kind === "photo" ? "📷 " : ""}${escapeHtml(r.label_en)}${REQUIREMENT_LANGS.filter((l) => r.labels[l]).length ? ` <span class="muted">(${REQUIREMENT_LANGS.filter((l) => r.labels[l]).join(", ")})</span>` : ' <span class="muted">(English only — other languages get a staff-translated draft)</span>'}${r.active ? "" : " — inactive"}
       <form method="POST" action="/staff/instant-services/catalogue/${serviceId}/requirements/${r.id}/toggle" class="inline"><button type="submit" class="secondary">${r.active ? "Deactivate" : "Reactivate"}</button></form></li>`).join("");
   const langInputs = REQUIREMENT_LANGS.map((l) => `<label>${l} <input type="text" name="label_${l}" maxlength="200"></label>`).join("");
   const instr = ["en", ...REQUIREMENT_LANGS].map((l) => `<label>${l}${i18nByLang[l] ? "" : " (no listing in this language yet — saved once it exists)"}<textarea name="instructions_${l}" rows="3" maxlength="2000">${escapeHtml((i18nByLang[l] && i18nByLang[l].post_purchase_instructions) || "")}</textarea></label>`).join("");
@@ -64,6 +70,7 @@ export function requirementsSectionHtml(serviceId, reqs, i18nByLang) {
     <p class="muted">Each becomes a document request in the customer's portal as soon as the order starts. They never block purchase or payment. Enter only owner-approved requirements.</p>
     ${list ? `<ul>${list}</ul>` : '<p class="muted">None configured.</p>'}
     <form method="POST" action="/staff/instant-services/catalogue/${serviceId}/requirements">
+      <label>Kind <select name="kind"><option value="">Supporting document</option><option value="photo">2 × 2 inch ID photograph (FIS prepares and prints it — complimentary)</option></select></label>
       <label>Requirement (English) <input type="text" name="label_en" required maxlength="200"></label>
       <details><summary>Approved translations (optional)</summary>${langInputs}</details>
       <label>Order <input type="number" name="displayOrder" value="${reqs.length * 10 + 10}"></label>

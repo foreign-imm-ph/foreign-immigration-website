@@ -466,6 +466,13 @@ async function createRequirementRequestsSafely(db, applicationId, serviceId) {
   try {
     const { createRequirementRequests } = await import("./serviceRequirements.js");
     await createRequirementRequests(db, { applicationId, serviceId });
+    // the automated form's own photograph requirement (only forms whose
+    // official text always asks for one; engine/lib/photo-specs.js)
+    const svc = await getServiceById(db, serviceId);
+    if (svc && svc.bi_form_id) {
+      const { createFormPhotoRequest } = await import("./photos.js");
+      await createFormPhotoRequest(db, { applicationId, biFormId: svc.bi_form_id });
+    }
   } catch (err) {
     console.error("Service requirement document requests not created:", err.message);
   }

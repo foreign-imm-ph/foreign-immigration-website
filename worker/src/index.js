@@ -4,7 +4,7 @@ import { HttpError } from "./lib/storage.js";
 import { handleCreateEnquiry } from "./routes/enquiries.js";
 import { handleRequestMagicLink, handleVerifyMagicLink, handleLogout, handleMe } from "./routes/auth.js";
 import { handleListApplications, handleGetApplication } from "./routes/applications.js";
-import { handleListDocumentRequests, handleUploadDocument, handleDownloadDocument } from "./routes/documents.js";
+import { handleListDocumentRequests, handleUploadDocument, handleDownloadDocument, handlePhotoLater } from "./routes/documents.js";
 import { handleListMessages, handleSendMessage, handleUploadMessageAttachment, handleDownloadMessageAttachment } from "./routes/messages.js";
 import { handleListPayments, handleGetQrPhImage, handleUploadPaymentProof } from "./routes/payments.js";
 import { handleGetProfile, handleUpdateProfile, handleSetOwnConsent } from "./routes/profile.js";
@@ -118,6 +118,8 @@ async function route(request, env, path, method, url) {
   const appMatch = path.match(/^\/api\/applications\/([^/]+)$/);
   if (appMatch && method === "GET") return handleGetApplication(request, env, appMatch[1]);
 
+  const photoLaterMatch = path.match(/^\/api\/applications\/([^/]+)\/document-requests\/([^/]+)\/later$/);
+  if (photoLaterMatch && method === "POST") return handlePhotoLater(request, env, photoLaterMatch[1], photoLaterMatch[2]);
   const docsMatch = path.match(/^\/api\/applications\/([^/]+)\/documents$/);
   if (docsMatch && method === "GET") return handleListDocumentRequests(request, env, docsMatch[1]);
   if (docsMatch && method === "POST") return handleUploadDocument(request, env, docsMatch[1]);

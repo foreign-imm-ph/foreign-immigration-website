@@ -929,7 +929,7 @@ export async function assignBiFormRepresentative(request, env, staff, submission
   return backTo(request, submissionId, String(form.get("return") || ""));
 }
 
-const FILING_ACTIONS = ["done", "not_applicable", "applicant_confirmed", "fis_determination", "reexecuted_offline"];
+const FILING_ACTIONS = ["done", "not_applicable", "applicant_confirmed", "fis_determination", "reexecuted_offline", "photo_request", "conventional_photo"];
 // decisions that must say how / why (an internal decision is never
 // recorded as the applicant's confirmation)
 const NOTE_REQUIRED = { applicant_confirmed: "Record how the applicant confirmed the amended answers (e.g. e-mail, portal message, call, in person) and a reference.", fis_determination: "Record the reason the signature stands without the applicant's confirmation (e.g. clerical correction, completion of the applicant's own assistance request)." };
@@ -955,6 +955,13 @@ export async function updateFilingTask(request, env, staff, submissionId) {
   const readiness = await computeReadiness(env, submission, getFormConfig(submission.bi_form_id));
   const item = readiness.filing.find((i) => i.key === key);
   if (!item || !item.actions.includes(action)) throw new HttpError(400, "This requirement is not open for that action.");
+  if (action === "photo_request") {
+    // the photograph request reaches the customer's Client Portal
+    const { createPhotoRequest } = await import("../lib/photos.js");
+    await createPhotoRequest(env.DB, { applicationId: submission.application_id, spec: "2x2", staffEmail: staff.email });
+    const app = await env.DB.prepare("SELECT a.reference, c.email, c.preferred_communication_language AS lang FROM applications a JOIN clients c ON c.id = a.client_id WHERE a.id = ?").bind(submission.application_id).first();
+    if (app) { try { const { sendDocumentRequestNotification } = await import("../lib/email.js"); await sendDocumentRequestNotification(env, { to: app.email, applicationReference: app.reference, lang: app.lang }); } catch { /* logged */ } }
+  }
   await env.DB.prepare("UPDATE bi_form_filing_tasks SET withdrawn_at = datetime('now') WHERE submission_id = ? AND task_key = ? AND withdrawn_at IS NULL").bind(submissionId, key).run();
   await env.DB.prepare("INSERT INTO bi_form_filing_tasks (id, submission_id, task_key, status, note, completed_by_staff_email) VALUES (?, ?, ?, ?, ?, ?)").bind(newId(), submissionId, key, action, note, staff.email).run();
   await logAuditDb(env.DB, { actorType: "staff", actorIdOrEmail: staff.email, action: "completed_bi_form_filing_task", targetTable: "bi_form_submissions", targetId: submissionId, metadata: JSON.stringify({ task: key, status: action }) });

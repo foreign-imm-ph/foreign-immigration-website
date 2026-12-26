@@ -135,3 +135,55 @@ Staging (`fis-backend-staging` / `fis-staging`):
 
 Real email delivery (no staging key), real QR Ph payments, real devices
 and Safari, native-speaker review, BI filing acceptance.
+
+## 7. Complimentary application photographs (26 Dec 2026)
+
+A lightweight extension of the document-request workflow (no separate app,
+no change to the BI Forms Library rendering).
+
+**Which applications need a photograph** — only where the official form or
+the service says so (`bi-forms-library/engine/lib/photo-specs.js`, quoted
+from the originals):
+
+| Form | Requirement (official wording, summarised) | When |
+|---|---|---|
+| CCS-A-NTSP-2016 | recent 2×2 colour, white background, within 3 months; no scanned copy, no eyewear / coloured lenses | every application — the photo request is created when the order starts |
+| CGAF-003-Rev 2 | 2×2 colour, white background, glued in, within 3 months; no scanned photo, no eyewear or headwear | every application |
+| IRD04.QF.004 | colour, white background, 2×2 close-up full face, within 3 months; **"Computer generated or photocopied picture is not acceptable"** | only if the applicant overstayed 6+ months — a staff readiness decision ("request photograph" / "not applicable"); the customer is not asked to judge it |
+| staff-fulfilled services | per service: catalogue requirement of kind "2 × 2 ID photograph" | when configured |
+
+No other form asks for a photograph; nothing is imposed universally.
+
+**Customer (Client Portal, six languages)**: "Take a photo now" (phone camera
+input), "Upload an existing photo" (JPEG/PNG), "I will provide it later";
+illustrated instructions (white wall, lighting, camera position, expression,
+eyewear/headwear, recent unedited original). Missing, unsuitable or
+pending photographs never block submission or payment.
+
+**Staff (application page → Review & prepare photograph)**:
+- the original upload, kept unchanged; the form's own requirement quoted;
+- crop to 2 × 2 in with a framing guide, conservative whole-image brightness /
+  contrast / colour (90–115 %, 85–110 % colour) — no retouching, facial
+  changes, generative tools or upscaling;
+- preview; the prepared JPEG is stored separately (`photo_preparations`);
+- output is at most the source crop's own pixels: 600 × 600 px (300 DPI) when
+  the source permits, otherwise saved at its real size, labelled below print
+  resolution and **cannot be approved** — request a replacement;
+- approval requires the form-specific suitability checklist;
+- replacement requests through the Client Portal with a fixed reason shown
+  in the customer's language (incl. "studio photograph" for a conventional one);
+- downloads after approval: 4 × 6 in print sheet (four photos, cut guides),
+  single 2 × 2 in PDF, JPEG tagged 300 DPI.
+
+**Filing readiness (BI forms)**: "Glue the printed, approved photograph into
+the form's photograph box before filing" (not embedded in the PDF), with
+"done" or "conventional photograph obtained". Because BI's acceptance of a
+digitally prepared photograph is **not verified** for these forms — two of
+them refuse scanned pictures and IRD04 refuses computer-generated ones — the
+item quotes the form and suggests a conventional photograph when in doubt.
+
+**Owner decision**: whether FIS-printed photographs from customer phone photos
+are acceptable to BI for NTSP, CGAF-003 and IRD04 (confirm with BI). Until
+confirmed, staff should treat each case with the readiness check above.
+
+Migration `0026_application_photographs.sql` (additive).

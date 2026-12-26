@@ -1207,8 +1207,9 @@ export async function addRequirementHandler(request, env, staff, serviceId) {
   const labels = {};
   for (const l of REQUIREMENT_LANGS) { const v = String(form.get(`label_${l}`) || "").trim().slice(0, 200); if (v) labels[l] = v; }
   const id = newId();
-  await env.DB.prepare("INSERT INTO checkout_service_requirements (id, service_id, label_en, labels_json, display_order, created_by_staff_email) VALUES (?, ?, ?, ?, ?, ?)")
-    .bind(id, serviceId, labelEn, JSON.stringify(labels), Number(form.get("displayOrder")) || 0, staff.email).run();
+  const kind = form.get("kind") === "photo" ? "photo" : null;
+  await env.DB.prepare("INSERT INTO checkout_service_requirements (id, service_id, label_en, labels_json, display_order, created_by_staff_email, kind, photo_spec) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(id, serviceId, labelEn, JSON.stringify(labels), Number(form.get("displayOrder")) || 0, staff.email, kind, kind ? "2x2" : null).run();
   await logAudit(env.DB, { actorType: "staff", actorIdOrEmail: staff.email, action: "added_service_requirement", targetTable: "checkout_services", targetId: serviceId, metadata: JSON.stringify({ requirement: id }) });
   return redirectTo(request, `/staff/instant-services/catalogue/${serviceId}`);
 }

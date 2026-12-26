@@ -103,3 +103,12 @@ native-speaker review): `readyToSubmit`, `certSworn`, `petitionerExplain`,
 `fisHandlesTrips`, `fisHandlesNothingMore`; the processing-option
 `processingNotice`; and the petitioner signing page (title, introduction,
 review note, done and invalid-link messages).
+
+## Addendum — application photographs (26 Dec 2026)
+
+New customer strings (machine-drafted, six languages, awaiting native-speaker
+review): the Client Portal photograph panel (`src/assets/js/portal-photo.js`:
+title, introduction, three options, confirmations, six illustrated tips), the
+photo request label and the eight replacement reasons
+(`worker/src/lib/photos.js`), and the receipt / email "What happens next"
+heading.

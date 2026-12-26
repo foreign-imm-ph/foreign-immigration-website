@@ -32,6 +32,7 @@ import { resolveFieldValues } from "../../../bi-forms-library/engine/lib/field-b
 import { fieldsForAudience } from "../../../bi-forms-library/engine/lib/field-permissions.js";
 import { isContinuous, printedText, fitPolicyOf } from "../../../bi-forms-library/engine/lib/pdf-fields-meta.js";
 import { signatureTextIssues, signatureConfig } from "../../../bi-forms-library/engine/lib/signature-config.js";
+import { photoRequirementForForm, photoState, PHOTO_STATE_LABEL } from "./photos.js";
 import CharFit from "../../../bi-forms-library/engine/lib/char-fit.js";
 import { staffOwnedFields, getRequiredStaffFields } from "./biFormEngine.js";
 import { listActiveSignatures, answersHash } from "./biFormSignatures.js";
@@ -232,6 +233,24 @@ export async function computeReadiness(env, submission, { coordinateMap, questio
   const trips = filledRows(customerAnswers, "additionalTrips");
   if (trips.length) supp.push(filingItem("supplementary.trips", `${trips.length} additional trip${trips.length === 1 ? "" : "s"} beyond the form's three rows — include them in the travel-records request.`, ["done"]));
   add("supplementary", "Supplementary documents to prepare", supp);
+
+  // 6. application photograph (form-specific; engine/lib/photo-specs.js)
+  const photoReq = photoRequirementForForm(submission.bi_form_id);
+  const photoItems = [];
+  if (photoReq && submission.application_id) {
+    const states = await photoState(env.DB, submission.application_id);
+    const page = states[0] ? `/staff/applications/${submission.application_id}/photos/${states[0].request.id}` : null;
+    if (!states.length && photoReq.when === "staff_determines") {
+      photoItems.push(filingItem("photo.determine", `This form needs a ${photoReq.specDetail.label} photograph only if ${photoReq.condition}. Decide from the case: request the photograph from the customer (Client Portal; FIS prepares and prints it), or mark not applicable.`, ["photo_request", "not_applicable"]));
+    } else if (!states.length) {
+      photoItems.push(filingItem("photo.determine", `This form requires a ${photoReq.specDetail.label} photograph. Request it from the customer (Client Portal; FIS prepares and prints it).`, ["photo_request"]));
+    }
+    for (const st of states) photoItems.push({ level: "info", text: `Photograph: ${PHOTO_STATE_LABEL[st.state]}${st.preparation ? ` (${st.preparation.width_px} px, ${st.preparation.effective_dpi} DPI)` : ""}${page ? ` — ${page}` : ""}` });
+    if (states.length || tasks.get("photo.determine")?.status === "photo_request") {
+      photoItems.push(filingItem("photo.attach", `Glue the printed, approved photograph into the form's photograph box before filing (it is not embedded in the PDF). ${photoReq.digitalPreparation === "unverified" ? `BI's acceptance of a digitally prepared photograph is not verified for this form — it states: “${photoReq.official.match(/[^.]*(scanned|Computer generated)[^.]*\./i)?.[0]?.trim() || photoReq.official}” If in doubt, obtain a conventional studio photograph.` : ""}`, ["done", "conventional_photo"]));
+    }
+  }
+  add("photograph", "Application photograph", photoItems);
   add("rendering", "Rendering and overflow", render);
   add("government", "Government-reserved sections (left untouched)", (coordinateMap.biOnlySections || []).map((s) => ({ level: "info", text: s.label })));
 
@@ -257,8 +276,10 @@ const ACTION_LABEL = {
   fis_determination: "FIS determination: signature stands (not applicant confirmation)",
   reexecuted_offline: "Re-executed offline (wet ink)",
   petitioner_link: "Create a secure petitioner signing link",
+  photo_request: "Request the photograph from the customer",
+  conventional_photo: "Conventional photograph obtained instead",
 };
-const STATUS_LABEL = { done: "Done", not_applicable: "Not applicable", applicant_confirmed: "Applicant confirmed (recorded by FIS)", fis_determination: "FIS determination — not applicant confirmation", signature_stands: "Signature stands (basis not recorded)", reexecuted_offline: "Re-executed offline" };
+const STATUS_LABEL = { done: "Done", not_applicable: "Not applicable", applicant_confirmed: "Applicant confirmed (recorded by FIS)", fis_determination: "FIS determination — not applicant confirmation", signature_stands: "Signature stands (basis not recorded)", reexecuted_offline: "Re-executed offline", photo_request: "Photograph requested from the customer", conventional_photo: "Conventional photograph obtained" };
 const NOTE_PROMPT = { applicant_confirmed: "How confirmed + reference (required)", fis_determination: "Reason (required)" };
 
 // The readiness card (both staff views). `base` is the submission's staff

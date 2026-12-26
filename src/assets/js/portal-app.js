@@ -896,7 +896,10 @@
 
     var docRequestsHtml = docsData.documentRequests
       .map(function (dr) {
-        var uploaded = docsData.documents.find((d) => d.document_request_id === dr.id);
+        // application photograph: options + illustrated instructions
+        if (dr.kind === "photo" && window.FisPhotoRequest) return '<li class="portal-doc-request" data-request-id="' + dr.id + '">' + window.FisPhotoRequest.html(dr, lang) + "</li>";
+        // a replacement request reopens the upload even after an earlier file
+        var uploaded = dr.status === "requested" ? null : docsData.documents.find((d) => d.document_request_id === dr.id);
         var labelHtml = '<span>' + escapeHtml(dr.label) + '</span>';
         if (dr.labelTranslationStatus === "ready" && dr.labelTranslated) {
           // Translated primary, English original as a discreet disclosure
@@ -1200,6 +1203,7 @@
   }
 
   function wireDetailInteractions(detailEl, applicationId) {
+    if (window.FisPhotoRequest) window.FisPhotoRequest.wire(detailEl, applicationId, uploadFile, function () { loadApplicationDetail(applicationId); });
     detailEl.querySelectorAll(".portal-doc-upload").forEach(function (input) {
       input.addEventListener("change", function () {
         var file = input.files[0];

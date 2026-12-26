@@ -3,6 +3,7 @@ import { requireOwnedApplication } from "./applications.js";
 import { readAndValidateUpload, documentKey, streamObject, HttpError } from "../lib/storage.js";
 import { newId } from "../lib/crypto.js";
 import { json } from "../lib/http.js";
+import { REPLACEMENT_REASONS } from "../lib/photos.js";
 
 async function requireClient(request, env) {
   const client = await getSessionClient(request, env);
@@ -20,7 +21,7 @@ export async function handleListDocumentRequests(request, env, applicationId) {
   // document request whose title has not yet been successfully translated
   // (or determined not to need translation).
   const { results: rawRequests } = await env.DB.prepare(
-    `SELECT id, label, label_translated, label_target_language, label_translation_status, status, note, created_at
+    `SELECT id, label, label_translated, label_target_language, label_translation_status, status, note, created_at, kind, photo_spec, customer_choice, replacement_reason
      FROM document_requests WHERE application_id = ? AND client_visible = 1 ORDER BY created_at DESC`
   )
     .bind(applicationId)
@@ -32,6 +33,13 @@ export async function handleListDocumentRequests(request, env, applicationId) {
     labelTranslationStatus: r.label_translation_status,
     status: r.status,
     createdAt: r.created_at,
+    // application photographs: the portal shows the photo options and
+    // instructions; a replacement reason is a fixed text in the customer's
+    // language
+    kind: r.kind || null,
+    photoSpec: r.photo_spec || null,
+    customerChoice: r.customer_choice || null,
+    replacementReason: r.replacement_reason ? (REPLACEMENT_REASONS[r.replacement_reason] || {})[client.preferred_communication_language || "en"] || (REPLACEMENT_REASONS[r.replacement_reason] || {}).en || null : null,
   }));
 
   const { results: documents } = await env.DB.prepare(
@@ -48,18 +56,21 @@ export async function handleUploadDocument(request, env, applicationId) {
   const application = await requireOwnedApplication(env, client, applicationId);
 
   const documentRequestId = new URL(request.url).searchParams.get("documentRequestId") || null;
+  let photoRequest = false;
   if (documentRequestId) {
     // Confirm the document request actually belongs to this application —
     // otherwise a client could attach an upload to someone else's request ID.
     const dr = await env.DB.prepare(
-      "SELECT id FROM document_requests WHERE id = ? AND application_id = ?"
+      "SELECT id, kind FROM document_requests WHERE id = ? AND application_id = ?"
     )
       .bind(documentRequestId, applicationId)
       .first();
     if (!dr) throw new HttpError(404, "Document request not found");
+    photoRequest = dr.kind === "photo";
   }
 
   const { bytes, contentType, filename } = await readAndValidateUpload(request);
+  if (photoRequest && !["image/jpeg", "image/png"].includes(contentType)) throw new HttpError(400, "Please upload the photograph as a JPEG or PNG image.");
   const key = documentKey(client.id, applicationId);
 
   await env.CLIENT_FILES.put(key, bytes, { httpMetadata: { contentType } });
@@ -75,7 +86,7 @@ export async function handleUploadDocument(request, env, applicationId) {
 
   if (documentRequestId) {
     await env.DB.prepare(
-      "UPDATE document_requests SET status = 'submitted', updated_at = datetime('now') WHERE id = ?"
+      "UPDATE document_requests SET status = 'submitted', customer_choice = NULL, updated_at = datetime('now') WHERE id = ?"
     )
       .bind(documentRequestId)
       .run();
@@ -117,4 +128,14 @@ export async function handleDownloadDocument(request, env, applicationId, docume
   const response = await streamObject(env.CLIENT_FILES, doc.r2_key, doc.original_filename, doc.content_type);
   if (!response) throw new HttpError(404, "Not found");
   return response;
+}
+
+// "I will provide the photograph later" -- recorded for staff; nothing is
+// blocked (submission and payment never wait for a photograph).
+export async function handlePhotoLater(request, env, applicationId, documentRequestId) {
+  const client = await requireClient(request, env);
+  await requireOwnedApplication(env, client, applicationId);
+  const r = await env.DB.prepare("UPDATE document_requests SET customer_choice = 'later', updated_at = datetime('now') WHERE id = ? AND application_id = ? AND kind = 'photo' AND status = 'requested'").bind(documentRequestId, applicationId).run();
+  if (!r.meta.changes) throw new HttpError(404, "Photograph request not found");
+  return json({ ok: true });
 }
