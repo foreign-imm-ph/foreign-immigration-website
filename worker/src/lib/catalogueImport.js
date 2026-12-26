@@ -40,7 +40,7 @@ function checkService(raw, idx) {
   const errors = [], warnings = [];
   const where = `services[${idx}]${raw && raw.id ? ` (${raw.id})` : ""}`;
   if (!raw || typeof raw !== "object") return { svc: null, errors: [`${where}: not an object`], warnings };
-  const svc = { id: raw.id, serviceSlug: raw.serviceSlug, offeringType: raw.offeringType, biFormId: raw.biFormId || "", serviceGroup: raw.serviceGroup || null, customerPriceLabel: raw.customerPriceLabel || null, supportsDelivery: !!raw.supportsDelivery, displayOrder: Number.isInteger(raw.displayOrder) ? raw.displayOrder : 0, tiers: null, components: null, content: {}, requirements: [] };
+  const svc = { id: raw.id, serviceSlug: raw.serviceSlug, offeringType: raw.offeringType, biFormId: raw.biFormId || "", serviceGroup: raw.serviceGroup || null, customerPriceLabel: raw.customerPriceLabel || null, supportsDelivery: !!raw.supportsDelivery, governmentCharges: raw.governmentCharges || "included", displayOrder: Number.isInteger(raw.displayOrder) ? raw.displayOrder : 0, tiers: null, components: null, content: {}, requirements: [] };
   if (!/^[a-z0-9][a-z0-9-]{2,63}$/.test(String(raw.id || ""))) errors.push("id: 3–64 lowercase letters, digits or hyphens (stable service ID)");
   if (!SERVICE_SLUGS.has(raw.serviceSlug)) errors.push(`serviceSlug: "${raw.serviceSlug}" is not a website service category (${[...SERVICE_SLUGS].join(", ")})`);
   if (!OFFERING_TYPES.includes(raw.offeringType)) errors.push(`offeringType: one of ${OFFERING_TYPES.join(", ")}`);
@@ -48,6 +48,8 @@ function checkService(raw, idx) {
   if (raw.offeringType !== "document_automated" && svc.biFormId) warnings.push("biFormId is ignored for offerings that are not automated documents");
   if (raw.offeringType !== "document_automated") svc.biFormId = "";
   if (raw.displayOrder !== undefined && !Number.isInteger(raw.displayOrder)) errors.push("displayOrder must be a whole number");
+  if (!["included", "assessed_separately"].includes(svc.governmentCharges)) errors.push('governmentCharges: "included" (all-inclusive price) or "assessed_separately"');
+  if (svc.governmentCharges === "assessed_separately" && raw.offeringType === ENQUIRY_OFFERING_TYPE) warnings.push("governmentCharges is not shown for enquiry-only offerings");
 
   // purchase mechanism and prices
   if (usesProcessingTiers(raw.offeringType)) {
@@ -129,6 +131,7 @@ function describeChanges(svc, cur) {
   if (s.offering_type !== svc.offeringType) out.push(`type ${s.offering_type} → ${svc.offeringType}`);
   if (s.service_slug !== svc.serviceSlug) out.push(`category ${s.service_slug} → ${svc.serviceSlug}`);
   if ((s.bi_form_id || "") !== svc.biFormId) out.push(`form ${s.bi_form_id || "—"} → ${svc.biFormId || "—"}`);
+  if ((s.government_charges || "included") !== svc.governmentCharges) out.push(`government charges ${s.government_charges || "included"} → ${svc.governmentCharges}`);
   if (svc.tiers) for (const t of PROCESSING_TIERS) {
     const a = { e: !!s[`${t}_enabled`], p: s[`${t}_price_php_centavos`], mn: s[`${t}_min_business_days`], mx: s[`${t}_max_business_days`] };
     const b = svc.tiers[t];
@@ -221,13 +224,13 @@ export async function applyImport(db, importId, staffEmail) {
     if (cur) {
       snapshot.updated.push({ id: svc.id, service: cur.service, i18n: cur.i18n, components: cur.components, requirements: cur.requirements.map((r) => ({ id: r.id, active: r.active })) });
       // inactive draft; an earlier approval no longer covers the imported details
-      stmts.push(db.prepare(`UPDATE checkout_services SET service_slug = ?, bi_form_id = ?, offering_type = ?, service_group = ?, customer_price_label = ?, supports_delivery = ?, display_order = ?,
+      stmts.push(db.prepare(`UPDATE checkout_services SET service_slug = ?, bi_form_id = ?, offering_type = ?, service_group = ?, customer_price_label = ?, supports_delivery = ?, display_order = ?, government_charges = ?,
           offering_status = 'draft', active = 0, approved_at = NULL, approved_by_staff_email = NULL, updated_at = datetime('now') WHERE id = ?`)
-        .bind(svc.serviceSlug, svc.biFormId, svc.offeringType, svc.serviceGroup, svc.customerPriceLabel, svc.supportsDelivery ? 1 : 0, svc.displayOrder, svc.id));
+        .bind(svc.serviceSlug, svc.biFormId, svc.offeringType, svc.serviceGroup, svc.customerPriceLabel, svc.supportsDelivery ? 1 : 0, svc.displayOrder, svc.governmentCharges, svc.id));
     } else {
       snapshot.created.push(svc.id);
-      stmts.push(db.prepare(`INSERT INTO checkout_services (id, service_slug, bi_form_id, offering_type, service_group, customer_price_label, supports_delivery, display_order, active, offering_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 'draft')`)
-        .bind(svc.id, svc.serviceSlug, svc.biFormId, svc.offeringType, svc.serviceGroup, svc.customerPriceLabel, svc.supportsDelivery ? 1 : 0, svc.displayOrder));
+      stmts.push(db.prepare(`INSERT INTO checkout_services (id, service_slug, bi_form_id, offering_type, service_group, customer_price_label, supports_delivery, display_order, government_charges, active, offering_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'draft')`)
+        .bind(svc.id, svc.serviceSlug, svc.biFormId, svc.offeringType, svc.serviceGroup, svc.customerPriceLabel, svc.supportsDelivery ? 1 : 0, svc.displayOrder, svc.governmentCharges));
     }
     if (svc.tiers) {
       const t = svc.tiers;
@@ -329,7 +332,7 @@ export async function exportCatalogue(db) {
     out.push({
       id: s.id, serviceSlug: s.service_slug, offeringType: s.offering_type, ...(s.bi_form_id ? { biFormId: s.bi_form_id } : {}),
       ...(s.service_group ? { serviceGroup: s.service_group } : {}), ...(s.customer_price_label ? { customerPriceLabel: s.customer_price_label } : {}),
-      supportsDelivery: !!s.supports_delivery, displayOrder: s.display_order,
+      supportsDelivery: !!s.supports_delivery, governmentCharges: s.government_charges || "included", displayOrder: s.display_order,
       ...(usesProcessingTiers(s.offering_type) ? { processing: { express: tier("express"), regular: tier("regular") } } : s.offering_type === ENQUIRY_OFFERING_TYPE ? {} : { priceComponents: st.components.map((c) => ({ type: c.component_type, label: c.label, amount: (c.amount_php_centavos / 100).toFixed(2) })) }),
       content,
       requirements: st.requirements.filter((r) => r.active).map((r) => ({ kind: r.kind === "photo" ? "photo" : "document", ...(r.kind === "photo" ? { photoSpec: r.photo_spec || "2x2" } : {}), label: { en: r.label_en, ...JSON.parse(r.labels_json || "{}") } })),

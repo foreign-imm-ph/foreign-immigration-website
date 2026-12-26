@@ -57,6 +57,7 @@
       quotedOnEnquiry: "Quoted individually — send an enquiry",
       availableNow: "Available now",
       orderNow: "Order Now",
+      chooseFromServices: "{n} services available online — choose yours",
       bookNow: "Book Now",
       sendEnquiry: "Send an Enquiry",
       previewFormLabel: "Preview Official BI Form",
@@ -86,6 +87,7 @@
       quotedOnEnquiry: "单独报价——请提交咨询",
       availableNow: "现已提供",
       orderNow: "立即订购",
+      chooseFromServices: "可在线办理 {n} 项服务——请选择",
       bookNow: "立即预约",
       sendEnquiry: "发送咨询",
       previewFormLabel: "预览官方BI表格",
@@ -115,6 +117,7 @@
       quotedOnEnquiry: "個別報價——請提交諮詢",
       availableNow: "現已提供",
       orderNow: "立即訂購",
+      chooseFromServices: "可線上辦理 {n} 項服務——請選擇",
       bookNow: "立即預約",
       sendEnquiry: "傳送查詢",
       previewFormLabel: "預覽官方BI表格",
@@ -144,6 +147,7 @@
       quotedOnEnquiry: "개별 견적 — 문의해 주세요",
       availableNow: "현재 이용 가능",
       orderNow: "지금 주문",
+      chooseFromServices: "온라인으로 신청 가능한 서비스 {n}개 — 선택해 주세요",
       bookNow: "지금 예약",
       sendEnquiry: "문의하기",
       previewFormLabel: "공식 BI 서식 미리보기",
@@ -173,6 +177,7 @@
       quotedOnEnquiry: "個別にお見積もりします — お問い合わせください",
       availableNow: "現在ご利用いただけます",
       orderNow: "今すぐ注文",
+      chooseFromServices: "オンラインで申し込めるサービスが{n}件あります — お選びください",
       bookNow: "今すぐ予約",
       sendEnquiry: "お問い合わせ",
       previewFormLabel: "公式BI様式プレビュー",
@@ -202,6 +207,7 @@
       quotedOnEnquiry: "Báo giá riêng — vui lòng gửi yêu cầu",
       availableNow: "Hiện có sẵn",
       orderNow: "Đặt Ngay",
+      chooseFromServices: "Có {n} dịch vụ trực tuyến — vui lòng chọn",
       bookNow: "Đặt Lịch Ngay",
       sendEnquiry: "Gửi Yêu Cầu Tư Vấn",
       previewFormLabel: "Xem Trước Mẫu BI Chính Thức",
@@ -356,6 +362,20 @@
     return div.innerHTML;
   }
 
+  // A category can hold several purchasable services (e.g. two services
+  // on the same official form, or three Airport VIP packages): never pick
+  // one of them on the customer's behalf.
+  var LANG_PREFIX = { en: "", "zh-CN": "/zh-cn", "zh-Hant": "/zh-hant", ko: "/ko", ja: "/ja", vi: "/vi" };
+  function categoryListUrl(serviceSlug) {
+    return (LANG_PREFIX[pageLang] || "") + "/instant-services/?category=" + encodeURIComponent(serviceSlug);
+  }
+  function servicesByCategory(services) {
+    var by = {};
+    services.forEach(function (s) { (by[s.serviceSlug] = by[s.serviceSlug] || []).push(s); });
+    return by;
+  }
+  function chooseText(n) { return strings.chooseFromServices.replace("{n}", String(n)); }
+
   function applyUrl(service) {
     return "/instant-services/apply/?service=" + encodeURIComponent(service.id) + "&lang=" + encodeURIComponent(pageLang);
   }
@@ -471,6 +491,8 @@
               option.textContent = categoryLabel(slug);
               categorySelect.appendChild(option);
             });
+          var wanted = new URLSearchParams(window.location.search).get("category");
+          if (wanted && categoriesSeen[wanted]) categorySelect.value = wanted;
         }
 
         applyFilters();
@@ -573,20 +595,24 @@
     getCatalogue()
       .then(function (services) {
         if (!services.length) return;
-        var bySlug = {};
-        services.forEach(function (s) {
-          bySlug[s.serviceSlug] = s;
-        });
+        var byCategory = servicesByCategory(services);
 
         gridCards.forEach(function (card) {
           var link = card.querySelector("a.card__link");
           if (!link) return; // not a service card (shouldn't happen for this selector, but never assume)
           var urlSlug = slugFromLearnMoreHref(link.getAttribute("href"));
           var serviceSlug = urlSlug && URL_SLUG_TO_SERVICE_SLUG[urlSlug];
-          var service = serviceSlug && bySlug[serviceSlug];
-          if (!service) return; // ineligible/inactive -- card stays exactly as it already is
-
-          card.insertBefore(buildCardEligibilityBlock(service, serviceSlug), link);
+          var list = (serviceSlug && byCategory[serviceSlug]) || [];
+          if (!list.length) return; // ineligible/inactive -- card stays exactly as it already is
+          if (list.length > 1) {
+            var many = document.createElement("div");
+            many.className = "card-instant-checkout";
+            many.setAttribute("data-category-services", String(list.length));
+            many.innerHTML = '<div class="card-instant-checkout__actions"><a class="btn btn-primary btn-sm" href="' + categoryListUrl(serviceSlug) + '">' + escapeHtml(chooseText(list.length)) + '</a><a class="btn btn-secondary btn-sm" href="' + enquiryUrl(serviceSlug) + '">' + escapeHtml(strings.sendEnquiry) + "</a></div>";
+            card.insertBefore(many, link);
+            return;
+          }
+          card.insertBefore(buildCardEligibilityBlock(list[0], serviceSlug), link);
         });
       })
       .catch(function () {
@@ -623,10 +649,25 @@
     if (ownServiceSlug) {
       getCatalogue()
         .then(function (services) {
-          var service = services.filter(function (s) {
+          var inCategory = services.filter(function (s) {
             return s.serviceSlug === ownServiceSlug;
-          })[0];
-          if (!service) return; // not (yet) eligible -- page stays exactly as it already is
+          });
+          if (!inCategory.length) return; // not (yet) eligible -- page stays exactly as it already is
+          if (inCategory.length > 1) {
+            // several services under this page: each with its own price and action
+            var rows = inCategory.map(function (svc) {
+              var act = svc.hasApprovedPrice ? '<a class="btn btn-primary btn-sm" href="' + applyUrl(svc) + '">' + escapeHtml(isBookable(svc) ? strings.bookNow : strings.orderNow) + "</a>" : "";
+              var price = svc.hasApprovedPrice ? escapeHtml(svc.priceLabel) + ": " + formatPhp(svc.totalPhpCentavos) : escapeHtml(priceNote(svc));
+              return '<li class="instant-service-choice" data-category-service="' + escapeHtml(svc.id) + '"><strong>' + escapeHtml(svc.title) + '</strong><br><span class="muted">' + escapeHtml(svc.shortDescription || "") + '</span><br>' + price + " " + act + "</li>";
+            }).join("");
+            var listCta = document.createElement("div");
+            listCta.className = "service-cta service-cta--instant service-cta--top";
+            listCta.setAttribute("data-category-services", String(inCategory.length));
+            listCta.innerHTML = '<p class="instant-checkout-badge"><strong>' + escapeHtml(chooseText(inCategory.length)) + '</strong></p><ul class="instant-service-choices" style="list-style:none;padding:0;display:grid;gap:.75rem">' + rows + '</ul><p class="service-cta__actions"><a class="btn btn-secondary" href="' + enquiryUrl(ownServiceSlug) + '">' + escapeHtml(strings.sendEnquiry) + "</a></p>";
+            lede.parentNode.insertBefore(listCta, lede.nextSibling);
+            return;
+          }
+          var service = inCategory[0];
           var bookable = isBookable(service);
 
           var priceLine = service.hasApprovedPrice
@@ -684,13 +725,21 @@
   if (actionSlots.length) {
     getCatalogue()
       .then(function (services) {
-        var bySlug = {};
-        services.forEach(function (s) {
-          bySlug[s.serviceSlug] = s;
-        });
+        var byCategory = servicesByCategory(services);
 
         actionSlots.forEach(function (slot) {
-          var service = bySlug[slot.getAttribute("data-service-action-slot")];
+          var slotSlug = slot.getAttribute("data-service-action-slot");
+          var list = byCategory[slotSlug] || [];
+          if (list.length > 1) {
+            var choose = document.createElement("a");
+            choose.className = slot.getAttribute("data-service-action-class") || "btn btn-primary";
+            choose.href = categoryListUrl(slotSlug);
+            choose.setAttribute("data-category-services", String(list.length));
+            choose.textContent = chooseText(list.length);
+            slot.insertBefore(choose, slot.firstChild);
+            return;
+          }
+          var service = list[0];
           if (!service || !service.hasApprovedPrice) return;
 
           var link = document.createElement("a");

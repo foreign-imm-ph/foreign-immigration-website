@@ -83,6 +83,7 @@ import {
   addRequirementHandler,
   toggleRequirementHandler,
   saveInstructionsHandler,
+  saveGovernmentChargesHandler,
 } from "./staffCheckout.js";
 import {
   listBookings as listAirportVipBookings,
@@ -346,6 +347,8 @@ async function dispatch(request, env, url) {
   if (reqAddMatch && method === "POST") return addRequirementHandler(request, env, staff, reqAddMatch[1]);
   const reqToggleMatch = path.match(/^\/instant-services\/catalogue\/([^/]+)\/requirements\/([^/]+)\/toggle$/);
   if (reqToggleMatch && method === "POST") return toggleRequirementHandler(request, env, staff, reqToggleMatch[1], reqToggleMatch[2]);
+  const govMatch = path.match(/^\/instant-services\/catalogue\/([^/]+)\/government-charges$/);
+  if (govMatch && method === "POST") return saveGovernmentChargesHandler(request, env, staff, govMatch[1]);
   const instrMatch = path.match(/^\/instant-services\/catalogue\/([^/]+)\/instructions$/);
   if (instrMatch && method === "POST") return saveInstructionsHandler(request, env, staff, instrMatch[1]);
   const catalogueStatusMatch = path.match(/^\/instant-services\/catalogue\/([^/]+)\/status$/);

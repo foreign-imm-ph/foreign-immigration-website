@@ -148,7 +148,7 @@ export async function handleSetDeliveryAddress(request, env, orderId) {
       String(body.recipientName).trim(),
       String(body.phone).trim(),
       String(body.country).trim(),
-      body.isInternational ? 1 : 0,
+      isInternationalAddress(body) ? 1 : 0,
       body.regionStateProvince ? String(body.regionStateProvince).trim() : null,
       String(body.city).trim(),
       body.postalCode ? String(body.postalCode).trim() : null,
@@ -301,6 +301,15 @@ function receiptPaymentStatus(payment) {
   return "Payment pending";
 }
 
+// Complimentary delivery is domestic only: an address outside the
+// Philippines is international whatever the checkbox says, so a customer
+// is never told "free domestic delivery confirmed" for an overseas address.
+const PH_NAMES = new Set(["philippines", "the philippines", "republic of the philippines", "ph", "phl", "pilipinas", "filipinas"]);
+function isInternationalAddress(body) {
+  const country = String(body.country || "").trim().toLowerCase().replace(/[.\s]+/g, " ").trim();
+  return !!body.isInternational || !PH_NAMES.has(country);
+}
+
 export async function handleGetOrderReceipt(request, env, orderId) {
   const client = await requireClient(request, env);
   const order = await requireOwnedOrder(env.DB, client, orderId);
@@ -348,7 +357,7 @@ export async function handleGetOrderReceipt(request, env, orderId) {
     reference: application ? application.reference : order.id,
     createdAt: order.created_at,
     customerName: client.full_name,
-    service: shaped ? { title: shaped.title, priceLabel: shaped.priceLabel, offeringType: shaped.offeringType } : null,
+    service: shaped ? { title: shaped.title, priceLabel: shaped.priceLabel, offeringType: shaped.offeringType, governmentCharges: shaped.governmentCharges } : null,
     postPurchaseInstructions: service ? ((await postPurchaseInstructions(env.DB, service.id, client.preferred_communication_language || "en")) || {}).text || null : null,
     priceSnapshot: order.price_snapshot_json ? publicPriceSnapshot(JSON.parse(order.price_snapshot_json)) : null,
     payment: {

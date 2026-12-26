@@ -20,6 +20,7 @@
       deliveryLabel: "Delivery Charge", deliveryStatusLabel: "Delivery Payment Status",
       bookingHeading: "Booking Details", bookingFlightLabel: "Flight", bookingStatusLabel: "Booking Status",
       refundStatusLabel: "Refund Status", refundAmountLabel: "Refund Amount",
+      separateGovernmentFeesNotice: "Government fees for this service vary and are assessed separately by the Bureau of Immigration, so they are not included in this price. FIS will tell you the exact amount and ask for it separately before paying it on your behalf — you are never charged without notice. Delivery charges, where applicable, are quoted separately.",
       allInclusiveNotice: "Listed prices include applicable government fees. Delivery charges, where applicable, are quoted separately.",
       printButton: "Print / Save as PDF",
       selectedProcessingOptionLabel: "Selected Processing Option",
@@ -35,6 +36,7 @@
       deliveryLabel: "邮寄费用", deliveryStatusLabel: "邮寄费用付款状态",
       bookingHeading: "预约详情", bookingFlightLabel: "航班", bookingStatusLabel: "预约状态",
       refundStatusLabel: "退款状态", refundAmountLabel: "退款金额",
+      separateGovernmentFeesNotice: "本服务的政府费用因个案而异，由移民局另行核定，因此不包含在此价格中。FIS 会在代您缴纳前告知确切金额并另行收取——绝不会在未通知的情况下向您收费。如需邮寄，邮寄费用将另行报价。",
       allInclusiveNotice: "所列价格已包含适用的政府费用。如需邮寄，邮寄费用将另行报价。",
       printButton: "打印/另存为 PDF",
       selectedProcessingOptionLabel: "已选处理方式",
@@ -50,6 +52,7 @@
       deliveryLabel: "郵寄費用", deliveryStatusLabel: "郵寄費用付款狀態",
       bookingHeading: "預約詳情", bookingFlightLabel: "航班", bookingStatusLabel: "預約狀態",
       refundStatusLabel: "退款狀態", refundAmountLabel: "退款金額",
+      separateGovernmentFeesNotice: "本服務的政府費用因個案而異，由移民局另行核定，因此不包含在此價格中。FIS 會在代您繳納前告知確切金額並另行收取——絕不會在未通知的情況下向您收費。如需郵寄，郵寄費用將另行報價。",
       allInclusiveNotice: "所列價格已包含適用的政府費用。如需郵寄，郵寄費用將另行報價。",
       printButton: "列印/另存為 PDF",
       selectedProcessingOptionLabel: "已選處理方式",
@@ -65,6 +68,7 @@
       deliveryLabel: "배송비", deliveryStatusLabel: "배송비 결제 상태",
       bookingHeading: "예약 상세정보", bookingFlightLabel: "항공편", bookingStatusLabel: "예약 상태",
       refundStatusLabel: "환불 상태", refundAmountLabel: "환불 금액",
+      separateGovernmentFeesNotice: "이 서비스의 정부 수수료는 사례마다 다르며 출입국관리청이 별도로 산정하므로 이 가격에 포함되어 있지 않습니다. FIS가 대신 납부하기 전에 정확한 금액을 안내하고 별도로 청구합니다. 사전 안내 없이 청구되는 일은 없습니다. 배송이 필요한 경우 배송비는 별도로 안내됩니다.",
       allInclusiveNotice: "표시된 가격에는 해당 정부 수수료가 포함되어 있습니다. 배송이 필요한 경우 배송비는 별도로 안내됩니다.",
       printButton: "인쇄/PDF로 저장",
       selectedProcessingOptionLabel: "선택한 처리 옵션",
@@ -80,6 +84,7 @@
       deliveryLabel: "配送料", deliveryStatusLabel: "配送料のお支払い状況",
       bookingHeading: "予約詳細", bookingFlightLabel: "便名", bookingStatusLabel: "予約状況",
       refundStatusLabel: "返金状況", refundAmountLabel: "返金額",
+      separateGovernmentFeesNotice: "このサービスの政府手数料は案件ごとに異なり、入国管理局が別途算定するため、この価格には含まれていません。FISがお客様に代わって納付する前に正確な金額をお知らせし、別途ご請求します。事前のご案内なしに請求することはありません。配送が必要な場合、配送料は別途お見積りします。",
       allInclusiveNotice: "表示されている価格には適用される政府手数料が含まれています。配送が必要な場合、配送料は別途ご案内いたします。",
       printButton: "印刷 / PDFとして保存",
       selectedProcessingOptionLabel: "選択した処理オプション",
@@ -95,6 +100,7 @@
       deliveryLabel: "Phí Giao Hàng", deliveryStatusLabel: "Trạng Thái Thanh Toán Phí Giao Hàng",
       bookingHeading: "Chi Tiết Đặt Lịch", bookingFlightLabel: "Chuyến Bay", bookingStatusLabel: "Trạng Thái Đặt Lịch",
       refundStatusLabel: "Trạng Thái Hoàn Tiền", refundAmountLabel: "Số Tiền Hoàn Lại",
+      separateGovernmentFeesNotice: "Phí chính phủ của dịch vụ này khác nhau tùy trường hợp và do Cục Di trú tính riêng, vì vậy không bao gồm trong giá này. FIS sẽ thông báo số tiền chính xác và yêu cầu thanh toán riêng trước khi nộp thay quý khách — quý khách không bao giờ bị tính phí mà không được báo trước. Phí giao hàng, nếu có, sẽ được báo giá riêng.",
       allInclusiveNotice: "Giá niêm yết đã bao gồm các phí chính phủ áp dụng. Phí giao hàng, nếu có, sẽ được báo giá riêng.",
       printButton: "In / Lưu dưới dạng PDF",
       selectedProcessingOptionLabel: "Hình Thức Xử Lý Đã Chọn",
@@ -201,7 +207,7 @@
         (data.service ? "<p><strong>" + escapeHtml(t(lang, "itemLabel")) + ":</strong> " + escapeHtml(data.service.title) + "</p>" : "") +
         '<table class="instant-services-price-table">' + totalHtml + deliveryHtml + "</table>" +
         tierHtml +
-        '<p class="muted">' + escapeHtml(t(lang, "allInclusiveNotice")) + "</p>" +
+        '<p class="muted" data-government-fees="' + escapeHtml((data.service && data.service.governmentCharges) || "included") + '">' + escapeHtml(t(lang, data.service && data.service.governmentCharges === "assessed_separately" ? "separateGovernmentFeesNotice" : "allInclusiveNotice")) + "</p>" +
         "<p><strong>" + escapeHtml(t(lang, "paymentStatusLabel")) + ":</strong> " + escapeHtml(data.payment.statusText) + "</p>" +
         "</div>" +
         bookingHtml +

@@ -291,6 +291,7 @@ async function shapeServiceForCustomer(db, service, lang) {
     totalPhpCentavos: usesTiers ? (cheapestTier ? cheapestTier.totalPhpCentavos : 0) : sumCentavos(components),
     usesProcessingTiers: usesTiers,
     processingTiers,
+    governmentCharges: service.government_charges || "included",
   };
 }
 
@@ -406,6 +407,11 @@ export async function startOrderApplication(db, order, service) {
   // no questionnaire, staff fulfils it manually -- so it takes the same
   // no-submission path.
   const isManual = service.offering_type === "document_manual" || service.offering_type === "fixed_price_service";
+  // a booking never has an application form (its intake is the booking record)
+  if (service.offering_type === "bookable_service") {
+    const applicationId = await startBookingApplication(db, order, service);
+    return { applicationId, submissionId: null };
+  }
 
   if (order.application_id && (isManual || order.bi_form_submission_id)) {
     return { applicationId: order.application_id, submissionId: order.bi_form_submission_id || null };

@@ -1192,6 +1192,11 @@ export async function viewService(env, staff, serviceId) {
        <button type="submit">Save changes</button>
      </form>
      ${collapsibleSection({ id: "price-history", title: "G. Price History", open: false, bodyHtml: priceHistoryTable(history) })}
+     <div class="card" data-government-charges="${escapeHtml(service.government_charges || "included")}"><h2>Government charges</h2>
+       <form method="POST" action="/staff/instant-services/catalogue/${serviceId}/government-charges">
+         <label><input type="radio" name="governmentCharges" value="included" style="width:auto"${(service.government_charges || "included") === "included" ? " checked" : ""}> Included in the price (all-inclusive — customers see "Listed prices include applicable government fees")</label><br>
+         <label><input type="radio" name="governmentCharges" value="assessed_separately" style="width:auto"${service.government_charges === "assessed_separately" ? " checked" : ""}> Assessed separately by BI (customers are told before buying; FIS later sends a separate, itemised payment request from the application page)</label><br>
+         <button type="submit">Save</button></form></div>
      ${requirementsSectionHtml(serviceId, await listRequirements(env.DB, serviceId), i18nByLang)}`,
     staff.email
   );
@@ -1219,6 +1224,17 @@ export async function toggleRequirementHandler(request, env, staff, serviceId, r
   if (denied) return denied;
   await env.DB.prepare("UPDATE checkout_service_requirements SET active = 1 - active, updated_at = datetime('now') WHERE id = ? AND service_id = ?").bind(requirementId, serviceId).run();
   await logAudit(env.DB, { actorType: "staff", actorIdOrEmail: staff.email, action: "toggled_service_requirement", targetTable: "checkout_services", targetId: serviceId, metadata: JSON.stringify({ requirement: requirementId }) });
+  return redirectTo(request, `/staff/instant-services/catalogue/${serviceId}`);
+}
+
+export async function saveGovernmentChargesHandler(request, env, staff, serviceId) {
+  const form = await request.formData();
+  const denied = adminOnlyResponse(staff);
+  if (denied) return denied;
+  const v = String(form.get("governmentCharges") || "");
+  if (!["included", "assessed_separately"].includes(v)) throw new HttpError(400, "Choose how government charges are presented.");
+  await env.DB.prepare("UPDATE checkout_services SET government_charges = ?, updated_at = datetime('now') WHERE id = ?").bind(v, serviceId).run();
+  await logAudit(env.DB, { actorType: "staff", actorIdOrEmail: staff.email, action: "updated_government_charges_presentation", targetTable: "checkout_services", targetId: serviceId, metadata: JSON.stringify({ governmentCharges: v }) });
   return redirectTo(request, `/staff/instant-services/catalogue/${serviceId}`);
 }
 
