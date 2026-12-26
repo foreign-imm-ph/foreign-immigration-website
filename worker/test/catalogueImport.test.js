@@ -83,7 +83,8 @@ describe("catalogue import apply and rollback", () => {
     const instr = await env.DB.prepare("SELECT post_purchase_instructions AS p, auto_generated AS a FROM checkout_service_i18n WHERE service_id = ? AND lang = 'ja'").bind(`imp-doc-${s}`).first();
     expect(instr).toEqual({ p: "Fictional next steps.", a: 0 });
     const reqs = (await env.DB.prepare("SELECT kind, photo_spec, label_en, labels_json FROM checkout_service_requirements WHERE service_id = ? AND active = 1 ORDER BY display_order").bind(`imp-doc-${s}`).all()).results;
-    expect(reqs.map((r) => [r.kind, r.photo_spec, r.label_en])).toEqual([["photo", "2x2", "2x2 photo (fictional)"], [null, null, "Passport bio page (fictional)"]]);
+    // NTSP requests its own 2x2 photograph; the duplicate service-level photo is not stored
+    expect(reqs.map((r) => [r.kind, r.photo_spec, r.label_en])).toEqual([[null, null, "Passport bio page (fictional)"]]);
     const fixedPrice = await env.DB.prepare("SELECT amount_php_centavos AS a FROM checkout_price_components WHERE service_id = ?").bind(`imp-fixed-${s}`).first();
     expect(fixedPrice.a).toBe(234567);
     const hist = await env.DB.prepare("SELECT changed_by_staff_email, reason, total_php_centavos FROM checkout_price_history WHERE service_id = ?").bind(`imp-fixed-${s}`).first();

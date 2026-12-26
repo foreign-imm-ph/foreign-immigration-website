@@ -715,6 +715,8 @@
           '<span class="processing-tier-option__leadtime">' +
           escapeHtml(t(lang, "estimatedProcessingTimeLabel")) + ": " + tierInfo.minBusinessDays + "–" + tierInfo.maxBusinessDays + " " + escapeHtml(t(lang, "businessDaysLabel")) +
           "</span>" +
+          // what this option actually speeds up (service-specific, owner text)
+          ((tierInfo.tier === "express" ? service.expressNote : service.regularNote) ? '<span class="processing-tier-option__note" data-tier-note="' + escapeHtml(tierInfo.tier) + '">' + escapeHtml(tierInfo.tier === "express" ? service.expressNote : service.regularNote) + "</span>" : "") +
           "</span>" +
           "</label>"
         );
@@ -727,7 +729,10 @@
       "<h3>" + escapeHtml(t(lang, "processingOptionHeading")) + "</h3>" +
       '<form id="instant-services-tier-form" class="enquiry-form">' +
       '<div class="processing-tier-options">' + cardsHtml + "</div>" +
-      '<div class="context-note"><p>' + escapeHtml(t(lang, "processingNotice")) + "</p><p>" + escapeHtml(t(lang, "deliveryNotice")) + "</p></div>" +
+      '<div class="context-note">' +
+      (service.processingBasisText ? '<p data-processing-basis="' + escapeHtml(service.processingBasis) + '"><strong>' + escapeHtml(service.processingBasisText) + "</strong></p>" : "") +
+      (service.processingNote ? '<p data-processing-note>' + escapeHtml(service.processingNote) + "</p>" : "") +
+      "<p>" + escapeHtml(t(lang, "processingNotice")) + "</p><p>" + escapeHtml(t(lang, "deliveryNotice")) + "</p></div>" +
       '<div class="enquiry-form-actions"><button type="submit" class="btn btn-primary">' + escapeHtml(t(lang, "continueButton")) + '</button><p class="form-status" aria-live="polite"></p></div>' +
       "</form></div>";
 
@@ -982,8 +987,9 @@
         "<tr><td>" + escapeHtml(service.priceLabel || t(lang, "totalLabel")) + "</td><td>" + formatPhp(service.totalPhpCentavos) + "</td></tr>" +
         "<tr><td><strong>" + escapeHtml(t(lang, "totalLabel")) + "</strong></td><td><strong>" + formatPhp(service.totalPhpCentavos) + "</strong></td></tr>";
     }
+    var basisHtml = selectedTier && service.processingBasisText ? '<p class="muted" data-processing-basis="' + escapeHtml(service.processingBasis) + '">' + escapeHtml(service.processingBasisText) + "</p>" : "";
     var leadTimeHtml = selectedTier
-      ? '<p class="muted">' +
+      ? basisHtml + '<p class="muted">' +
         escapeHtml(t(lang, "estimatedProcessingTimeLabel")) + ": " + selectedTier.minBusinessDays + "–" + selectedTier.maxBusinessDays + " " + escapeHtml(t(lang, "businessDaysLabel")) +
         "</p>"
       : "";

@@ -9,11 +9,16 @@
 
 import { newId } from "./crypto.js";
 import { HttpError } from "./storage.js";
-import { PHOTO_SPECS, photoRequirementForForm } from "../../../bi-forms-library/engine/lib/photo-specs.js";
+import { PHOTO_SPECS, PRINTABLE_SPECS, photoRequirementForForm } from "../../../bi-forms-library/engine/lib/photo-specs.js";
 
-export { photoRequirementForForm, PHOTO_SPECS };
+export { photoRequirementForForm, PHOTO_SPECS, PRINTABLE_SPECS };
 
-// Customer-facing label of a photo request (fixed, six languages).
+// Customer-facing label of a photo request (fixed, six languages), per size.
+export const PHOTO_LABELS = {
+  "1x1": { en: "1 × 1 inch ID photograph (colour, plain white background)", "zh-CN": "1×1英寸证件照（彩色，纯白背景）", "zh-Hant": "1×1吋證件照（彩色，純白背景）", ko: "1×1인치 증명사진 (컬러, 흰색 배경)", ja: "1×1インチの証明写真（カラー・無地の白背景）", vi: "Ảnh thẻ 1 × 1 inch (ảnh màu, nền trắng trơn)" },
+  "35x45mm": { en: "35 × 45 mm ID photograph (colour, plain white background)", "zh-CN": "35×45毫米证件照（彩色，纯白背景）", "zh-Hant": "35×45毫米證件照（彩色，純白背景）", ko: "35×45mm 증명사진 (컬러, 흰색 배경)", ja: "35×45mmの証明写真（カラー・無地の白背景）", vi: "Ảnh thẻ 35 × 45 mm (ảnh màu, nền trắng trơn)" },
+  staff_confirms: { en: "ID photograph (FIS will confirm the exact size)", "zh-CN": "证件照（FIS 将确认具体尺寸）", "zh-Hant": "證件照（FIS 將確認具體尺寸）", ko: "증명사진 (정확한 크기는 FIS가 확인합니다)", ja: "証明写真（正確なサイズはFISが確認します）", vi: "Ảnh thẻ (FIS sẽ xác nhận kích thước chính xác)" },
+};
 export const PHOTO_LABEL = {
   en: "2 × 2 inch ID photograph (colour, plain white background)",
   "zh-CN": "2×2英寸证件照（彩色，纯白背景）",
@@ -44,14 +49,17 @@ export async function clientLanguage(db, applicationId) {
 /** Creates (once per application and spec) the customer's photo request. */
 export async function createPhotoRequest(db, { applicationId, spec = "2x2", staffEmail = "system:photo-requirement", serviceRequirementId = null }) {
   if (!PHOTO_SPECS[spec]) throw new HttpError(400, "Unknown photograph specification.");
-  const existing = await db.prepare("SELECT id FROM document_requests WHERE application_id = ? AND kind = 'photo' AND photo_spec = ?").bind(applicationId, spec).first();
+  // one photograph request per application and size; a request "size
+  // confirmed by staff" is satisfied by any concrete-size request
+  const existing = await db.prepare("SELECT id FROM document_requests WHERE application_id = ? AND kind = 'photo' AND (photo_spec = ? OR ? = 'staff_confirms' OR photo_spec = 'staff_confirms')").bind(applicationId, spec, spec).first();
   if (existing) return existing.id;
   const lang = await clientLanguage(db, applicationId);
+  const L = spec === "2x2" ? PHOTO_LABEL : PHOTO_LABELS[spec];
   const id = newId();
   await db.prepare(
     `INSERT INTO document_requests (id, application_id, label, requested_by_staff_email, client_visible, label_translated, label_target_language, label_translation_status, service_requirement_id, kind, photo_spec)
      VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, 'photo', ?)`
-  ).bind(id, applicationId, PHOTO_LABEL.en, staffEmail, lang === "en" ? null : PHOTO_LABEL[lang] || null, lang === "en" ? null : lang, lang === "en" ? "not_required" : PHOTO_LABEL[lang] ? "ready" : "pending", serviceRequirementId, spec).run();
+  ).bind(id, applicationId, L.en, staffEmail, lang === "en" ? null : L[lang] || null, lang === "en" ? null : lang, lang === "en" ? "not_required" : L[lang] ? "ready" : "pending", serviceRequirementId, spec).run();
   return id;
 }
 

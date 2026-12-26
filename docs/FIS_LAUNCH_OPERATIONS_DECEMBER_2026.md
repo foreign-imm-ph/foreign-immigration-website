@@ -2,7 +2,7 @@
 
 > **Current state (reconciled 26 Dec 2026):** staging Worker
 > `fis-backend-staging` is the latest deployment of this branch (version in
-> §8), staging D1 schema = migrations **0001–0028** (verified column by
+> §8), staging D1 schema = migrations **0001–0029** (verified column by
 > column against a fresh local apply). Production is at **0001–0022**
 > (verified read-only); the release sequence is in
 > `FIS_PRODUCTION_RELEASE_CHECKLIST_JANUARY_2027.md`. Earlier version IDs in

@@ -172,7 +172,8 @@
         tierHtml =
           "<p><strong>" + escapeHtml(t(lang, "selectedProcessingOptionLabel")) + ":</strong> " + escapeHtml(tierLabel) + "</p>" +
           (snap.minBusinessDays != null && snap.maxBusinessDays != null
-            ? "<p><strong>" + escapeHtml(t(lang, "estimatedProcessingTimeLabel")) + ":</strong> " + snap.minBusinessDays + "–" + snap.maxBusinessDays + " " + escapeHtml(t(lang, "businessDaysLabel")) + "</p>"
+            ? "<p><strong>" + escapeHtml(t(lang, "estimatedProcessingTimeLabel")) + ":</strong> " + snap.minBusinessDays + "–" + snap.maxBusinessDays + " " + escapeHtml(t(lang, "businessDaysLabel")) + "</p>" +
+              (data.service && data.service.processingBasisText ? '<p class="muted" data-processing-basis>' + escapeHtml(data.service.processingBasisText) + "</p>" : "")
             : "") +
           (snap.delivery
             ? "<p>" + escapeHtml(t(lang, snap.delivery.isInternational ? "deliveryInternationalPendingLabel" : "deliveryFreeDomesticLabel")) + "</p>"

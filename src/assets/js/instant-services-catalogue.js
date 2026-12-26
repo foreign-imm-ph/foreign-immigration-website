@@ -57,6 +57,7 @@
       quotedOnEnquiry: "Quoted individually — send an enquiry",
       availableNow: "Available now",
       orderNow: "Order Now",
+      priceFrom: "From", governmentFeesSeparate: "Government fees assessed separately", documentsYouNeed: "Documents you will need",
       chooseFromServices: "{n} services available online — choose yours",
       bookNow: "Book Now",
       sendEnquiry: "Send an Enquiry",
@@ -87,6 +88,7 @@
       quotedOnEnquiry: "单独报价——请提交咨询",
       availableNow: "现已提供",
       orderNow: "立即订购",
+      priceFrom: "起", governmentFeesSeparate: "政府费用另行核定", documentsYouNeed: "所需文件",
       chooseFromServices: "可在线办理 {n} 项服务——请选择",
       bookNow: "立即预约",
       sendEnquiry: "发送咨询",
@@ -117,6 +119,7 @@
       quotedOnEnquiry: "個別報價——請提交諮詢",
       availableNow: "現已提供",
       orderNow: "立即訂購",
+      priceFrom: "起", governmentFeesSeparate: "政府費用另行核定", documentsYouNeed: "所需文件",
       chooseFromServices: "可線上辦理 {n} 項服務——請選擇",
       bookNow: "立即預約",
       sendEnquiry: "傳送查詢",
@@ -147,6 +150,7 @@
       quotedOnEnquiry: "개별 견적 — 문의해 주세요",
       availableNow: "현재 이용 가능",
       orderNow: "지금 주문",
+      priceFrom: "부터", governmentFeesSeparate: "정부 수수료 별도 산정", documentsYouNeed: "필요한 서류",
       chooseFromServices: "온라인으로 신청 가능한 서비스 {n}개 — 선택해 주세요",
       bookNow: "지금 예약",
       sendEnquiry: "문의하기",
@@ -177,6 +181,7 @@
       quotedOnEnquiry: "個別にお見積もりします — お問い合わせください",
       availableNow: "現在ご利用いただけます",
       orderNow: "今すぐ注文",
+      priceFrom: "から", governmentFeesSeparate: "政府手数料は別途算定", documentsYouNeed: "必要な書類",
       chooseFromServices: "オンラインで申し込めるサービスが{n}件あります — お選びください",
       bookNow: "今すぐ予約",
       sendEnquiry: "お問い合わせ",
@@ -207,6 +212,7 @@
       quotedOnEnquiry: "Báo giá riêng — vui lòng gửi yêu cầu",
       availableNow: "Hiện có sẵn",
       orderNow: "Đặt Ngay",
+      priceFrom: "Từ", governmentFeesSeparate: "Phí chính phủ tính riêng", documentsYouNeed: "Giấy tờ cần chuẩn bị",
       chooseFromServices: "Có {n} dịch vụ trực tuyến — vui lòng chọn",
       bookNow: "Đặt Lịch Ngay",
       sendEnquiry: "Gửi Yêu Cầu Tư Vấn",
@@ -351,6 +357,22 @@
     return service.offeringType === "enquiry_service" ? strings.quotedOnEnquiry : strings.priceToBeAnnounced;
   }
 
+  // "Document price: From ₱1,000" (or "₱1,000から" in Japanese/Korean word order)
+  function priceText(service) {
+    var amount = formatPhp(service.totalPhpCentavos);
+    if (!service.priceIsFrom) return amount;
+    return pageLang === "ja" || pageLang === "ko" || pageLang === "zh-CN" || pageLang === "zh-Hant" ? amount + " " + strings.priceFrom : strings.priceFrom + " " + amount;
+  }
+  function cardExtrasHtml(service) {
+    var out = "";
+    if (service.governmentCharges === "assessed_separately") out += '<p class="muted" data-government-fees="assessed_separately">' + escapeHtml(strings.governmentFeesSeparate) + "</p>";
+    if (service.documentGuidance && service.documentGuidance.length) {
+      out += '<details class="instant-service-card__docs" data-document-guidance><summary>' + escapeHtml(strings.documentsYouNeed) + "</summary><ul>" +
+        service.documentGuidance.map(function (d) { return "<li>" + escapeHtml(d.label) + "</li>"; }).join("") + "</ul></details>";
+    }
+    return out;
+  }
+
   function formatPhp(centavos) {
     var pesos = Math.round(Number(centavos) || 0) / 100;
     return "₱" + pesos.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -414,8 +436,8 @@
     card.setAttribute("data-card-type", bookable ? "service" : "document");
 
     var priceLine = service.hasApprovedPrice
-      ? '<p class="instant-service-card__price">' + escapeHtml(service.priceLabel) + ": " + formatPhp(service.totalPhpCentavos) + "</p>"
-      : '<p class="instant-service-card__price instant-service-card__price--tba">' + escapeHtml(priceNote(service)) + "</p>";
+      ? '<p class="instant-service-card__price">' + escapeHtml(service.priceLabel) + ": " + priceText(service) + "</p>" + cardExtrasHtml(service)
+      : '<p class="instant-service-card__price instant-service-card__price--tba">' + escapeHtml(priceNote(service)) + "</p>" + cardExtrasHtml(service);
 
     var primaryAction = service.hasApprovedPrice
       ? '<a class="btn btn-primary btn-sm" href="' + applyUrl(service) + '">' + escapeHtml(bookable ? strings.bookNow : strings.orderNow) + "</a>"
@@ -657,7 +679,7 @@
             // several services under this page: each with its own price and action
             var rows = inCategory.map(function (svc) {
               var act = svc.hasApprovedPrice ? '<a class="btn btn-primary btn-sm" href="' + applyUrl(svc) + '">' + escapeHtml(isBookable(svc) ? strings.bookNow : strings.orderNow) + "</a>" : "";
-              var price = svc.hasApprovedPrice ? escapeHtml(svc.priceLabel) + ": " + formatPhp(svc.totalPhpCentavos) : escapeHtml(priceNote(svc));
+              var price = (svc.hasApprovedPrice ? escapeHtml(svc.priceLabel) + ": " + priceText(svc) : escapeHtml(priceNote(svc))) + cardExtrasHtml(svc);
               return '<li class="instant-service-choice" data-category-service="' + escapeHtml(svc.id) + '"><strong>' + escapeHtml(svc.title) + '</strong><br><span class="muted">' + escapeHtml(svc.shortDescription || "") + '</span><br>' + price + " " + act + "</li>";
             }).join("");
             var listCta = document.createElement("div");
@@ -671,8 +693,8 @@
           var bookable = isBookable(service);
 
           var priceLine = service.hasApprovedPrice
-            ? '<p class="instant-service-card__price">' + escapeHtml(service.priceLabel) + ": " + formatPhp(service.totalPhpCentavos) + "</p>"
-            : '<p class="instant-service-card__price instant-service-card__price--tba">' + escapeHtml(priceNote(service)) + "</p>";
+            ? '<p class="instant-service-card__price">' + escapeHtml(service.priceLabel) + ": " + priceText(service) + "</p>" + cardExtrasHtml(service)
+            : '<p class="instant-service-card__price instant-service-card__price--tba">' + escapeHtml(priceNote(service)) + "</p>" + cardExtrasHtml(service);
           var primaryAction = service.hasApprovedPrice
             ? '<a class="btn btn-primary" href="' + applyUrl(service) + '">' + escapeHtml(bookable ? strings.bookNow : strings.orderNow) + "</a>"
             : "";

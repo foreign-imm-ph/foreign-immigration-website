@@ -30,3 +30,14 @@ test("only the forms whose official text asks for a photograph have a requiremen
     assert.ok(r.checks.includes("whiteBackground") && r.checks.includes("recent3Months"));
   }
 });
+
+test("other sizes print at their exact physical size; 'staff confirms' is never printed as-is", async () => {
+  const mm = (v) => Math.round((v / 25.4) * 72 * 100) / 100;
+  const s35 = PHOTO_SPECS["35x45mm"];
+  const single = await pdfPageSizes(await photoPrintPdf(fakeJpeg(413, 531), s35, { layout: "single" }));
+  assert.deepStrictEqual(single.map((p) => ({ width: Math.round(p.width * 100) / 100, height: Math.round(p.height * 100) / 100 })), [{ width: mm(35), height: mm(45) }]);
+  assert.deepStrictEqual(await pdfPageSizes(await photoPrintPdf(fakeJpeg(300, 300), PHOTO_SPECS["1x1"], { layout: "sheet" })), [{ width: 288, height: 432 }]);
+  assert.strictEqual(PHOTO_SPECS.staff_confirms.confirm, true);
+  assert.ok(!require(path.join(__dirname, "../engine/lib/photo-specs.js")).PRINTABLE_SPECS.includes("staff_confirms"));
+  for (const k of ["2x2", "1x1", "35x45mm"]) assert.strictEqual(Math.round(PHOTO_SPECS[k].printPx / PHOTO_SPECS[k].widthIn), 300);
+});

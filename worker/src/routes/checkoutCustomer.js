@@ -357,7 +357,7 @@ export async function handleGetOrderReceipt(request, env, orderId) {
     reference: application ? application.reference : order.id,
     createdAt: order.created_at,
     customerName: client.full_name,
-    service: shaped ? { title: shaped.title, priceLabel: shaped.priceLabel, offeringType: shaped.offeringType, governmentCharges: shaped.governmentCharges } : null,
+    service: shaped ? { title: shaped.title, priceLabel: shaped.priceLabel, offeringType: shaped.offeringType, governmentCharges: shaped.governmentCharges, processingBasis: shaped.processingBasis, processingBasisText: shaped.processingBasisText } : null,
     postPurchaseInstructions: service ? ((await postPurchaseInstructions(env.DB, service.id, client.preferred_communication_language || "en")) || {}).text || null : null,
     priceSnapshot: order.price_snapshot_json ? publicPriceSnapshot(JSON.parse(order.price_snapshot_json)) : null,
     payment: {

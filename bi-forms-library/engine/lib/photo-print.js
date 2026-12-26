@@ -19,15 +19,16 @@ async function photoPrintPdf(jpegBytes, spec, { layout = "sheet", label = "" } =
     page.drawImage(img, { x: 0, y: 0, width: w, height: h });
     return doc.save();
   }
+  // as many copies as fit a 4 x 6 inch sheet (max 2 x 3), cut guides at each edge
   const page = doc.addPage([4 * 72, 6 * 72]);
   const font = await doc.embedFont(StandardFonts.Helvetica);
-  const gap = 0; // photos abut; cut along the guides
-  const x0 = (4 * 72 - 2 * w - gap) / 2, y0 = 6 * 72 - 0.5 * 72 - 2 * h - gap;
-  for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) page.drawImage(img, { x: x0 + c * (w + gap), y: y0 + r * (h + gap), width: w, height: h });
+  const cols = Math.max(1, Math.min(2, Math.floor((4 * 72) / w))), rows = Math.max(1, Math.min(3, Math.floor((6 * 72 - 90) / h)));
+  const x0 = (4 * 72 - cols * w) / 2, y0 = 6 * 72 - 0.5 * 72 - rows * h;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) page.drawImage(img, { x: x0 + c * w, y: y0 + r * h, width: w, height: h });
   const grey = rgb(0.55, 0.55, 0.55);
-  for (const x of [x0, x0 + w, x0 + 2 * w]) { page.drawLine({ start: { x, y: y0 - 14 }, end: { x, y: y0 - 4 }, thickness: 0.5, color: grey }); page.drawLine({ start: { x, y: y0 + 2 * h + 4 }, end: { x, y: y0 + 2 * h + 14 }, thickness: 0.5, color: grey }); }
-  for (const y of [y0, y0 + h, y0 + 2 * h]) { page.drawLine({ start: { x: x0 - 14, y }, end: { x: x0 - 4, y }, thickness: 0.5, color: grey }); page.drawLine({ start: { x: x0 + 2 * w + 4, y }, end: { x: x0 + 2 * w + 14, y }, thickness: 0.5, color: grey }); }
-  page.drawText(`Print at 100% (actual size) on 4 x 6 in paper. Each photo: ${spec.label}.`, { x: 14, y: 30, size: 7, font, color: grey });
+  for (let c = 0; c <= cols; c++) { const x = x0 + c * w; page.drawLine({ start: { x, y: y0 - 14 }, end: { x, y: y0 - 4 }, thickness: 0.5, color: grey }); page.drawLine({ start: { x, y: y0 + rows * h + 4 }, end: { x, y: y0 + rows * h + 14 }, thickness: 0.5, color: grey }); }
+  for (let r = 0; r <= rows; r++) { const y = y0 + r * h; page.drawLine({ start: { x: x0 - 14, y }, end: { x: x0 - 4, y }, thickness: 0.5, color: grey }); page.drawLine({ start: { x: x0 + cols * w + 4, y }, end: { x: x0 + cols * w + 14, y }, thickness: 0.5, color: grey }); }
+  page.drawText(`Print at 100% (actual size) on 4 x 6 in paper. Each photo: ${spec.label.replace(/×/g, 'x')}.`, { x: 14, y: 30, size: 7, font, color: grey });
   if (label) page.drawText(label.slice(0, 90), { x: 14, y: 18, size: 7, font, color: grey });
   return doc.save();
 }

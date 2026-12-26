@@ -61,16 +61,17 @@ export async function postPurchaseInstructions(db, serviceId, lang) {
 
 // Staff Portal section on the catalogue entry page.
 export function requirementsSectionHtml(serviceId, reqs, i18nByLang) {
-  const list = reqs.map((r) => `<li data-service-requirement="${r.id}"${r.active ? "" : ' class="muted"'}>${r.kind === "photo" ? "📷 " : ""}${escapeHtml(r.label_en)}${REQUIREMENT_LANGS.filter((l) => r.labels[l]).length ? ` <span class="muted">(${REQUIREMENT_LANGS.filter((l) => r.labels[l]).join(", ")})</span>` : ' <span class="muted">(English only — other languages get a staff-translated draft)</span>'}${r.active ? "" : " — inactive"}
+  const list = reqs.map((r) => `<li data-service-requirement="${r.id}"${r.active ? "" : ' class="muted"'}>${r.kind === "photo" ? `📷 [${escapeHtml(r.photo_spec || "2x2")}] ` : ""}${escapeHtml(r.label_en)}${REQUIREMENT_LANGS.filter((l) => r.labels[l]).length ? ` <span class="muted">(${REQUIREMENT_LANGS.filter((l) => r.labels[l]).join(", ")})</span>` : ' <span class="muted">(English only — other languages get a staff-translated draft)</span>'}${r.active ? "" : " — inactive"}
       <form method="POST" action="/staff/instant-services/catalogue/${serviceId}/requirements/${r.id}/toggle" class="inline"><button type="submit" class="secondary">${r.active ? "Deactivate" : "Reactivate"}</button></form></li>`).join("");
   const langInputs = REQUIREMENT_LANGS.map((l) => `<label>${l} <input type="text" name="label_${l}" maxlength="200"></label>`).join("");
   const instr = ["en", ...REQUIREMENT_LANGS].map((l) => `<label>${l}${i18nByLang[l] ? "" : " (no listing in this language yet — saved once it exists)"}<textarea name="instructions_${l}" rows="3" maxlength="2000">${escapeHtml((i18nByLang[l] && i18nByLang[l].post_purchase_instructions) || "")}</textarea></label>`).join("");
   return `<div class="card" data-service-requirements>
     <h2>H. Supporting documents required</h2>
-    <p class="muted">Each becomes a document request in the customer's portal as soon as the order starts. They never block purchase or payment. Enter only owner-approved requirements.</p>
+    <p class="muted">Each becomes a document request in the customer's portal as soon as the order starts. They never block purchase or payment. For an enquiry-only service they are shown as guidance only — nothing is requested until FIS takes the case on. Enter only owner-approved requirements.</p>
     ${list ? `<ul>${list}</ul>` : '<p class="muted">None configured.</p>'}
     <form method="POST" action="/staff/instant-services/catalogue/${serviceId}/requirements">
-      <label>Kind <select name="kind"><option value="">Supporting document</option><option value="photo">2 × 2 inch ID photograph (FIS prepares and prints it — complimentary)</option></select></label>
+      <label>Kind <select name="kind"><option value="">Supporting document</option><option value="photo:2x2">ID photograph 2 × 2 inch (FIS prepares and prints it — complimentary)</option><option value="photo:1x1">ID photograph 1 × 1 inch (complimentary)</option><option value="photo:35x45mm">ID photograph 35 × 45 mm (complimentary)</option><option value="photo:staff_confirms">ID photograph — size confirmed by FIS staff per case (complimentary)</option></select></label>
+      <p class="muted">An automated form that already requires a photograph (NTSP, CGAF-003; IRD04 when staff decide) requests it itself — do not add it again here.</p>
       <label>Requirement (English) <input type="text" name="label_en" required maxlength="200"></label>
       <details><summary>Approved translations (optional)</summary>${langInputs}</details>
       <label>Order <input type="number" name="displayOrder" value="${reqs.length * 10 + 10}"></label>

@@ -10,7 +10,7 @@ import { findOrCreateDraftOrder, startOrderApplication } from "../src/lib/checko
 import { createSubmission, transitionStatus, getSubmissionById } from "../src/lib/biForms.js";
 import { computeReadiness } from "../src/lib/biFormReadiness.js";
 import { getFormConfig } from "../src/lib/biFormEngine.js";
-import { jpegSize, withJfifDpi } from "../src/lib/photos.js";
+import { jpegSize, withJfifDpi, createPhotoRequest } from "../src/lib/photos.js";
 
 let keypair, restoreFetch;
 beforeAll(async () => { keypair = await generateTestAccessKeypair(); restoreFetch = mockAccessJwksEndpoint(env.CF_ACCESS_TEAM_DOMAIN, keypair.jwks); });
@@ -146,5 +146,35 @@ describe("staff preparation, approval, replacement and print", () => {
     const out = withJfifDpi(noApp0, 300);
     expect([out[13], (out[14] << 8) | out[15]]).toEqual([1, 300]);
     expect(jpegSize(out)).toEqual({ width: 600, height: 600 });
+  });
+});
+
+describe("photograph sizes other than 2 x 2", () => {
+  it("a 'size confirmed by FIS staff' request: staff choose the size; the crop and print follow it; no size, no save", async () => {
+    const staff = await createTestStaff();
+    const service = await createTestCheckoutService({ offeringType: "document_manual", biFormId: "" });
+    const client = await createTestClient();
+    const order = await findOrCreateDraftOrder(env.DB, { clientId: client.id, serviceId: service.id });
+    const { applicationId } = await startOrderApplication(env.DB, order, service);
+    const reqId = await createPhotoRequest(env.DB, { applicationId, spec: "staff_confirms", staffEmail: staff.email });
+    const cookie = await createSessionCookieFor(client);
+    const orig = new Uint8Array(500); orig.set(fakeJpeg(1500, 2000));
+    await worker.fetch(new Request(`${SITE_ORIGIN}/api/applications/${applicationId}/documents?documentRequestId=${reqId}`, { method: "POST", headers: { Origin: SITE_ORIGIN, Cookie: cookie, "X-Filename": "fictional.jpg" }, body: orig }), env);
+    const doc = await env.DB.prepare("SELECT * FROM documents WHERE document_request_id = ?").bind(reqId).first();
+    const base = `/staff/applications/${applicationId}/photos/${reqId}`;
+    const page = await (await staffRequest(`${base}?size=35x45mm`, staff)).text();
+    expect(page).toContain("data-photo-size-choice");
+    expect(page).toContain("var PX=413");
+    // no size chosen -> refused
+    expect((await staffRequest(`${base}/prepare`, staff, { method: "POST", json: { sourceDocumentId: doc.id, imageJpeg: dataUrl(fakeJpeg(413, 531)), crop: { x: 0, y: 0, w: 1000, h: 1286 }, adjustments: {} } })).status).toBe(400);
+    // square image for a 35 x 45 mm photograph -> wrong proportions
+    expect((await staffRequest(`${base}/prepare`, staff, { method: "POST", json: { spec: "35x45mm", sourceDocumentId: doc.id, imageJpeg: dataUrl(fakeJpeg(413, 413)), crop: { x: 0, y: 0, w: 1000, h: 1000 }, adjustments: {} } })).status).toBe(400);
+    const ok = await staffRequest(`${base}/prepare`, staff, { method: "POST", json: { spec: "35x45mm", sourceDocumentId: doc.id, imageJpeg: dataUrl(fakeJpeg(413, 531)), crop: { x: 0, y: 0, w: 1000, h: 1286 }, adjustments: {} } });
+    expect(ok.status).toBe(201);
+    expect((await ok.json()).meetsPrintResolution).toBe(true);
+    const prep = await env.DB.prepare("SELECT spec, width_px, height_px, effective_dpi FROM photo_preparations WHERE document_request_id = ?").bind(reqId).first();
+    expect(prep).toEqual({ spec: "35x45mm", width_px: 413, height_px: 531, effective_dpi: 300 });
+    // the page now prepares at the chosen size
+    expect(await (await staffRequest(base, staff)).text()).toContain("var PX=413");
   });
 });

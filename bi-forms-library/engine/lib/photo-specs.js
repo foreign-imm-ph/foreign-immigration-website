@@ -4,9 +4,17 @@
 // ask for no photograph -- there is no universal photo requirement.
 // Dependency-free so the Worker and the browser can share it.
 
+// printPx / printPxH: pixels at printDpi for the physical size (never
+// exceeded, never upscaled to). "staff_confirms": the service or form asks
+// for an ID photograph whose size FIS confirms per case -- staff choose the
+// size when preparing it.
 const PHOTO_SPECS = {
-  "2x2": { key: "2x2", label: "2 × 2 inch (51 × 51 mm)", widthIn: 2, heightIn: 2, printDpi: 300, printPx: 600 },
+  "2x2": { key: "2x2", label: "2 × 2 inch (51 × 51 mm)", widthIn: 2, heightIn: 2, printDpi: 300, printPx: 600, printPxH: 600 },
+  "1x1": { key: "1x1", label: "1 × 1 inch (25 × 25 mm)", widthIn: 1, heightIn: 1, printDpi: 300, printPx: 300, printPxH: 300 },
+  "35x45mm": { key: "35x45mm", label: "35 × 45 mm (passport style)", widthIn: 35 / 25.4, heightIn: 45 / 25.4, printDpi: 300, printPx: 413, printPxH: 531 },
+  staff_confirms: { key: "staff_confirms", label: "Size confirmed by FIS staff", confirm: true },
 };
+const PRINTABLE_SPECS = Object.keys(PHOTO_SPECS).filter((k) => !PHOTO_SPECS[k].confirm);
 
 // when: "always" -- every application needs it; "staff_determines" -- only
 // in the circumstances the form states (staff decide from the case, the
@@ -66,4 +74,4 @@ function photoRequirementForForm(biFormId) {
 // bounds, in percent of the original.
 const ADJUSTMENT_LIMITS = { brightness: [90, 115], contrast: [90, 115], saturate: [85, 110] };
 
-module.exports = { PHOTO_SPECS, FORM_PHOTO_REQUIREMENTS, DIGITAL_PREPARATION_CONFIRMATION, CHECK_LABELS, ADJUSTMENT_LIMITS, photoRequirementForForm };
+module.exports = { PHOTO_SPECS, PRINTABLE_SPECS, FORM_PHOTO_REQUIREMENTS, DIGITAL_PREPARATION_CONFIRMATION, CHECK_LABELS, ADJUSTMENT_LIMITS, photoRequirementForForm };

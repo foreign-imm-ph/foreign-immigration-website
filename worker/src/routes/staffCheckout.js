@@ -8,6 +8,8 @@
 import { staffPage, escapeHtml } from "../lib/staffHtml.js";
 import { HttpError, streamObject, sniffContentType } from "../lib/storage.js";
 import { logAudit } from "../lib/db.js";
+import { materialTerms, invalidateApprovalIfTermsChanged } from "../lib/checkout.js";
+import { PHOTO_SPECS, photoRequirementForForm } from "../lib/photos.js";
 import { newId, newToken, sha256Hex } from "../lib/crypto.js";
 import { centavosToPhpString, phpStringToCentavos } from "../lib/money.js";
 import { sendInstantServicesVerification, sendPaymentConfirmation } from "../lib/email.js";
@@ -882,12 +884,15 @@ function serviceConfigFields(current, form = null) {
   const customerPriceLabel = form ? String(form.get("customerPriceLabel") || "") : current.customerPriceLabel;
   const displayOrder = form ? String(form.get("displayOrder") || "0") : current.displayOrder;
   const supportsDelivery = form ? form.get("supportsDelivery") === "on" : current.supportsDelivery;
-  return `${offeringTypeField(offeringType)}
+  const processingBasis = form ? String(form.get("processingBasis") || "") : current.processingBasis || "";
+  const basisField = `<label for="processingBasis">What the processing time covers (shown to customers)</label>
+    <select name="processingBasis" id="processingBasis"><option value="">— not stated —</option>${Object.entries(PROCESSING_BASIS_LABELS).map(([k, v]) => `<option value="${k}"${k === processingBasis ? " selected" : ""}>${escapeHtml(v)}</option>`).join("")}</select>`;
+  return `${offeringTypeField(offeringType)}${basisField}
     <label for="serviceSlug">Service slug (matches the existing public service pages)</label>
     <input type="text" name="serviceSlug" id="serviceSlug" value="${escapeHtml(serviceSlug || "")}" required>
     <label for="biFormId">BI Form ID</label>
     <input type="text" name="biFormId" id="biFormId" value="${escapeHtml(biFormId || "")}">
-    <p class="muted">Required, and must be a BI Form ID with an approved Forms Library configuration, only for "Automated document order." For a staff-processed order this is just a free-text reference code (optional). Not used for a bookable service.</p>
+    <p class="muted">Required, and must be a BI Form ID with an approved Forms Library configuration, only for "Automated document order." For staff-prepared and enquiry-only services it is kept as the service's official-form reference (optional). Changing the offering type keeps it; only clearing this field removes it. Not used for a bookable service.</p>
     <label for="serviceGroup">Service group (optional — groups related offerings/packages together, e.g. "airport-vip")</label>
     <input type="text" name="serviceGroup" id="serviceGroup" value="${escapeHtml(serviceGroup || "")}">
     <label for="customerPriceLabel">Customer-facing price label (optional — defaults to "Document price" or "Service price")</label>
@@ -1181,11 +1186,13 @@ export async function viewService(env, staff, serviceId) {
     customerPriceLabel: service.customer_price_label || "",
     displayOrder: service.display_order,
     supportsDelivery: !!service.supports_delivery,
+    processingBasis: service.processing_basis || "",
   };
 
   return staffPage(
     `Catalogue: ${service.service_slug}`,
     `<h1>${escapeHtml(service.service_slug)}</h1>
+     ${service.approval_invalidated_at && !service.approved_at ? `<div class="card readiness-tag--blocking" data-approval-cleared><p><strong>Approval cleared — not on sale.</strong> ${escapeHtml(service.approval_invalidated_reason || "")} (${escapeHtml(service.approval_invalidated_by || "")}, ${escapeHtml(service.approval_invalidated_at)}). An administrator must approve the current terms before this offering can be activated again. Orders already placed keep the price and terms they were bought on.</p></div>` : ""}
      ${collapsibleSection({ id: "approval", title: "F. Approval & Publication", open: true, badgeHtml: approvalSectionBadge(service), bodyHtml: approvalSectionBody(service, staff, serviceId) })}
      <form method="POST" action="/staff/instant-services/catalogue/${serviceId}">
        ${catalogueFormSections({ offeringType: service.offering_type, configCurrent, tierService: service, components, i18nByLang, serviceId })}
@@ -1197,7 +1204,8 @@ export async function viewService(env, staff, serviceId) {
          <label><input type="radio" name="governmentCharges" value="included" style="width:auto"${(service.government_charges || "included") === "included" ? " checked" : ""}> Included in the price (all-inclusive — customers see "Listed prices include applicable government fees")</label><br>
          <label><input type="radio" name="governmentCharges" value="assessed_separately" style="width:auto"${service.government_charges === "assessed_separately" ? " checked" : ""}> Assessed separately by BI (customers are told before buying; FIS later sends a separate, itemised payment request from the application page)</label><br>
          <button type="submit">Save</button></form></div>
-     ${requirementsSectionHtml(serviceId, await listRequirements(env.DB, serviceId), i18nByLang)}`,
+     ${requirementsSectionHtml(serviceId, await listRequirements(env.DB, serviceId), i18nByLang)}
+     ${translationVerificationCard(serviceId, i18nByLang)}`,
     staff.email
   );
 }
@@ -1212,9 +1220,18 @@ export async function addRequirementHandler(request, env, staff, serviceId) {
   const labels = {};
   for (const l of REQUIREMENT_LANGS) { const v = String(form.get(`label_${l}`) || "").trim().slice(0, 200); if (v) labels[l] = v; }
   const id = newId();
-  const kind = form.get("kind") === "photo" ? "photo" : null;
+  const kindValue = String(form.get("kind") || "");
+  const kind = kindValue.startsWith("photo") ? "photo" : null;
+  const spec = kind ? kindValue.split(":")[1] || "2x2" : null;
+  if (kind && !PHOTO_SPECS[spec]) throw new HttpError(400, "Unknown photograph size.");
+  if (kind) {
+    const svc = await getServiceById(env.DB, serviceId);
+    const formPhoto = svc.bi_form_id ? photoRequirementForForm(svc.bi_form_id) : null;
+    if (formPhoto && formPhoto.spec !== spec) throw new HttpError(400, `${svc.bi_form_id} itself requires a ${formPhoto.spec} photograph — a ${spec} requirement would contradict it.`);
+    if (formPhoto && formPhoto.when === "always") throw new HttpError(400, `${svc.bi_form_id} already requests this photograph automatically — it is not added twice.`);
+  }
   await env.DB.prepare("INSERT INTO checkout_service_requirements (id, service_id, label_en, labels_json, display_order, created_by_staff_email, kind, photo_spec) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-    .bind(id, serviceId, labelEn, JSON.stringify(labels), Number(form.get("displayOrder")) || 0, staff.email, kind, kind ? "2x2" : null).run();
+    .bind(id, serviceId, labelEn, JSON.stringify(labels), Number(form.get("displayOrder")) || 0, staff.email, kind, spec).run();
   await logAudit(env.DB, { actorType: "staff", actorIdOrEmail: staff.email, action: "added_service_requirement", targetTable: "checkout_services", targetId: serviceId, metadata: JSON.stringify({ requirement: id }) });
   return redirectTo(request, `/staff/instant-services/catalogue/${serviceId}`);
 }
@@ -1227,14 +1244,66 @@ export async function toggleRequirementHandler(request, env, staff, serviceId, r
   return redirectTo(request, `/staff/instant-services/catalogue/${serviceId}`);
 }
 
+async function logApprovalCleared(db, email, serviceId, before, changed) {
+  await logAudit(db, { actorType: "staff", actorIdOrEmail: email, action: "cleared_catalogue_approval_after_terms_change", targetTable: "checkout_services", targetId: serviceId,
+    metadata: JSON.stringify({ changed, previousApproval: { by: before.approvedBy, at: before.approvedAt, status: before.status } }) });
+}
+
+const PROCESSING_BASIS_LABELS = {
+  fis_preparation: "FIS preparation only (BI processing not included)",
+  fis_preparation_and_filing: "FIS preparation and filing (BI processing after filing not included)",
+  appointment_arrangement: "Arranging the appointment",
+  complete_fulfilment: "Complete service, start to finish",
+  government_dependent: "Depends on BI processing (estimate only)",
+};
+
+// Language rows: publication vs linguistic verification, side by side.
+function translationVerificationCard(serviceId, i18nByLang) {
+  const rows = CANONICAL_LANGUAGES.filter((l) => i18nByLang[l]).map((l) => {
+    const r = i18nByLang[l];
+    const verified = r.linguistic_verification === "native_speaker_verified";
+    const SOURCE_LABELS = { original: "original", owner_approved_ai: "AI, approved by the owner", professional: "professional translator", machine: "automatic translation (not reviewed)", staff_edited: "edited by staff" };
+    const source = SOURCE_LABELS[r.translation_source] || r.translation_source || (r.auto_generated ? SOURCE_LABELS.machine : l === "en" ? "original" : "not recorded");
+    return `<tr data-translation-lang="${l}"><td>${escapeHtml(LANGUAGE_LABELS[l] || l)}</td>
+      <td>${r.translation_status === "ready" && !r.needs_review ? "published" : r.needs_review ? "held — needs review" : escapeHtml(r.translation_status || "")}</td>
+      <td>${escapeHtml(source)}</td>
+      <td data-linguistic-verification="${verified ? "native_speaker_verified" : "unverified"}">${verified ? `native-speaker verified by ${escapeHtml(r.linguistic_verified_by || "")}${r.linguistic_verified_at ? ` on ${escapeHtml(r.linguistic_verified_at)}` : ""}` : "not native-speaker verified"}</td>
+      <td>${l === "en" ? "" : verified
+        ? `<form method="POST" action="/staff/instant-services/catalogue/${serviceId}/translations/${l}/verification" class="inline"><input type="hidden" name="verification" value="unverified"><button class="secondary" type="submit">Withdraw</button></form>`
+        : `<form method="POST" action="/staff/instant-services/catalogue/${serviceId}/translations/${l}/verification" class="inline"><input type="hidden" name="verification" value="native_speaker_verified"><input type="text" name="verifiedBy" placeholder="Native speaker's name" required maxlength="120" style="width:12rem"> <button class="secondary" type="submit">Record verification</button></form>`}</td></tr>`;
+  }).join("");
+  return `<div class="card" data-translation-verification><h2>Translation status</h2>
+    <p class="muted">Publication and linguistic verification are separate. Owner-approved AI translations can be published; they stay "not native-speaker verified" until a native speaker has checked them and staff record who did.</p>
+    <table><thead><tr><th>Language</th><th>Publication</th><th>Source</th><th>Linguistic verification</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+export async function saveTranslationVerificationHandler(request, env, staff, serviceId, lang) {
+  const form = await request.formData();
+  const denied = adminOnlyResponse(staff);
+  if (denied) return denied;
+  if (!CANONICAL_LANGUAGES.includes(lang) || lang === "en") return notFound();
+  const verification = String(form.get("verification") || "");
+  const by = String(form.get("verifiedBy") || "").trim().slice(0, 120);
+  if (verification === "native_speaker_verified" && !by) throw new HttpError(400, "Enter the native speaker who verified this translation.");
+  if (!["native_speaker_verified", "unverified"].includes(verification)) throw new HttpError(400, "Unknown verification state.");
+  const res = await env.DB.prepare(`UPDATE checkout_service_i18n SET linguistic_verification = ?, linguistic_verified_by = ?, linguistic_verified_at = CASE WHEN ? = 'native_speaker_verified' THEN datetime('now') END WHERE service_id = ? AND lang = ?`)
+    .bind(verification, verification === "native_speaker_verified" ? by : null, verification, serviceId, lang).run();
+  if (!res.meta.changes) return notFound();
+  await logAudit(env.DB, { actorType: "staff", actorIdOrEmail: staff.email, action: "recorded_translation_verification", targetTable: "checkout_service_i18n", targetId: `${serviceId}:${lang}`, metadata: JSON.stringify({ verification, by: verification === "native_speaker_verified" ? by : null }) });
+  return redirectTo(request, `/staff/instant-services/catalogue/${serviceId}`);
+}
+
 export async function saveGovernmentChargesHandler(request, env, staff, serviceId) {
   const form = await request.formData();
   const denied = adminOnlyResponse(staff);
   if (denied) return denied;
   const v = String(form.get("governmentCharges") || "");
   if (!["included", "assessed_separately"].includes(v)) throw new HttpError(400, "Choose how government charges are presented.");
+  const before = await materialTerms(env.DB, serviceId);
   await env.DB.prepare("UPDATE checkout_services SET government_charges = ?, updated_at = datetime('now') WHERE id = ?").bind(v, serviceId).run();
-  await logAudit(env.DB, { actorType: "staff", actorIdOrEmail: staff.email, action: "updated_government_charges_presentation", targetTable: "checkout_services", targetId: serviceId, metadata: JSON.stringify({ governmentCharges: v }) });
+  const invalidated = await invalidateApprovalIfTermsChanged(env.DB, serviceId, before, staff.email, "Government charges changed in the Staff Portal");
+  await logAudit(env.DB, { actorType: "staff", actorIdOrEmail: staff.email, action: "updated_government_charges_presentation", targetTable: "checkout_services", targetId: serviceId, metadata: JSON.stringify({ governmentCharges: v, approvalCleared: invalidated }) });
+  if (invalidated) await logApprovalCleared(env.DB, staff.email, serviceId, before, invalidated);
   return redirectTo(request, `/staff/instant-services/catalogue/${serviceId}`);
 }
 
@@ -1301,11 +1370,14 @@ export async function updateServiceHandler(request, env, staff, serviceId) {
 
     const tiers = usesProcessingTiers(offeringType) ? withSection("tiers", () => parseProcessingTiersFromForm(form)) : null;
     const components = tiers ? null : withSection("components", () => parsePriceComponentsFromForm(form));
+    const before = await materialTerms(env.DB, serviceId);
 
     await updateServiceMeta(env.DB, serviceId, {
       serviceSlug,
+      // the official-form association is kept unless staff clear it themselves
       biFormId: biFormId || "",
       offeringType,
+      processingBasis: form.has("processingBasis") ? String(form.get("processingBasis") || "") : undefined,
       serviceGroup: String(form.get("serviceGroup") || "").trim() || null,
       customerPriceLabel: String(form.get("customerPriceLabel") || "").trim() || null,
       supportsDelivery: form.get("supportsDelivery") === "on",
@@ -1318,7 +1390,9 @@ export async function updateServiceHandler(request, env, staff, serviceId) {
     }
     await saveLanguageContent(env.DB, serviceId, form);
     await ensureServiceTranslations(env, serviceId);
-    await logAudit(env.DB, { actorType: "staff", actorIdOrEmail: staff.email, action: "updated_instant_services_catalogue_entry", targetTable: "checkout_services", targetId: serviceId });
+    const invalidated = await invalidateApprovalIfTermsChanged(env.DB, serviceId, before, staff.email, "Edited in the Staff Portal");
+    await logAudit(env.DB, { actorType: "staff", actorIdOrEmail: staff.email, action: "updated_instant_services_catalogue_entry", targetTable: "checkout_services", targetId: serviceId, metadata: invalidated ? JSON.stringify({ approvalCleared: invalidated }) : null });
+    if (invalidated) await logApprovalCleared(env.DB, staff.email, serviceId, before, invalidated);
 
     return redirectTo(request, `/staff/instant-services/catalogue/${serviceId}`);
   } catch (err) {

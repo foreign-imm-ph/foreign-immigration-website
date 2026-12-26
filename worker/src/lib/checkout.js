@@ -260,6 +260,41 @@ export async function getPriceComponents(db, serviceId) {
 // by checkout_price_history) -- this function is the one place that
 // deliberately narrows what a customer-facing route is handed, so no
 // future customer route can leak the breakdown by accident.
+const PRICE_LABELS = {
+  en: { document: "Document price", service: "Service price", enquiry: "Quoted on enquiry" },
+  "zh-CN": { document: "文件价格", service: "服务价格", enquiry: "咨询后报价" },
+  "zh-Hant": { document: "文件價格", service: "服務價格", enquiry: "諮詢後報價" },
+  ko: { document: "서류 가격", service: "서비스 가격", enquiry: "문의 후 견적" },
+  ja: { document: "書類の料金", service: "サービス料金", enquiry: "お問い合わせ後にお見積もり" },
+  vi: { document: "Giá hồ sơ", service: "Giá dịch vụ", enquiry: "Báo giá sau khi tư vấn" },
+};
+export function localizedPriceLabel(offeringType, lang) {
+  const t = PRICE_LABELS[lang] || PRICE_LABELS.en;
+  return offeringType === "enquiry_service" ? t.enquiry : DOCUMENT_OFFERING_TYPES.includes(offeringType) ? t.document : t.service;
+}
+
+export const PROCESSING_BASES = ["fis_preparation", "fis_preparation_and_filing", "appointment_arrangement", "complete_fulfilment", "government_dependent"];
+const PROCESSING_BASIS_TEXT = {
+  en: { fis_preparation: "Business days for FIS to prepare your documents. Bureau of Immigration processing is not included.", fis_preparation_and_filing: "Business days for FIS to prepare and file your application. Bureau of Immigration processing after filing is not included.", appointment_arrangement: "Business days for FIS to arrange your appointment. The appointment date depends on availability.", complete_fulfilment: "Business days for the complete service, from FIS preparation to completion.", government_dependent: "Estimate only — the result depends on Bureau of Immigration processing times, which FIS does not control." },
+  "zh-CN": { fis_preparation: "FIS 准备文件所需的工作日。不包括移民局的办理时间。", fis_preparation_and_filing: "FIS 准备并递交申请所需的工作日。不包括递交后移民局的办理时间。", appointment_arrangement: "FIS 安排预约所需的工作日。预约日期视名额而定。", complete_fulfilment: "完成整项服务所需的工作日，从 FIS 准备到办结。", government_dependent: "仅为估计——结果取决于移民局的办理时间，FIS 无法控制。" },
+  "zh-Hant": { fis_preparation: "FIS 準備文件所需的工作日。不包括移民局的辦理時間。", fis_preparation_and_filing: "FIS 準備並遞交申請所需的工作日。不包括遞交後移民局的辦理時間。", appointment_arrangement: "FIS 安排預約所需的工作日。預約日期視名額而定。", complete_fulfilment: "完成整項服務所需的工作日，從 FIS 準備到辦結。", government_dependent: "僅為估計——結果取決於移民局的辦理時間，FIS 無法控制。" },
+  ko: { fis_preparation: "FIS가 서류를 준비하는 데 걸리는 영업일입니다. 출입국관리청 처리 기간은 포함되지 않습니다.", fis_preparation_and_filing: "FIS가 신청서를 준비하고 접수하는 데 걸리는 영업일입니다. 접수 후 출입국관리청 처리 기간은 포함되지 않습니다.", appointment_arrangement: "FIS가 예약을 잡는 데 걸리는 영업일입니다. 예약 날짜는 가능 여부에 따라 달라집니다.", complete_fulfilment: "FIS 준비부터 완료까지 전체 서비스에 걸리는 영업일입니다.", government_dependent: "예상치일 뿐입니다 — 결과는 FIS가 통제할 수 없는 출입국관리청 처리 기간에 따라 달라집니다." },
+  ja: { fis_preparation: "FISが書類を準備するまでの営業日数です。入国管理局での処理期間は含まれません。", fis_preparation_and_filing: "FISが申請書を準備して提出するまでの営業日数です。提出後の入国管理局での処理期間は含まれません。", appointment_arrangement: "FISが予約を手配するまでの営業日数です。予約日は空き状況によります。", complete_fulfilment: "FISの準備から完了までのサービス全体の営業日数です。", government_dependent: "目安です — 結果はFISが管理できない入国管理局の処理期間によって異なります。" },
+  vi: { fis_preparation: "Số ngày làm việc để FIS chuẩn bị hồ sơ. Không bao gồm thời gian xử lý của Cục Di trú.", fis_preparation_and_filing: "Số ngày làm việc để FIS chuẩn bị và nộp hồ sơ. Không bao gồm thời gian Cục Di trú xử lý sau khi nộp.", appointment_arrangement: "Số ngày làm việc để FIS sắp xếp lịch hẹn. Ngày hẹn tùy thuộc vào lịch trống.", complete_fulfilment: "Số ngày làm việc cho toàn bộ dịch vụ, từ khi FIS chuẩn bị đến khi hoàn tất.", government_dependent: "Chỉ là ước tính — kết quả phụ thuộc vào thời gian xử lý của Cục Di trú, FIS không kiểm soát được." },
+};
+export function localizedProcessingBasis(basis, lang) {
+  return ((PROCESSING_BASIS_TEXT[lang] || PROCESSING_BASIS_TEXT.en)[basis]) || null;
+}
+
+async function documentGuidanceFor(db, serviceId, lang) {
+  const { results } = await db.prepare("SELECT kind, photo_spec, label_en, labels_json FROM checkout_service_requirements WHERE service_id = ? AND active = 1 ORDER BY display_order, created_at").bind(serviceId).all();
+  return (results || []).map((r) => {
+    let labels = {};
+    try { labels = JSON.parse(r.labels_json || "{}"); } catch { /* ignore */ }
+    return { kind: r.kind === "photo" ? "photo" : "document", photoSpec: r.photo_spec || null, label: (lang !== "en" && labels[lang]) || r.label_en };
+  });
+}
+
 async function shapeServiceForCustomer(db, service, lang) {
   const i18n = await getServiceI18n(db, service.id, lang);
   const components = await getPriceComponents(db, service.id);
@@ -286,12 +321,24 @@ async function shapeServiceForCustomer(db, service, lang) {
     shortDescription: i18n ? i18n.short_description : "",
     eligibilityText: i18n ? i18n.eligibility_text : "",
     noticesText: i18n ? i18n.notices_text : null,
-    priceLabel: service.customer_price_label || defaultPriceLabel(service.offering_type),
+    // in the page's language: the service's own label for that language,
+    // else (English pages) the staff label, else the standard label
+    priceLabel: (i18n && i18n.lang === lang && i18n.price_label) || (lang === "en" && service.customer_price_label) || localizedPriceLabel(service.offering_type, lang),
+    // Express and Regular at different prices: the card price is a "from" price
+    priceIsFrom: usesTiers && new Set(processingTiers.map((t) => t.totalPhpCentavos)).size > 1,
     hasApprovedPrice: usesTiers ? !!cheapestTier : hasApprovedPrice(components),
     totalPhpCentavos: usesTiers ? (cheapestTier ? cheapestTier.totalPhpCentavos : 0) : sumCentavos(components),
     usesProcessingTiers: usesTiers,
     processingTiers,
     governmentCharges: service.government_charges || "included",
+    // what the business-day range measures, and what Express accelerates
+    processingBasis: service.processing_basis || null,
+    processingBasisText: service.processing_basis ? localizedProcessingBasis(service.processing_basis, lang) : null,
+    processingNote: i18n ? i18n.processing_note || null : null,
+    expressNote: i18n ? i18n.express_note || null : null,
+    regularNote: i18n ? i18n.regular_note || null : null,
+    // supporting documents (guidance before purchase or enquiry; nothing is uploaded here)
+    documentGuidance: await documentGuidanceFor(db, service.id, lang),
   };
 }
 
@@ -555,8 +602,12 @@ export async function createService(db, { serviceSlug, biFormId, offeringType = 
   return getServiceById(db, id);
 }
 
-export async function updateServiceMeta(db, serviceId, { serviceSlug, biFormId, offeringType = "document_automated", serviceGroup, customerPriceLabel, supportsDelivery, displayOrder }) {
+export async function updateServiceMeta(db, serviceId, { serviceSlug, biFormId, offeringType = "document_automated", serviceGroup, customerPriceLabel, supportsDelivery, displayOrder, processingBasis }) {
   await validateBiFormId(offeringType, biFormId);
+  if (processingBasis !== undefined) {
+    if (processingBasis && !PROCESSING_BASES.includes(processingBasis)) throw new HttpError(400, "Unknown processing basis");
+    await db.prepare("UPDATE checkout_services SET processing_basis = ? WHERE id = ?").bind(processingBasis || null, serviceId).run();
+  }
   await db
     .prepare(
       `UPDATE checkout_services SET service_slug = ?, bi_form_id = ?, offering_type = ?, service_group = ?, customer_price_label = ?, supports_delivery = ?, display_order = ?, updated_at = datetime('now') WHERE id = ?`
@@ -633,6 +684,49 @@ export async function setOfferingStatus(db, serviceId, status, staffEmail) {
 }
 
 // ---------------------------------------------------------------------
+// Approval control. An approval covers the commercial terms as they were
+// when it was given. A direct Staff Portal change to any of these terms
+// on an approved offering clears the approval and takes the offering off
+// sale (ready_for_review, inactive) until an administrator approves the
+// new terms. Orders already placed keep their own price snapshot.
+// ---------------------------------------------------------------------
+const MATERIAL_SERVICE_COLUMNS = {
+  offering_type: "offering type", bi_form_id: "official form", government_charges: "government charges", supports_delivery: "delivery",
+  processing_basis: "processing basis",
+  express_enabled: "Express on/off", express_price_php_centavos: "Express price", express_min_business_days: "Express minimum days", express_max_business_days: "Express maximum days",
+  regular_enabled: "Regular on/off", regular_price_php_centavos: "Regular price", regular_min_business_days: "Regular minimum days", regular_max_business_days: "Regular maximum days",
+};
+export async function materialTerms(db, serviceId) {
+  const s = await getServiceById(db, serviceId);
+  if (!s) return null;
+  const terms = {};
+  for (const c of Object.keys(MATERIAL_SERVICE_COLUMNS)) terms[c] = s[c] === undefined ? null : s[c] === "" ? null : s[c];
+  terms.government_charges = s.government_charges || "included";
+  const comps = await getPriceComponents(db, serviceId);
+  terms.price_components = JSON.stringify(comps.map((c) => [c.component_type, c.label, c.amount_php_centavos]));
+  const en = await db.prepare("SELECT title, short_description, eligibility_text FROM checkout_service_i18n WHERE service_id = ? AND lang = 'en'").bind(serviceId).first();
+  terms.scope_text = en ? JSON.stringify([en.title, en.short_description, en.eligibility_text]) : null;
+  return { approved: !!s.approved_at, approvedAt: s.approved_at, approvedBy: s.approved_by_staff_email, status: s.offering_status, terms };
+}
+const TERM_LABELS = { ...MATERIAL_SERVICE_COLUMNS, price_components: "price components", scope_text: "English title, description or eligibility (service scope)" };
+
+// Compares the terms before and after a staff change; on an approved
+// offering a difference clears the approval. Returns the list of changed
+// terms when the approval was cleared, otherwise null.
+export async function invalidateApprovalIfTermsChanged(db, serviceId, before, staffEmail, context) {
+  if (!before || !before.approved) return null;
+  const after = await materialTerms(db, serviceId);
+  const changed = Object.keys(before.terms).filter((k) => String(before.terms[k] ?? "") !== String(after.terms[k] ?? "")).map((k) => TERM_LABELS[k] || k);
+  if (!changed.length) return null;
+  const reason = `${context}: ${changed.join(", ")} changed after approval by ${before.approvedBy} on ${before.approvedAt}`.slice(0, 500);
+  await db.prepare(`UPDATE checkout_services SET approved_at = NULL, approved_by_staff_email = NULL, active = 0,
+      offering_status = CASE WHEN offering_status IN ('approved', 'active') THEN 'ready_for_review' ELSE offering_status END,
+      approval_invalidated_at = datetime('now'), approval_invalidated_by = ?, approval_invalidated_reason = ?, updated_at = datetime('now') WHERE id = ?`)
+    .bind(staffEmail, reason, serviceId).run();
+  return changed;
+}
+
+// ---------------------------------------------------------------------
 // Price history -- append-only archive, written every time staff saves a
 // price change (not every read). "View the current price / view
 // historical prices / identify the staff member / date and time /
@@ -705,7 +799,12 @@ export async function upsertServiceI18n(db, serviceId, lang, { title, shortDescr
          title = excluded.title, short_description = excluded.short_description,
          eligibility_text = excluded.eligibility_text, notices_text = excluded.notices_text,
          auto_generated = 0, source_hash = excluded.source_hash, translation_status = 'ready', generated_at = NULL,
-         field_hashes_json = excluded.field_hashes_json, needs_review = 0, review_changed_fields = NULL`
+         field_hashes_json = excluded.field_hashes_json, needs_review = 0, review_changed_fields = NULL,
+         -- changed text is no longer the text a native speaker verified
+         translation_source = CASE WHEN checkout_service_i18n.title IS excluded.title AND checkout_service_i18n.short_description IS excluded.short_description AND checkout_service_i18n.eligibility_text IS excluded.eligibility_text AND checkout_service_i18n.notices_text IS excluded.notices_text THEN checkout_service_i18n.translation_source WHEN excluded.lang = 'en' THEN 'original' ELSE 'staff_edited' END,
+         linguistic_verification = CASE WHEN checkout_service_i18n.title IS excluded.title AND checkout_service_i18n.short_description IS excluded.short_description AND checkout_service_i18n.eligibility_text IS excluded.eligibility_text AND checkout_service_i18n.notices_text IS excluded.notices_text THEN checkout_service_i18n.linguistic_verification ELSE 'unverified' END,
+         linguistic_verified_by = CASE WHEN checkout_service_i18n.title IS excluded.title AND checkout_service_i18n.short_description IS excluded.short_description AND checkout_service_i18n.eligibility_text IS excluded.eligibility_text AND checkout_service_i18n.notices_text IS excluded.notices_text THEN checkout_service_i18n.linguistic_verified_by END,
+         linguistic_verified_at = CASE WHEN checkout_service_i18n.title IS excluded.title AND checkout_service_i18n.short_description IS excluded.short_description AND checkout_service_i18n.eligibility_text IS excluded.eligibility_text AND checkout_service_i18n.notices_text IS excluded.notices_text THEN checkout_service_i18n.linguistic_verified_at END`
     )
     .bind(serviceId, lang, title, shortDescription, eligibilityText, noticesText || null, sourceHash, fieldHashesJson)
     .run();

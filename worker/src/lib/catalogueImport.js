@@ -15,7 +15,11 @@ import { HttpError } from "./storage.js";
 import { OFFERING_TYPES, PROCESSING_TIERS, usesProcessingTiers, ENQUIRY_OFFERING_TYPE, getServiceById } from "./checkout.js";
 import { KNOWN_BI_FORM_IDS } from "./biFormEngine.js";
 import { SERVICE_SLUGS } from "../routes/enquiries.js";
-import { PHOTO_SPECS } from "../../../bi-forms-library/engine/lib/photo-specs.js";
+import { PHOTO_SPECS, photoRequirementForForm } from "../../../bi-forms-library/engine/lib/photo-specs.js";
+import { PROCESSING_BASES } from "./checkout.js";
+
+const TRANSLATION_SOURCES = ["original", "owner_approved_ai", "professional", "machine_unreviewed"];
+const VERIFICATION = ["unverified", "native_speaker_verified"];
 
 export const IMPORT_FORMAT_VERSION = 1;
 export const LANGS = ["en", "zh-CN", "zh-Hant", "ko", "ja", "vi"];
@@ -36,17 +40,27 @@ function priceToCentavos(v) {
 }
 
 /** Normalises and validates one service; returns { svc, errors, warnings }. */
-function checkService(raw, idx) {
+// cur: the service's current state (null for a new service) -- an omitted
+// biFormId keeps the existing association; only an explicit "" clears it.
+function checkService(raw, idx, cur = null) {
   const errors = [], warnings = [];
   const where = `services[${idx}]${raw && raw.id ? ` (${raw.id})` : ""}`;
   if (!raw || typeof raw !== "object") return { svc: null, errors: [`${where}: not an object`], warnings };
-  const svc = { id: raw.id, serviceSlug: raw.serviceSlug, offeringType: raw.offeringType, biFormId: raw.biFormId || "", serviceGroup: raw.serviceGroup || null, customerPriceLabel: raw.customerPriceLabel || null, supportsDelivery: !!raw.supportsDelivery, governmentCharges: raw.governmentCharges || "included", displayOrder: Number.isInteger(raw.displayOrder) ? raw.displayOrder : 0, tiers: null, components: null, content: {}, requirements: [] };
+  const currentForm = cur ? cur.service.bi_form_id || "" : "";
+  const svc = { id: raw.id, serviceSlug: raw.serviceSlug, offeringType: raw.offeringType, biFormId: raw.biFormId === undefined || raw.biFormId === null ? currentForm : String(raw.biFormId).trim(), processingBasis: raw.processingBasis === undefined ? (cur ? cur.service.processing_basis || null : null) : raw.processingBasis || null, serviceGroup: raw.serviceGroup || null, customerPriceLabel: raw.customerPriceLabel || null, supportsDelivery: !!raw.supportsDelivery, governmentCharges: raw.governmentCharges || "included", displayOrder: Number.isInteger(raw.displayOrder) ? raw.displayOrder : 0, tiers: null, components: null, content: {}, requirements: [] };
   if (!/^[a-z0-9][a-z0-9-]{2,63}$/.test(String(raw.id || ""))) errors.push("id: 3–64 lowercase letters, digits or hyphens (stable service ID)");
   if (!SERVICE_SLUGS.has(raw.serviceSlug)) errors.push(`serviceSlug: "${raw.serviceSlug}" is not a website service category (${[...SERVICE_SLUGS].join(", ")})`);
   if (!OFFERING_TYPES.includes(raw.offeringType)) errors.push(`offeringType: one of ${OFFERING_TYPES.join(", ")}`);
+  // official-form association: required (and automated) for automated
+  // documents; kept as the service's form reference for staff-prepared and
+  // enquiry-only services; never silently dropped
   if (raw.offeringType === "document_automated" && !KNOWN_BI_FORM_IDS.includes(svc.biFormId)) errors.push(`biFormId: "${svc.biFormId}" is not an automated form (${KNOWN_BI_FORM_IDS.join(", ")})`);
-  if (raw.offeringType !== "document_automated" && svc.biFormId) warnings.push("biFormId is ignored for offerings that are not automated documents");
-  if (raw.offeringType !== "document_automated") svc.biFormId = "";
+  if (raw.offeringType === "bookable_service" && svc.biFormId) { warnings.push(`biFormId "${svc.biFormId}" is not used by bookings and is not stored`); svc.biFormId = ""; }
+  if (["document_manual", "fixed_price_service", "enquiry_service"].includes(raw.offeringType) && svc.biFormId && !KNOWN_BI_FORM_IDS.includes(svc.biFormId)) warnings.push(`biFormId "${svc.biFormId}" is kept as a reference code (not one of the automated forms)`);
+  if (currentForm && svc.biFormId !== currentForm) warnings.push(svc.biFormId ? `official form changes ${currentForm} → ${svc.biFormId}` : `official form ${currentForm} will be removed (biFormId is "") — omit biFormId to keep it`);
+  if (cur && cur.service.offering_type !== raw.offeringType && currentForm && svc.biFormId === currentForm) warnings.push(`offering type changes ${cur.service.offering_type} → ${raw.offeringType}; the form association ${currentForm} is kept`);
+  if (svc.processingBasis && !PROCESSING_BASES.includes(svc.processingBasis)) errors.push(`processingBasis: one of ${PROCESSING_BASES.join(", ")}`);
+  if (!svc.processingBasis && usesProcessingTiers(raw.offeringType)) warnings.push(`processingBasis missing — customers are not told what the business days cover (${PROCESSING_BASES.join(" / ")})`);
   if (raw.displayOrder !== undefined && !Number.isInteger(raw.displayOrder)) errors.push("displayOrder must be a whole number");
   if (!["included", "assessed_separately"].includes(svc.governmentCharges)) errors.push('governmentCharges: "included" (all-inclusive price) or "assessed_separately"');
   if (svc.governmentCharges === "assessed_separately" && raw.offeringType === ENQUIRY_OFFERING_TYPE) warnings.push("governmentCharges is not shown for enquiry-only offerings");
@@ -87,14 +101,28 @@ function checkService(raw, idx) {
   // six-language content
   const content = raw.content || {};
   for (const lang of Object.keys(content)) if (!LANGS.includes(lang)) errors.push(`content.${lang}: unsupported language (${LANGS.join(", ")})`);
+  const missingSource = [];
   for (const lang of LANGS) {
     const c = content[lang];
     if (!c) { if (lang === "en") errors.push("content.en is required"); else warnings.push(`content.${lang} missing — that language will show no translated listing until it is added`); continue; }
     for (const f of ["title", "shortDescription", "eligibilityText"]) if (!isStr(c[f], f === "title" ? 200 : 2000)) errors.push(`content.${lang}.${f} is required`);
     if (c.noticesText !== undefined && c.noticesText !== null && !isStr(c.noticesText, 2000)) errors.push(`content.${lang}.noticesText must be text`);
     if (c.postPurchaseInstructions !== undefined && c.postPurchaseInstructions !== null && !isStr(c.postPurchaseInstructions, 2000)) errors.push(`content.${lang}.postPurchaseInstructions must be text`);
-    svc.content[lang] = { title: (c.title || "").trim(), shortDescription: (c.shortDescription || "").trim(), eligibilityText: (c.eligibilityText || "").trim(), noticesText: c.noticesText ? c.noticesText.trim() : null, postPurchaseInstructions: c.postPurchaseInstructions ? c.postPurchaseInstructions.trim() : null };
+    for (const f of ["priceLabel", "processingNote", "expressNote", "regularNote"]) if (c[f] !== undefined && c[f] !== null && !isStr(c[f], f === "priceLabel" ? 60 : 1000)) errors.push(`content.${lang}.${f} must be text`);
+    const source = c.translationSource || (lang === "en" ? "original" : null);
+    if (source && !TRANSLATION_SOURCES.includes(source)) errors.push(`content.${lang}.translationSource: one of ${TRANSLATION_SOURCES.join(", ")}`);
+    if (lang !== "en" && !c.translationSource) missingSource.push(lang);
+    const verification = c.linguisticVerification || "unverified";
+    if (!VERIFICATION.includes(verification)) errors.push(`content.${lang}.linguisticVerification: unverified or native_speaker_verified`);
+    if (verification === "native_speaker_verified" && !isStr(c.linguisticVerifiedBy, 120)) errors.push(`content.${lang}.linguisticVerifiedBy is required when native_speaker_verified (who verified it)`);
+    if (source === "machine_unreviewed") errors.push(`content.${lang}: unreviewed machine translation cannot be imported for publication — the owner must approve it first (owner_approved_ai)`);
+    const trim = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
+    svc.content[lang] = { title: (c.title || "").trim(), shortDescription: (c.shortDescription || "").trim(), eligibilityText: (c.eligibilityText || "").trim(), noticesText: trim(c.noticesText), postPurchaseInstructions: trim(c.postPurchaseInstructions),
+      priceLabel: trim(c.priceLabel), processingNote: trim(c.processingNote), expressNote: trim(c.expressNote), regularNote: trim(c.regularNote),
+      translationSource: source, linguisticVerification: verification, linguisticVerifiedBy: verification === "native_speaker_verified" ? trim(c.linguisticVerifiedBy) : null };
   }
+  if (missingSource.length) warnings.push(`translationSource missing for ${missingSource.join(", ")} — recorded as unknown provenance (use owner_approved_ai, professional or original)`);
+  if (svc.tiers && svc.tiers.express && svc.tiers.express.enabled && content.en && !content.en.expressNote) warnings.push("content.en.expressNote missing — say what Express actually accelerates (e.g. FIS preparation only)");
   if (content.en && !content.en.postPurchaseInstructions && raw.offeringType !== ENQUIRY_OFFERING_TYPE) warnings.push("content.en.postPurchaseInstructions missing — customers get no 'what happens next' text");
 
   // supporting documents
@@ -102,11 +130,18 @@ function checkService(raw, idx) {
     const kind = (r && r.kind) || "document";
     if (!["document", "photo"].includes(kind)) errors.push(`requirements[${i}].kind: document or photo`);
     if (kind === "photo" && !PHOTO_SPECS[(r && r.photoSpec) || "2x2"]) errors.push(`requirements[${i}].photoSpec: ${Object.keys(PHOTO_SPECS).join(", ")}`);
+    // the automated form's own photograph rule governs (no duplicate or contradictory request)
+    const formPhoto = kind === "photo" && svc.biFormId ? photoRequirementForForm(svc.biFormId) : null;
+    if (formPhoto && ((r && r.photoSpec) || "2x2") !== formPhoto.spec) errors.push(`requirements[${i}]: ${svc.biFormId} itself requires a ${formPhoto.spec} photograph — a ${(r && r.photoSpec) || "2x2"} requirement would contradict it`);
+    else if (formPhoto && formPhoto.when === "always") warnings.push(`requirements[${i}]: ${svc.biFormId} already requires this photograph — the customer receives one request (not stored twice)`);
+    else if (formPhoto && formPhoto.when === "staff_determines") warnings.push(`requirements[${i}]: ${svc.biFormId} needs a photograph only if ${formPhoto.condition}; this makes it required for every order of this service`);
     const label = (r && r.label) || {};
     if (!isStr(label.en, 200)) errors.push(`requirements[${i}].label.en is required`);
     for (const l of Object.keys(label)) if (!LANGS.includes(l)) errors.push(`requirements[${i}].label.${l}: unsupported language`);
+    if (formPhoto && formPhoto.when === "always" && ((r && r.photoSpec) || "2x2") === formPhoto.spec) return;
     svc.requirements.push({ kind: kind === "photo" ? "photo" : null, photoSpec: kind === "photo" ? (r.photoSpec || "2x2") : null, labelEn: (label.en || "").trim(), labels: Object.fromEntries(Object.entries(label).filter(([l, v]) => l !== "en" && isStr(v, 200)).map(([l, v]) => [l, v.trim()])) });
   });
+  if (raw.offeringType === ENQUIRY_OFFERING_TYPE && svc.requirements.length) warnings.push("requirements on an enquiry-only service are shown as guidance; customers upload nothing to enquire");
   return { svc, errors, warnings };
 }
 
@@ -132,6 +167,7 @@ function describeChanges(svc, cur) {
   if (s.service_slug !== svc.serviceSlug) out.push(`category ${s.service_slug} → ${svc.serviceSlug}`);
   if ((s.bi_form_id || "") !== svc.biFormId) out.push(`form ${s.bi_form_id || "—"} → ${svc.biFormId || "—"}`);
   if ((s.government_charges || "included") !== svc.governmentCharges) out.push(`government charges ${s.government_charges || "included"} → ${svc.governmentCharges}`);
+  if ((s.processing_basis || null) !== (svc.processingBasis || null)) out.push(`processing basis ${s.processing_basis || "—"} → ${svc.processingBasis || "—"}`);
   if (svc.tiers) for (const t of PROCESSING_TIERS) {
     const a = { e: !!s[`${t}_enabled`], p: s[`${t}_price_php_centavos`], mn: s[`${t}_min_business_days`], mx: s[`${t}_max_business_days`] };
     const b = svc.tiers[t];
@@ -144,7 +180,8 @@ function describeChanges(svc, cur) {
   }
   const en = cur.i18n.find((r) => r.lang === "en");
   if (!en || en.title !== svc.content.en.title || en.short_description !== svc.content.en.shortDescription || en.eligibility_text !== svc.content.en.eligibilityText) out.push("English content");
-  const langs = LANGS.filter((l) => l !== "en" && svc.content[l] && JSON.stringify(cur.i18n.find((r) => r.lang === l)?.title) !== JSON.stringify(svc.content[l].title));
+  const sameLang = (l) => { const r = cur.i18n.find((x) => x.lang === l); const c = svc.content[l]; return r && r.title === c.title && r.short_description === c.shortDescription && r.eligibility_text === c.eligibilityText && (r.notices_text || null) === c.noticesText && (r.post_purchase_instructions || null) === c.postPurchaseInstructions && (r.price_label || null) === c.priceLabel && (r.processing_note || null) === c.processingNote && (r.express_note || null) === c.expressNote && (r.regular_note || null) === c.regularNote && (r.translation_source || null) === c.translationSource && (r.linguistic_verification || "unverified") === c.linguisticVerification; };
+  const langs = LANGS.filter((l) => svc.content[l] && !sameLang(l) && (l !== "en" || !out.includes("English content")));
   if (langs.length) out.push(`content: ${langs.join(", ")}`);
   const reqBefore = cur.requirements.filter((r) => r.active).map((r) => `${r.kind || ""}:${r.label_en}`).join("|");
   const reqAfter = svc.requirements.map((r) => `${r.kind || ""}:${r.labelEn}`).join("|");
@@ -166,7 +203,9 @@ export async function validateImport(db, text) {
   const existingTitles = new Map(((await db.prepare("SELECT service_id, title FROM checkout_service_i18n WHERE lang = 'en'").all()).results || []).map((r) => [r.title.trim().toLowerCase(), r.service_id]));
   const existingForms = ((await db.prepare("SELECT id, bi_form_id FROM checkout_services WHERE offering_type = 'document_automated' AND offering_status != 'archived'").all()).results || []);
   for (let i = 0; i < list.length && i < MAX_SERVICES; i++) {
-    const { svc, errors, warnings } = checkService(list[i], i);
+    const rawId = list[i] && typeof list[i].id === "string" && /^[a-z0-9][a-z0-9-]{2,63}$/.test(list[i].id) ? list[i].id : null;
+    const cur = rawId ? await currentState(db, rawId) : null;
+    const { svc, errors, warnings } = checkService(list[i], i, cur);
     const row = { index: i, id: svc && svc.id, title: svc && svc.content.en ? svc.content.en.title : null, errors, warnings, action: "create", changes: [] };
     if (svc && svc.id) {
       if (seenId.has(svc.id)) errors.push(`duplicate id — also services[${seenId.get(svc.id)}]`); else seenId.set(svc.id, i);
@@ -181,7 +220,6 @@ export async function validateImport(db, text) {
         const other = existingForms.find((f) => f.bi_form_id === svc.biFormId && f.id !== svc.id);
         if (other) warnings.push(`existing service ${other.id} already uses form ${svc.biFormId}`);
       }
-      const cur = await currentState(db, svc.id);
       if (cur) {
         if (!UPDATABLE.includes(cur.service.offering_status)) { row.action = "blocked"; errors.push(`existing service is "${cur.service.offering_status}" — approved or live offerings are changed on their own catalogue page (set it to draft or paused first)`); }
         else {
@@ -217,20 +255,21 @@ export async function applyImport(db, importId, staffEmail) {
   const stmts = [], snapshot = { created: [], updated: [] };
   const reason = `Catalogue import ${importId.slice(0, 8)} (${imp.filename})`;
   for (const raw of v.payload.services) {
-    const { svc } = checkService(raw, 0);
-    const cur = await currentState(db, svc.id);
+    const cur = await currentState(db, raw.id);
+    const { svc } = checkService(raw, 0, cur);
     const row = v.rows.find((r) => r.id === svc.id);
     if (row.action === "unchanged") continue;
     if (cur) {
       snapshot.updated.push({ id: svc.id, service: cur.service, i18n: cur.i18n, components: cur.components, requirements: cur.requirements.map((r) => ({ id: r.id, active: r.active })) });
       // inactive draft; an earlier approval no longer covers the imported details
-      stmts.push(db.prepare(`UPDATE checkout_services SET service_slug = ?, bi_form_id = ?, offering_type = ?, service_group = ?, customer_price_label = ?, supports_delivery = ?, display_order = ?, government_charges = ?,
-          offering_status = 'draft', active = 0, approved_at = NULL, approved_by_staff_email = NULL, updated_at = datetime('now') WHERE id = ?`)
-        .bind(svc.serviceSlug, svc.biFormId, svc.offeringType, svc.serviceGroup, svc.customerPriceLabel, svc.supportsDelivery ? 1 : 0, svc.displayOrder, svc.governmentCharges, svc.id));
+      stmts.push(db.prepare(`UPDATE checkout_services SET service_slug = ?, bi_form_id = ?, offering_type = ?, service_group = ?, customer_price_label = ?, supports_delivery = ?, display_order = ?, government_charges = ?, processing_basis = ?,
+          offering_status = 'draft', active = 0, approved_at = NULL, approved_by_staff_email = NULL,
+          approval_invalidated_at = datetime('now'), approval_invalidated_by = ?, approval_invalidated_reason = ?, updated_at = datetime('now') WHERE id = ?`)
+        .bind(svc.serviceSlug, svc.biFormId, svc.offeringType, svc.serviceGroup, svc.customerPriceLabel, svc.supportsDelivery ? 1 : 0, svc.displayOrder, svc.governmentCharges, svc.processingBasis, staffEmail, cur.service.approved_at ? reason : null, svc.id));
     } else {
       snapshot.created.push(svc.id);
-      stmts.push(db.prepare(`INSERT INTO checkout_services (id, service_slug, bi_form_id, offering_type, service_group, customer_price_label, supports_delivery, display_order, government_charges, active, offering_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'draft')`)
-        .bind(svc.id, svc.serviceSlug, svc.biFormId, svc.offeringType, svc.serviceGroup, svc.customerPriceLabel, svc.supportsDelivery ? 1 : 0, svc.displayOrder, svc.governmentCharges));
+      stmts.push(db.prepare(`INSERT INTO checkout_services (id, service_slug, bi_form_id, offering_type, service_group, customer_price_label, supports_delivery, display_order, government_charges, processing_basis, active, offering_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'draft')`)
+        .bind(svc.id, svc.serviceSlug, svc.biFormId, svc.offeringType, svc.serviceGroup, svc.customerPriceLabel, svc.supportsDelivery ? 1 : 0, svc.displayOrder, svc.governmentCharges, svc.processingBasis));
     }
     if (svc.tiers) {
       const t = svc.tiers;
@@ -251,11 +290,18 @@ export async function applyImport(db, importId, staffEmail) {
     for (const lang of LANGS) {
       const c = svc.content[lang];
       if (!c) continue;
-      stmts.push(db.prepare(`INSERT INTO checkout_service_i18n (service_id, lang, title, short_description, eligibility_text, notices_text, post_purchase_instructions, auto_generated, translation_status, needs_review)
-          VALUES (?, ?, ?, ?, ?, ?, ?, 0, 'ready', 0)
+      // published (translation_status 'ready'); provenance and native-speaker
+      // verification recorded separately -- never implied by publication
+      stmts.push(db.prepare(`INSERT INTO checkout_service_i18n (service_id, lang, title, short_description, eligibility_text, notices_text, post_purchase_instructions, price_label, processing_note, express_note, regular_note,
+            translation_source, linguistic_verification, linguistic_verified_by, linguistic_verified_at, auto_generated, translation_status, needs_review)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 'native_speaker_verified' THEN datetime('now') END, 0, 'ready', 0)
           ON CONFLICT(service_id, lang) DO UPDATE SET title = excluded.title, short_description = excluded.short_description, eligibility_text = excluded.eligibility_text,
-            notices_text = excluded.notices_text, post_purchase_instructions = excluded.post_purchase_instructions, auto_generated = 0, translation_status = 'ready', generated_at = NULL, needs_review = 0, review_changed_fields = NULL`)
-        .bind(svc.id, lang, c.title, c.shortDescription, c.eligibilityText, c.noticesText, c.postPurchaseInstructions));
+            notices_text = excluded.notices_text, post_purchase_instructions = excluded.post_purchase_instructions, price_label = excluded.price_label, processing_note = excluded.processing_note,
+            express_note = excluded.express_note, regular_note = excluded.regular_note, translation_source = excluded.translation_source, linguistic_verification = excluded.linguistic_verification,
+            linguistic_verified_by = excluded.linguistic_verified_by, linguistic_verified_at = excluded.linguistic_verified_at,
+            auto_generated = 0, translation_status = 'ready', generated_at = NULL, needs_review = 0, review_changed_fields = NULL`)
+        .bind(svc.id, lang, c.title, c.shortDescription, c.eligibilityText, c.noticesText, c.postPurchaseInstructions, c.priceLabel, c.processingNote, c.expressNote, c.regularNote,
+          c.translationSource, c.linguisticVerification, c.linguisticVerifiedBy, c.linguisticVerification));
     }
     // supporting documents: earlier ones deactivated (kept for existing requests), the file's set added
     stmts.push(db.prepare("UPDATE checkout_service_requirements SET active = 0, updated_at = datetime('now') WHERE service_id = ? AND active = 1").bind(svc.id));
@@ -327,12 +373,14 @@ export async function exportCatalogue(db) {
   for (const s of services || []) {
     const st = await currentState(db, s.id);
     const content = {};
-    for (const r of st.i18n) content[r.lang] = { title: r.title, shortDescription: r.short_description, eligibilityText: r.eligibility_text, ...(r.notices_text ? { noticesText: r.notices_text } : {}), ...(r.post_purchase_instructions ? { postPurchaseInstructions: r.post_purchase_instructions } : {}) };
+    for (const r of st.i18n) content[r.lang] = { title: r.title, shortDescription: r.short_description, eligibilityText: r.eligibility_text, ...(r.notices_text ? { noticesText: r.notices_text } : {}), ...(r.post_purchase_instructions ? { postPurchaseInstructions: r.post_purchase_instructions } : {}),
+      ...(r.price_label ? { priceLabel: r.price_label } : {}), ...(r.processing_note ? { processingNote: r.processing_note } : {}), ...(r.express_note ? { expressNote: r.express_note } : {}), ...(r.regular_note ? { regularNote: r.regular_note } : {}),
+      ...(r.translation_source ? { translationSource: r.translation_source } : {}), linguisticVerification: r.linguistic_verification || "unverified", ...(r.linguistic_verified_by ? { linguisticVerifiedBy: r.linguistic_verified_by } : {}) };
     const tier = (t) => ({ enabled: !!s[`${t}_enabled`], price: s[`${t}_price_php_centavos`] === null ? null : (s[`${t}_price_php_centavos`] / 100).toFixed(2), minBusinessDays: s[`${t}_min_business_days`], maxBusinessDays: s[`${t}_max_business_days`] });
     out.push({
       id: s.id, serviceSlug: s.service_slug, offeringType: s.offering_type, ...(s.bi_form_id ? { biFormId: s.bi_form_id } : {}),
       ...(s.service_group ? { serviceGroup: s.service_group } : {}), ...(s.customer_price_label ? { customerPriceLabel: s.customer_price_label } : {}),
-      supportsDelivery: !!s.supports_delivery, governmentCharges: s.government_charges || "included", displayOrder: s.display_order,
+      supportsDelivery: !!s.supports_delivery, governmentCharges: s.government_charges || "included", ...(s.processing_basis ? { processingBasis: s.processing_basis } : {}), displayOrder: s.display_order,
       ...(usesProcessingTiers(s.offering_type) ? { processing: { express: tier("express"), regular: tier("regular") } } : s.offering_type === ENQUIRY_OFFERING_TYPE ? {} : { priceComponents: st.components.map((c) => ({ type: c.component_type, label: c.label, amount: (c.amount_php_centavos / 100).toFixed(2) })) }),
       content,
       requirements: st.requirements.filter((r) => r.active).map((r) => ({ kind: r.kind === "photo" ? "photo" : "document", ...(r.kind === "photo" ? { photoSpec: r.photo_spec || "2x2" } : {}), label: { en: r.label_en, ...JSON.parse(r.labels_json || "{}") } })),

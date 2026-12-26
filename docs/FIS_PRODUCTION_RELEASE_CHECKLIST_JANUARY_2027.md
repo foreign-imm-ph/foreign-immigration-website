@@ -11,7 +11,7 @@ rollback, was rehearsed end to end on isolated rehearsal infrastructure on
 
 | Item | Production now |
 |---|---|
-| D1 `fis-backend` migrations | `d1_migrations` records **0001–0022**; schema check confirms it: production lacks exactly the columns that 0023–0028 add, nothing extra |
+| D1 `fis-backend` migrations | `d1_migrations` records **0001–0022**; schema check confirms it: production lacks exactly the columns that 0023–0029 add, nothing extra |
 | Data | 4 clients, 7 enquiries, 3 orders, 3 payment requests, 3 BI-form submissions, 1 staff account |
 | Catalogue | 20 services, **none active**; `svc-bi-clearance` and `svc-travel-records` paused with owner-set prices; 18 drafts without prices |
 | QR Ph payment settings | **never configured** (no settings history) |
@@ -20,7 +20,7 @@ rollback, was rehearsed end to end on isolated rehearsal infrastructure on
 | R2 `fis-bi-forms-library` | 21 originals; the 14 automated forms' originals are **byte-identical** to the verified copies; **no `backgrounds/` or `staff-backgrounds/`** (28 objects to upload) |
 | Site | GitHub Pages from `main` (`deploy.yml`, `npm run build`, API `https://api.foreignimmigration.ph`); `main` = `8050afd`, fast-forwardable to the release commit |
 
-Staging (for comparison): schema = 0001–0028 exactly (applied directly;
+Staging (for comparison): schema = 0001–0029 exactly (applied directly;
 staging's `d1_migrations` is empty by design), Worker and Pages current,
 42 private assets verified by SHA-256.
 
@@ -34,8 +34,9 @@ staging's `d1_migrations` is empty by design), Worker and Pages current,
 | 0026 | application photographs |
 | 0027 | catalogue imports |
 | 0028 | per-service government-charge presentation (default "included") |
+| 0029 | catalogue terms: processing basis, per-language price label and Express/Regular notes, translation provenance and native-speaker verification, approval-invalidation record |
 
-Command (production records its migrations, so this applies 0023→0028 in
+Command (production records its migrations, so this applies 0023→0029 in
 order): `npx wrangler d1 migrations apply fis-backend --remote` (from
 `worker/`), after the backup in C.
 
@@ -46,7 +47,7 @@ order): `npx wrangler d1 migrations apply fis-backend --remote` (from
    bookmark) and `npx wrangler d1 export fis-backend --remote --output <private path>`
    — keep the export outside the repository (contains customer data).
 3. **Migrations**: list pending (`npx wrangler d1 migrations list fis-backend --remote`
-   → expect 0023–0028), apply, then re-run the schema comparison (expect zero
+   → expect 0023–0029), apply, then re-run the schema comparison (expect zero
    missing columns). Rehearsed: 3 s, data preserved.
 4. **Private R2 assets**: upload the 14 `backgrounds/<form>.png` and 14
    `staff-backgrounds/<form>.png` to `fis-bi-forms-library` from the private
@@ -66,6 +67,9 @@ order): `npx wrangler d1 migrations apply fis-backend --remote` (from
      validity, office details, representatives;
    - Email Log → *Send test email* (confirms Resend delivery from
      `portal@foreignimmigration.ph`);
+   - Before the window: dry-run the final catalogue file
+     (`node scripts/catalogue-dry-run.mjs <file> --baseline <read-only snapshot>`,
+     see I) — zero errors required.
    - Catalogue → Import the owner-approved catalogue → preview → apply →
      approve and activate the launch services one by one (rehearsed at 48
      services: preview 6 s, atomic apply 11 s on real D1). For each service
@@ -111,7 +115,13 @@ petitioner signature never blocks customers (by design).
    export (20 existing service IDs): purchase mechanism, exact Express/Regular
    prices and business-day ranges (or fixed prices), supporting documents,
    post-purchase instructions and six-language content per service. Any
-   Express tier that is not offered must be `"enabled": false`.
+   Express tier that is not offered must be `"enabled": false`. New fields
+   (I): `processingBasis` per document service, `expressNote` where Express
+   speeds up only part of the work, `translationSource` per language (and
+   `linguisticVerifiedBy` only where a native speaker actually checked the
+   text), per-language `priceLabel` where the standard label does not fit,
+   `photoSpec` sizes other than 2 × 2 where a service needs them. The file must
+   pass the dry run with zero errors.
 2. **Existing production entries**: keep, re-price or archive the two paused
    services with your earlier prices (`svc-bi-clearance`, `svc-travel-records`)
    and the three unconfirmed candidates (`svc-status-review`,
@@ -125,7 +135,7 @@ petitioner signature never blocks customers (by design).
 6. **Staff accounts and roles**: who needs `admin` (imports, reconciliation,
    settings) — production has one staff account today.
 7. **Release authorisation and window**: merge to `main`, migrations
-   0023–0028, upload of the 28 private backgrounds, Worker deploy; who runs
+   0023–0029, upload of the 28 private backgrounds, Worker deploy; who runs
    the live QR Ph test purchase and how it is refunded.
 8. **After release**: rotate the Cloudflare API tokens shared during
    development.
@@ -142,10 +152,15 @@ petitioner signature never blocks customers (by design).
      default) or `"assessed_separately"` — the customer is told before buying
      and FIS later sends an itemised payment request; never charged without
      notice.
-   - *Repricing an approved service*: use the import (it returns the service to
-     draft and clears the approval). Editing a price directly on a catalogue
-     page keeps the earlier approval on record, so re-approval is not enforced
-     there — staff should pause, edit and re-approve.
+   - *Repricing an approved service*: the import (returns it to draft) or a
+     direct edit on its catalogue page — both now clear the approval and stop
+     sale until an administrator re-approves (I). Existing orders keep their
+     price.
+   - *Scope edits count*: changing the English title, description or
+     eligibility of an approved service also clears its approval (service
+     scope is a commercial term). Typo fixes therefore need a quick
+     re-approval; translations, price labels, requirements and instructions
+     do not.
 
 ## H. Release rehearsal (26 Dec 2026, isolated, fictional data)
 
@@ -179,3 +194,29 @@ Tests after the fixes: Worker 411 passed / 0 failed; browser journeys 01–08,
 Worker `1e15db90-5475-4a1e-9167-2310571cde16`, Pages `ab07e81d`; smoke
 29 / 29, photo checks 7 / 7. Rehearsal resources deleted after the run
 (Worker, D1, both R2 buckets).
+
+## I. Catalogue compatibility (27 Dec 2026, before the commercial catalogue)
+
+Reconciled against the importer findings raised while preparing the
+commercial catalogue. All on staging; fictional data only.
+
+| Requirement | Result |
+|---|---|
+| 1. Offering-type change vs official form | Import: omitting `biFormId` keeps the association (also across automated → manual → enquiry); only `""` removes it, with a warning; bookings never store one. Staff Portal: the field is pre-filled and kept on save. Tested both ways. |
+| 2. Publication vs linguistic verification | Per language: `translation_source` (original / owner-approved AI / professional / automatic / staff-edited) and `linguistic_verification` (unverified / native-speaker verified, with name and date) stored separately from publication. Unreviewed machine text cannot be imported; verification needs a named verifier; any later text change withdraws it. Staff page shows both and records verification. |
+| 3. Six-language price labels | Standard labels in all six languages (document / service / quoted on enquiry); per-language override `content.<lang>.priceLabel`; "from" qualifier when Express and Regular differ (word order per language); separate government fees noted on the card. Non-English pages never fall back to an English label. |
+| 4. Processing-time meaning | `processingBasis` (five standard meanings, six languages) shown at tier choice, review and receipt; service-specific `processingNote`, `expressNote`, `regularNote` per language. |
+| 5. Government charges | Kept as built: disclosed before purchase (card, review, receipt), itemised later through a staff payment request, which is recorded, verified and reconciled like any payment. Included quantities / scope: expressible today as scope text (now approval-protected) and as separate services per quantity (shared categories and forms are supported); a per-unit price calculator would be new architecture — not needed for launch. |
+| 6. Photograph sizes | 2 × 2, 1 × 1, 35 × 45 mm, and "size confirmed by FIS staff" (staff choose the size on the photo page). Crop, resolution check (no upscaling) and print sheet follow the chosen size's exact proportions. Conditional rules, complimentary preparation and post-purchase requests unchanged. |
+| 7. Duplicate photograph requests | The form's own requirement governs: a service-level photo of the same size on NTSP/CGAF-003 is not stored (warning), a different size is an error; staff cannot add one on the page either. One photograph request per application (a "staff confirms" request and a sized request never coexist). |
+| 8. Enquiry-only guidance | Requirements on an enquiry-only service appear on the catalogue as "Documents you will need" (six languages); nothing is requested or uploaded to enquire; enquiry services still cannot be ordered. |
+| 9. Existing protections | Migration, atomic apply, rollback and shared-form checks unchanged; services omitted from a file are byte-for-byte unchanged (tested on a live service). |
+| Financial control | A direct Staff Portal change to an approved offering's material terms (prices, tiers, days, processing basis, offering type, form, government charges, delivery, English scope text) clears the approval, sets it inactive / *ready_for_review*, records who/what/when on the service and in the audit log, and shows a banner. Re-approval by an administrator restores sale. Existing orders keep their snapshot; a draft order cannot reach payment while the service is off sale (confirm-and-pay requires an active service and takes the price at that moment). |
+
+**Dry run** (no writes, no network): `worker/scripts/catalogue-dry-run.mjs`
+validates a file with the Worker's own importer against an in-memory copy
+of the schema (all migrations), optionally loaded with a read-only snapshot
+of the current catalogue. Run on the 48-service fictional catalogue
+against a read-only snapshot of production's catalogue (27 Dec): 0 errors;
+28 create / 20 update; both paused services flagged "approval cleared";
+warnings for the new recommended fields.

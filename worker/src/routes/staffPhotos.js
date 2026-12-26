@@ -11,12 +11,12 @@ import { HttpError, streamObject } from "../lib/storage.js";
 import { logAudit } from "../lib/db.js";
 import { newId } from "../lib/crypto.js";
 import { sendDocumentRequestNotification } from "../lib/email.js";
-import { PHOTO_SPECS, REPLACEMENT_REASONS, REPLACEMENT_REASON_KEYS, createPhotoRequest, currentPreparation, jpegSize, withJfifDpi, photoPrintPdf, photoRequirementForForm } from "../lib/photos.js";
+import { PHOTO_SPECS, PRINTABLE_SPECS, REPLACEMENT_REASONS, REPLACEMENT_REASON_KEYS, createPhotoRequest, currentPreparation, jpegSize, withJfifDpi, photoPrintPdf, photoRequirementForForm } from "../lib/photos.js";
 import { CHECK_LABELS, ADJUSTMENT_LIMITS, DIGITAL_PREPARATION_CONFIRMATION } from "../../../bi-forms-library/engine/lib/photo-specs.js";
 
 const back = (request, path) => Response.redirect(`${new URL(request.url).origin}${path}`, 303);
 
-async function load(env, applicationId, requestId) {
+async function load(env, applicationId, requestId, url = null) {
   const dr = await env.DB.prepare("SELECT * FROM document_requests WHERE id = ? AND application_id = ? AND kind = 'photo'").bind(requestId, applicationId).first();
   if (!dr) throw new HttpError(404, "Photograph request not found");
   const app = await env.DB.prepare("SELECT a.*, c.full_name, c.email, c.preferred_communication_language AS lang FROM applications a JOIN clients c ON c.id = a.client_id WHERE a.id = ?").bind(applicationId).first();
@@ -25,7 +25,16 @@ async function load(env, applicationId, requestId) {
   const sub = await env.DB.prepare("SELECT bi_form_id FROM bi_form_submissions WHERE application_id = ? ORDER BY created_at DESC LIMIT 1").bind(applicationId).first();
   const formReq = sub ? photoRequirementForForm(sub.bi_form_id) : null;
   const checks = formReq ? formReq.checks : ["faceClear", "colour", "whiteBackground", "recent3Months", "notScanned"];
-  return { dr, app, originals: originals || [], formReq, formId: sub && sub.bi_form_id, checks, spec: PHOTO_SPECS[dr.photo_spec || "2x2"] };
+  // the size to prepare: the request's own size, or -- for "size confirmed by
+  // FIS staff" -- the size staff chose (current preparation, else ?size=, else 2x2)
+  const requestSpec = PHOTO_SPECS[dr.photo_spec || "2x2"] || PHOTO_SPECS["2x2"];
+  let spec = requestSpec;
+  if (requestSpec.confirm) {
+    const prep = await currentPreparation(env.DB, dr.id);
+    const wanted = new URL(url || "https://x/").searchParams.get("size");
+    spec = PHOTO_SPECS[prep ? prep.spec : PRINTABLE_SPECS.includes(wanted) ? wanted : "2x2"];
+  }
+  return { dr, app, originals: originals || [], formReq, formId: sub && sub.bi_form_id, checks, spec, requestSpec };
 }
 
 export async function requestPhotoRoute(request, env, staff, applicationId) {
@@ -38,7 +47,7 @@ export async function requestPhotoRoute(request, env, staff, applicationId) {
 }
 
 export async function photoRoute(request, env, staff, applicationId, requestId, action, method) {
-  const ctx = await load(env, applicationId, requestId);
+  const ctx = await load(env, applicationId, requestId, request.url);
   if (!action && method === "GET") return photoPage(env, staff, ctx);
   if (action.startsWith("original/") && method === "GET") {
     const doc = ctx.originals.find((d) => d.id === action.slice(9));
@@ -81,6 +90,10 @@ async function savePreparation(request, env, staff, ctx) {
   const body = await request.json().catch(() => ({}));
   const doc = ctx.originals.find((d) => d.id === body.sourceDocumentId);
   if (!doc) throw new HttpError(400, "Choose the customer's photograph to prepare.");
+  if (ctx.requestSpec.confirm) {
+    if (!PRINTABLE_SPECS.includes(body.spec)) throw new HttpError(400, `Choose the photograph size (${PRINTABLE_SPECS.join(", ")}).`);
+    ctx.spec = PHOTO_SPECS[body.spec];
+  }
   const bytes = decodeJpegDataUrl(body.imageJpeg);
   const size = jpegSize(bytes);
   if (!size) throw new HttpError(400, "The prepared photograph could not be read.");
@@ -89,7 +102,8 @@ async function savePreparation(request, env, staff, ctx) {
   if (size.width > ctx.spec.printPx) throw new HttpError(400, `The prepared photograph must not exceed ${ctx.spec.printPx} pixels wide.`);
   // never upscaled: the browser exports at most the source crop's own pixels
   const crop = body.crop || {};
-  if (!(crop.side > 0) || size.width > Math.floor(crop.side) + 1) throw new HttpError(400, "The prepared photograph cannot be larger than the selected part of the original (no upscaling).");
+  const cropW = Number(crop.w || crop.side);
+  if (!(cropW > 0) || size.width > Math.floor(cropW) + 1) throw new HttpError(400, "The prepared photograph cannot be larger than the selected part of the original (no upscaling).");
   const adj = body.adjustments || {};
   for (const [k, [lo, hi]] of Object.entries(ADJUSTMENT_LIMITS)) {
     const v = Number(adj[k] ?? 100);
@@ -105,7 +119,7 @@ async function savePreparation(request, env, staff, ctx) {
   await env.DB.prepare(
     `INSERT INTO photo_preparations (id, document_request_id, source_document_id, spec, r2_key, width_px, height_px, effective_dpi, meets_print_resolution, crop_json, adjustments_json, checks_json, prepared_by_staff_email)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).bind(id, ctx.dr.id, doc.id, ctx.spec.key, key, size.width, size.height, dpi, dpi >= ctx.spec.printDpi ? 1 : 0, JSON.stringify({ x: Math.round(crop.x || 0), y: Math.round(crop.y || 0), side: Math.round(crop.side) }), JSON.stringify(adj), JSON.stringify(checks), staff.email).run();
+  ).bind(id, ctx.dr.id, doc.id, ctx.spec.key, key, size.width, size.height, dpi, dpi >= ctx.spec.printDpi ? 1 : 0, JSON.stringify({ x: Math.round(crop.x || 0), y: Math.round(crop.y || 0), w: Math.round(cropW), h: Math.round(Number(crop.h || crop.side || cropW)) }), JSON.stringify(adj), JSON.stringify(checks), staff.email).run();
   await logAudit(env.DB, { actorType: "staff", actorIdOrEmail: staff.email, action: "prepared_application_photo", targetTable: "photo_preparations", targetId: id, metadata: JSON.stringify({ widthPx: size.width, dpi, adjustments: adj }) });
   return new Response(JSON.stringify({ id, widthPx: size.width, effectiveDpi: dpi, meetsPrintResolution: dpi >= ctx.spec.printDpi }), { status: 201, headers: { "Content-Type": "application/json" } });
 }
@@ -114,7 +128,8 @@ async function approve(request, env, staff, ctx) {
   const form = await request.formData();
   const prep = await currentPreparation(env.DB, ctx.dr.id);
   if (!prep) throw new HttpError(409, "Prepare the photograph first.");
-  if (!prep.meets_print_resolution) throw new HttpError(409, `This photograph is ${prep.width_px} px wide (${prep.effective_dpi} DPI at ${ctx.spec.label}); printing needs ${ctx.spec.printPx} px (${ctx.spec.printDpi} DPI). It is not upscaled — request a replacement photograph instead.`);
+  const pspec = PHOTO_SPECS[prep.spec] || ctx.spec;
+  if (!prep.meets_print_resolution) throw new HttpError(409, `This photograph is ${prep.width_px} px wide (${prep.effective_dpi} DPI at ${pspec.label}); printing needs ${pspec.printPx} px (${pspec.printDpi} DPI). It is not upscaled — request a replacement photograph instead.`);
   const confirmed = form.getAll("check").map(String);
   const missing = ctx.checks.filter((c) => !confirmed.includes(c));
   if (missing.length) throw new HttpError(400, `Confirm every suitability check before approving: ${missing.map((c) => CHECK_LABELS[c]).join("; ")}.`);
@@ -178,14 +193,17 @@ async function photoPage(env, staff, ctx) {
       <p class="muted">Prepared by ${escapeHtml(prep.prepared_by_staff_email)} ${escapeHtml(prep.prepared_at)}; adjustments ${escapeHtml(prep.adjustments_json)}.</p>
       ${prep.approved_at
         ? `<p><strong>Approved for printing</strong> by ${escapeHtml(prep.approved_by_staff_email)} ${escapeHtml(prep.approved_at)}.</p>
-           <p><a href="${base}/print.pdf?layout=sheet" data-photo-print-sheet>Print sheet — 4 × 6 in, four photos (PDF, print at 100%)</a> · <a href="${base}/print.pdf?layout=single">Single photo ${escapeHtml(spec.label)} (PDF)</a> · <a href="${base}/prepared.jpg" download>JPEG ${prep.effective_dpi} DPI</a></p>`
+           <p><a href="${base}/print.pdf?layout=sheet" data-photo-print-sheet>Print sheet — 4 × 6 in (PDF, print at 100%)</a> · <a href="${base}/print.pdf?layout=single">Single photo ${escapeHtml(spec.label)} (PDF)</a> · <a href="${base}/prepared.jpg" download>JPEG ${prep.effective_dpi} DPI</a></p>`
         : `<form method="POST" action="${base}/approve" data-photo-approve><p><strong>Suitability checklist</strong> (all required):</p>${checks.map((c) => `<label><input type="checkbox" name="check" value="${c}"${prepChecks.includes(c) ? " checked" : ""}> ${escapeHtml(CHECK_LABELS[c])}</label><br>`).join("")}
            <button type="submit"${prep.meets_print_resolution ? "" : " disabled"}>Approve for printing</button></form>`}
     </div>` : "";
+  const sizeChooser = ctx.requestSpec.confirm
+    ? `<div class="card" data-photo-size-choice><p><strong>Photograph size to be confirmed by FIS.</strong> Confirm the size this application needs: ${PRINTABLE_SPECS.map((k) => k === spec.key ? `<strong>${escapeHtml(PHOTO_SPECS[k].label)}</strong>` : `<a href="${base}?size=${k}">${escapeHtml(PHOTO_SPECS[k].label)}</a>`).join(" · ")}</p></div>`
+    : "";
   const body = `<p><a href="/staff/applications/${app.id}">← Application ${escapeHtml(app.reference)}</a></p>
     <h1>Application photograph — ${escapeHtml(app.full_name || "")}</h1>
     <p data-photo-state>${escapeHtml(state)}</p>
-    ${reqBox}${editor}${prepBox}
+    ${reqBox}${sizeChooser}${editor}${prepBox}
     <div class="card"><h2>Ask the customer for a new photograph</h2>
       <form method="POST" action="${base}/replace" data-photo-replace><label>Reason shown to the customer (in their language) <select name="reason" required><option value="">— choose —</option>${reasons}</select></label>
       <button type="submit" class="secondary">Request replacement through the Client Portal</button></form>
@@ -195,28 +213,29 @@ async function photoPage(env, staff, ctx) {
     (function(){
       var orig=document.getElementById("ph-orig"); if(!orig) return;
       var prev=document.getElementById("ph-prev"), pctx=prev.getContext("2d");
-      var PX=${spec.printPx}, IN=${spec.widthIn}, DPI=${spec.printDpi};
+      var PX=${spec.printPx}, IN=${spec.widthIn}, R=${spec.widthIn / spec.heightIn}, DPI=${spec.printDpi}, SPEC=${JSON.stringify(spec.key)};
+      var PW=300, PH=Math.round(300/R); prev.width=PW; prev.height=PH; prev.style.height=PH+"px";
       var el=function(id){return document.getElementById(id)};
       var filterOk = "filter" in pctx;
       function srcId(){var r=document.querySelector('input[name="src"]:checked');return r&&r.value}
       function load(){var r=document.querySelector('input[name="src"]:checked'); if(r){orig.src=r.getAttribute("data-src-url");}}
       document.querySelectorAll('input[name="src"]').forEach(function(r){r.addEventListener("change",load)});
-      function crop(){var W=orig.naturalWidth,H=orig.naturalHeight,m=Math.min(W,H),side=Math.floor(m*el("ph-zoom").value/100);
-        var x=Math.round((W-side)*el("ph-x").value/100),y=Math.round((H-side)*el("ph-y").value/100);return {x:x,y:y,side:side};}
+      function crop(){var W=orig.naturalWidth,H=orig.naturalHeight,maxW=Math.min(W,Math.floor(H*R)),w=Math.floor(maxW*el("ph-zoom").value/100),h=Math.round(w/R);
+        var x=Math.round((W-w)*el("ph-x").value/100),y=Math.round((H-h)*el("ph-y").value/100);return {x:x,y:y,w:w,h:h};}
       function filt(){return "brightness("+el("ph-b").value+"%) contrast("+el("ph-c").value+"%) saturate("+el("ph-s").value+"%)";}
-      function draw(){ if(!orig.naturalWidth) return; var c=crop(); pctx.clearRect(0,0,300,300); if(filterOk) pctx.filter=filt(); pctx.drawImage(orig,c.x,c.y,c.side,c.side,0,0,300,300); if(filterOk) pctx.filter="none";
-        pctx.strokeStyle="rgba(195,150,59,.8)"; pctx.setLineDash([4,4]); pctx.beginPath(); pctx.moveTo(150,0); pctx.lineTo(150,300); pctx.stroke(); pctx.beginPath(); pctx.ellipse(150,140,62,85,0,0,Math.PI*2); pctx.stroke(); pctx.setLineDash([]);
-        var out=Math.min(PX,c.side), dpi=Math.round(out/IN);
-        el("ph-res").textContent="Crop "+c.side+" px of the original → output "+out+" × "+out+" px = "+dpi+" DPI at "+IN+" in"+(dpi>=DPI?" (meets print resolution)":" — BELOW "+DPI+" DPI: will not be upscaled; request a better photograph")+(filterOk?"":" · adjustments unavailable in this browser");
+      function draw(){ if(!orig.naturalWidth) return; var c=crop(); pctx.clearRect(0,0,PW,PH); if(filterOk) pctx.filter=filt(); pctx.drawImage(orig,c.x,c.y,c.w,c.h,0,0,PW,PH); if(filterOk) pctx.filter="none";
+        pctx.strokeStyle="rgba(195,150,59,.8)"; pctx.setLineDash([4,4]); pctx.beginPath(); pctx.moveTo(PW/2,0); pctx.lineTo(PW/2,PH); pctx.stroke(); pctx.beginPath(); pctx.ellipse(PW/2,PH*0.47,PW*0.21,PH*0.28,0,0,Math.PI*2); pctx.stroke(); pctx.setLineDash([]);
+        var out=Math.min(PX,c.w), outH=Math.round(out/R), dpi=Math.round(out/IN);
+        el("ph-res").textContent="Crop "+c.w+" × "+c.h+" px of the original → output "+out+" × "+outH+" px = "+dpi+" DPI at "+(Math.round(IN*100)/100)+" in wide"+(dpi>=DPI?" (meets print resolution)":" — BELOW "+DPI+" DPI: will not be upscaled; request a better photograph")+(filterOk?"":" · adjustments unavailable in this browser");
         el("ph-res").setAttribute("data-dpi", dpi);}
       orig.addEventListener("load",function(){el("ph-orig-size").textContent=orig.naturalWidth+" × "+orig.naturalHeight+" px";draw();});
       ["ph-zoom","ph-x","ph-y","ph-b","ph-c","ph-s"].forEach(function(id){el(id).addEventListener("input",draw)});
       el("ph-reset").addEventListener("click",function(){el("ph-b").value=el("ph-c").value=el("ph-s").value=100;draw();});
-      el("ph-save").addEventListener("click",function(){ var c=crop(), out=Math.min(PX,c.side); var cv=document.createElement("canvas"); cv.width=out; cv.height=out; var x=cv.getContext("2d");
-        x.fillStyle="#fff"; x.fillRect(0,0,out,out); if(filterOk) x.filter=filt(); x.imageSmoothingQuality="high"; x.drawImage(orig,c.x,c.y,c.side,c.side,0,0,out,out);
+      el("ph-save").addEventListener("click",function(){ var c=crop(), out=Math.min(PX,c.w), outH=Math.round(out/R); var cv=document.createElement("canvas"); cv.width=out; cv.height=outH; var x=cv.getContext("2d");
+        x.fillStyle="#fff"; x.fillRect(0,0,out,outH); if(filterOk) x.filter=filt(); x.imageSmoothingQuality="high"; x.drawImage(orig,c.x,c.y,c.w,c.h,0,0,out,outH);
         var checks=[].map.call(document.querySelectorAll('form[data-photo-approve] input[name="check"]:checked'),function(i){return i.value});
         el("ph-msg").textContent="Saving…";
-        fetch("${base}/prepare",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({sourceDocumentId:srcId(),imageJpeg:cv.toDataURL("image/jpeg",0.95),crop:c,adjustments:{brightness:+el("ph-b").value,contrast:+el("ph-c").value,saturate:+el("ph-s").value},checks:checks})})
+        fetch("${base}/prepare",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({spec:SPEC,sourceDocumentId:srcId(),imageJpeg:cv.toDataURL("image/jpeg",0.95),crop:c,adjustments:{brightness:+el("ph-b").value,contrast:+el("ph-c").value,saturate:+el("ph-s").value},checks:checks})})
           .then(function(r){return r.json().then(function(j){if(!r.ok) throw new Error(j.error||("HTTP "+r.status)); location.reload();});}).catch(function(e){el("ph-msg").textContent="Not saved: "+e.message;});
       });
       load();
