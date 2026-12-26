@@ -119,6 +119,8 @@ export function staffPage(title, bodyHtml, staffEmail, status = 200) {
       <a href="/staff/airport-vip/bookings/">Airport VIP Bookings</a>
       <a href="/staff/operations/payments">QR Ph Reconciliation</a>
       <a href="/staff/operations/emails">Email Log</a>
+      <a href="/staff/media">Photo Library</a>
+      <a href="/staff/team">Team</a>
     </nav>
   </div>
 </div>

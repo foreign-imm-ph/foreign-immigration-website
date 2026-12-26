@@ -1,3 +1,4 @@
+import { handleServicePage, handlePublicMedia } from "./routes/servicePagesPublic.js";
 import { json, withErrorHandling, corsHeaders, securityHeaders } from "./lib/http.js";
 import { isSameSiteOrigin } from "./lib/session.js";
 import { HttpError } from "./lib/storage.js";
@@ -178,6 +179,10 @@ async function route(request, env, path, method, url) {
   if (path === "/api/instant-services/catalogue" && method === "GET") return handleListCatalogue(request, env, url);
   const catalogueItemMatch = path.match(/^\/api\/instant-services\/catalogue\/([^/]+)$/);
   if (catalogueItemMatch && method === "GET") return handleGetCatalogueService(request, env, url, catalogueItemMatch[1]);
+  const servicePageMatch = path.match(/^\/api\/instant-services\/catalogue\/([^/]+)\/page$/);
+  if (servicePageMatch && method === "GET") return handleServicePage(request, env, url, servicePageMatch[1]);
+  const mediaMatch = path.match(/^\/api\/media\/([A-Za-z0-9_-]+)\/(\d{2,4})\.jpg$/);
+  if (mediaMatch && method === "GET") return handlePublicMedia(env, mediaMatch[1], Number(mediaMatch[2]));
   const previewFormMatch = path.match(/^\/api\/instant-services\/catalogue\/([^/]+)\/preview-form$/);
   if (previewFormMatch && method === "GET") return handlePreviewOfficialForm(request, env, previewFormMatch[1]);
   if (path === "/api/instant-services/begin" && method === "POST") return handleBeginCheckout(request, env);

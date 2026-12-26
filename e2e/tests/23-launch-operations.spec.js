@@ -36,6 +36,11 @@ test.describe("Journey 23: launch operations", () => {
     await page.locator('form[action$="/instructions"] button').click();
     await expect(page.locator("[data-service-requirements]")).toContainText("Copy of your current visa");
     await shot(page.locator("[data-service-requirements]"), "01-catalogue-requirements");
+    // the English after-purchase instructions are an approved term (Dec 2026): changing them on a
+    // live service takes it off sale until an administrator approves the new wording
+    await expect(page.locator("[data-approval-cleared]")).toContainText("post-purchase instructions");
+    for (const st of ["approved", "active"]) await page.locator(`form[action$="/status"] input[value="${st}"]`).locator("xpath=..").locator("button").click();
+    await expect(page.locator("[data-approval-cleared]")).toHaveCount(0);
 
     // the customer buys it online (no questionnaire), uploads the payment proof
     const { orderId } = await beginGuestOrderAndSignIn(page, { serviceId, fullName: "Ana Lim Santos", emailPrefix: "e2e-j23" });

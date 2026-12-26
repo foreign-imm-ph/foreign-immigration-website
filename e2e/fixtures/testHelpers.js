@@ -198,6 +198,9 @@ async function createAndActivateOffering(page, {
   elig = "Available to any client. Created by an automated test.",
 }) {
   await page.goto(`${WORKER_BASE}/staff/instant-services/catalogue/new`);
+  // the form opens as guided steps; this helper fills every section at once
+  const showAll = page.locator("[data-guided-all]");
+  if (await showAll.count()) await showAll.click();
   await page.selectOption("#offeringType", offeringType);
   await page.fill("#serviceSlug", slug);
   if (biFormId) await page.fill("#biFormId", biFormId);

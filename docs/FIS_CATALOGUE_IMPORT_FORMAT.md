@@ -1,4 +1,4 @@
-# Catalogue import format (v1)
+# Catalogue import format (v1, specification revision 2 — 26 Dec 2026)
 
 Staff Portal → Instant Services Catalogue → **Import the catalogue (bulk)**
 (administrators). One JSON file loads the owner-approved catalogue:
@@ -55,7 +55,7 @@ separately to the owner.
 | `displayOrder` | no | whole number |
 | `serviceGroup` | no | text |
 | `customerPriceLabel` | no | English price label (e.g. "Preparation fee"). Per-language labels go in `content.<lang>.priceLabel`; without one, customers see the standard label in their own language ("Document price", "Service price", "Quoted on enquiry" — all six languages), never English on a non-English page. |
-| `content` | `en` required | per language (`en`, `zh-CN`, `zh-Hant`, `ko`, `ja`, `vi`): `title`, `shortDescription`, `eligibilityText` (required); optional `noticesText`, `postPurchaseInstructions`, `priceLabel` (≤ 60), `processingNote` (what the processing time covers for this service, ≤ 1000), `expressNote` (what Express actually speeds up, e.g. "Express shortens FIS preparation only; BI processing time is unchanged"), `regularNote`; and provenance — `translationSource` (`original` for English; `owner_approved_ai`, `professional` or `original` for other languages; `machine_unreviewed` is refused) and `linguisticVerification` (`unverified` default, or `native_speaker_verified` with `linguisticVerifiedBy`: the verifier's name). Imported text is published (owner-approved) but is **not** recorded as native-speaker verified unless the file says who verified it. Missing languages and missing `translationSource` are warnings. |
+| `content` | `en` required | per language (`en`, `zh-CN`, `zh-Hant`, `ko`, `ja`, `vi`): `title`, `shortDescription`, `eligibilityText` (required); optional `noticesText`, `postPurchaseInstructions`, `inclusions` and `exclusions` (lists of up to 30 items, each ≤ 300 characters — shown as "Included" / "Not included"), `priceLabel` (≤ 60), `processingNote` (what the processing time covers for this service, ≤ 1000), `expressNote` (what Express actually speeds up, e.g. "Express shortens FIS preparation only; BI processing time is unchanged"), `regularNote`; and provenance — `translationSource` (`original` for English; `owner_approved_ai`, `professional` or `original` for other languages; `machine_unreviewed` is refused) and `linguisticVerification` (`unverified` default, or `native_speaker_verified` with `linguisticVerifiedBy`: the verifier's name). Imported text is published (owner-approved) but is **not** recorded as native-speaker verified unless the file says who verified it. Missing languages and missing `translationSource` are warnings. |
 | `requirements` | no | supporting documents: `[{ "kind": "document", "label": { "en": "...", "ko": "..." } }, { "kind": "photo", "photoSpec": "2x2", "label": { "en": "2 × 2 photo" } }]`. `photoSpec`: `2x2`, `1x1`, `35x45mm`, or `staff_confirms` (size confirmed by FIS staff per case; staff choose the size when preparing). Purchasable services: each becomes a Client Portal document request when an order starts (never a purchase gate). Enquiry-only services: shown on the catalogue as guidance; nothing is requested from the customer to enquire. Photographs stay complimentary (FIS crops, checks and prints). An automated form that already requires a photograph (NTSP and CGAF-003 always; IRD04 when staff decide) requests it itself: the same size is not stored twice (warning), a different size is an error. One photograph request per application. |
 
 **Prices are exact strings** (`"1500"`, `"1500.00"`, `"1,500.50"`), never
@@ -73,6 +73,7 @@ written in the owner's workbook.
 - approved or live existing services are **blocked** (change them on their
   own page, or set them to draft/paused first);
 - the file is re-validated at apply time against the catalogue as it is then;
+- a `displayOrder` already used by another service in the file or by a service the file leaves alone (warning);
 - services **not in the file are never changed** (an import is not a
   replacement of the whole catalogue);
 - processing basis, translation provenance and verification, photograph
@@ -88,18 +89,25 @@ written in the owner's workbook.
 | Express disabled | `"express": { "enabled": false }` — only Regular is offered or accepted |
 | Express speeds up only part of the work | `processingBasis` plus `content.<lang>.expressNote` |
 | Enquiry-only | `offeringType: "enquiry_service"`, no prices; `requirements` are guidance |
-| Included quantities / scope | state them in `shortDescription` / `eligibilityText` (approval-protected scope text); different quantities at different prices are separate services, which may share a category and form. There is no per-unit price calculator. |
+| Included quantities / scope | `content.<lang>.inclusions` / `exclusions` (e.g. "Government fee for one document of up to 10 pages"); amounts beyond the stated quantity are collected by itemised payment request. Different quantities at different prices can also be separate services sharing a category and form. There is no per-unit price calculator. |
 
 ## Approval after import and after direct edits
 
 An import always leaves services as inactive drafts and clears an earlier
 approval. On the Staff Portal, a direct change to an **approved** service's
 material terms — any price or tier on/off, processing days, processing
-basis, offering type, official form, government charges, delivery, or the
-English title, description or eligibility — also clears the approval and
+basis, offering type, official form, government charges, delivery, the
+English title, description, eligibility, notices, included / not included
+items, processing or Express / Regular notes, price label, or post-purchase
+instructions — also clears the approval and
 takes the service off sale (status *ready_for_review*) until an
 administrator approves it again. The page shows what changed and who
 changed it; the audit log keeps the earlier approval. Orders already
 placed keep the price and terms they were bought on. Non-material edits
-(display order, price label, translations, requirements, instructions)
+(display order, non-English translations, supporting-document requirements)
 keep the approval.
+
+The Staff Portal (catalogue page and guided *New service* form) edits the
+same fields as this format, with the same validation and approval rules;
+the visual service-page builder changes only the page's presentation
+(photographs and editorial blocks), never these terms.

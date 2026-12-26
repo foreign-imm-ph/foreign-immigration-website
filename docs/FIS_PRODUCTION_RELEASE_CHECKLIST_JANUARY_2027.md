@@ -11,7 +11,7 @@ rollback, was rehearsed end to end on isolated rehearsal infrastructure on
 
 | Item | Production now |
 |---|---|
-| D1 `fis-backend` migrations | `d1_migrations` records **0001–0022**; schema check confirms it: production lacks exactly the columns that 0023–0029 add, nothing extra |
+| D1 `fis-backend` migrations | `d1_migrations` records **0001–0022**; schema check confirms it: production lacks exactly the columns that 0023–0030 add, nothing extra |
 | Data | 4 clients, 7 enquiries, 3 orders, 3 payment requests, 3 BI-form submissions, 1 staff account |
 | Catalogue | 20 services, **none active**; `svc-bi-clearance` and `svc-travel-records` paused with owner-set prices; 18 drafts without prices |
 | QR Ph payment settings | **never configured** (no settings history) |
@@ -20,7 +20,7 @@ rollback, was rehearsed end to end on isolated rehearsal infrastructure on
 | R2 `fis-bi-forms-library` | 21 originals; the 14 automated forms' originals are **byte-identical** to the verified copies; **no `backgrounds/` or `staff-backgrounds/`** (28 objects to upload) |
 | Site | GitHub Pages from `main` (`deploy.yml`, `npm run build`, API `https://api.foreignimmigration.ph`); `main` = `8050afd`, fast-forwardable to the release commit |
 
-Staging (for comparison): schema = 0001–0029 exactly (applied directly;
+Staging (for comparison): schema = 0001–0030 exactly (applied directly;
 staging's `d1_migrations` is empty by design), Worker and Pages current,
 42 private assets verified by SHA-256.
 
@@ -35,8 +35,9 @@ staging's `d1_migrations` is empty by design), Worker and Pages current,
 | 0027 | catalogue imports |
 | 0028 | per-service government-charge presentation (default "included") |
 | 0029 | catalogue terms: processing basis, per-language price label and Express/Regular notes, translation provenance and native-speaker verification, approval-invalidation record |
+| 0030 | service scope (included / not included), public photo library, service-page drafts, publications, revisions and preview links |
 
-Command (production records its migrations, so this applies 0023→0029 in
+Command (production records its migrations, so this applies 0023→0030 in
 order): `npx wrangler d1 migrations apply fis-backend --remote` (from
 `worker/`), after the backup in C.
 
@@ -47,7 +48,7 @@ order): `npx wrangler d1 migrations apply fis-backend --remote` (from
    bookmark) and `npx wrangler d1 export fis-backend --remote --output <private path>`
    — keep the export outside the repository (contains customer data).
 3. **Migrations**: list pending (`npx wrangler d1 migrations list fis-backend --remote`
-   → expect 0023–0029), apply, then re-run the schema comparison (expect zero
+   → expect 0023–0030), apply, then re-run the schema comparison (expect zero
    missing columns). Rehearsed: 3 s, data preserved.
 4. **Private R2 assets**: upload the 14 `backgrounds/<form>.png` and 14
    `staff-backgrounds/<form>.png` to `fis-bi-forms-library` from the private
@@ -67,6 +68,9 @@ order): `npx wrangler d1 migrations apply fis-backend --remote` (from
      validity, office details, representatives;
    - Email Log → *Send test email* (confirms Resend delivery from
      `portal@foreignimmigration.ph`);
+   - Optional at launch: Photo library → upload marketing photographs; build
+     and publish service pages (every active service already has a standard
+     page and card without this).
    - Before the window: dry-run the final catalogue file
      (`node scripts/catalogue-dry-run.mjs <file> --baseline <read-only snapshot>`,
      see I) — zero errors required.
@@ -100,6 +104,7 @@ order): `npx wrangler d1 migrations apply fis-backend --remote` (from
 | Catalogue | Staff Portal → Catalogue import → *Roll back this import* (rehearsed at 48 services: 3.5 s; live services are left untouched and listed — pause them first if they must revert too); or pause individual services. |
 | D1 (last resort, data written after the bookmark is lost) | roll the Worker back first, then `npx wrangler d1 time-travel restore fis-backend --bookmark <bookmark from C.2>` (asks for confirmation; rehearsed: exact pre-release state restored in ~3 s, the old Worker kept serving). |
 | R2 assets | additive (new keys only); delete the uploaded keys if needed. |
+| Service pages and photos | unpublish a page in the builder (the standard page returns at once). After a Worker rollback the old code ignores the new tables: published pages and the photo library are simply unavailable until the Worker is rolled forward; catalogue cards keep working. Marketing photos live under `marketing-media/` in `fis-client-files` and are never needed for orders. |
 
 ## F. Go / no-go
 
@@ -135,7 +140,7 @@ petitioner signature never blocks customers (by design).
 6. **Staff accounts and roles**: who needs `admin` (imports, reconciliation,
    settings) — production has one staff account today.
 7. **Release authorisation and window**: merge to `main`, migrations
-   0023–0029, upload of the 28 private backgrounds, Worker deploy; who runs
+   0023–0030, upload of the 28 private backgrounds, Worker deploy; who runs
    the live QR Ph test purchase and how it is refunded.
 8. **After release**: rotate the Cloudflare API tokens shared during
    development.
@@ -195,7 +200,7 @@ Worker `1e15db90-5475-4a1e-9167-2310571cde16`, Pages `ab07e81d`; smoke
 29 / 29, photo checks 7 / 7. Rehearsal resources deleted after the run
 (Worker, D1, both R2 buckets).
 
-## I. Catalogue compatibility (27 Dec 2026, before the commercial catalogue)
+## I. Catalogue compatibility (26 Dec 2026, before the commercial catalogue)
 
 Reconciled against the importer findings raised while preparing the
 commercial catalogue. All on staging; fictional data only.
@@ -217,7 +222,7 @@ commercial catalogue. All on staging; fictional data only.
 validates a file with the Worker's own importer against an in-memory copy
 of the schema (all migrations), optionally loaded with a read-only snapshot
 of the current catalogue. Run on the 48-service fictional catalogue
-against a read-only snapshot of production's catalogue (27 Dec): 0 errors;
+against a read-only snapshot of production's catalogue (26 Dec): 0 errors;
 28 create / 20 update; both paused services flagged "approval cleared";
 warnings for the new recommended fields.
 
@@ -226,3 +231,51 @@ photo-size test); engine photo print 3 / 3; browser journeys 01, 02, 03,
 06, 07, 12, 23, 24, 25, 26 — 18 / 18. Staging: migration 0029 applied,
 Worker `d3fc0c0b-112f-48c6-b152-11c5d35975e6`, Pages `55a29591`; smoke
 29 / 29; the Korean catalogue serves Korean price labels and "from" prices.
+
+## J. Self-service catalogue management and service pages (26 Dec 2026)
+
+Built on the existing catalogue (same tables, validation, approval workflow
+and importer); staging only, fictional data.
+
+| Capability | State |
+|---|---|
+| Catalogue dashboard: search; filters by category, type, status, on sale; Express and Regular prices; approval and page status; display order ↑ ↓ | implemented, tested |
+| New service — guided steps (identity → purchase mechanism → prices and processing → languages → review), only the relevant pricing shown, readable service ID suggested and validated | implemented, tested |
+| Duplicate a service as an unapproved, inactive draft (prices, six-language content, requirements, page draft) | implemented, tested |
+| Included / not included lists (six languages, approval-protected; import `inclusions` / `exclusions`) | implemented, tested |
+| Public photo library: multi-file and drag-and-drop upload from computer or phone, resized in the browser to three sizes (never enlarged), metadata stripped on the server, alt text and captions per language, archive (refused while in use) | implemented, tested |
+| Isolation: marketing photos only under `marketing-media/`, served by media id (never by key); customer files unreachable; tampered rows refused | implemented, tested |
+| Service-page builder: 14 block types (heading, rich text, photograph, gallery, photograph-with-text, cards, FAQ, notice, divider, spacing, and four catalogue-data blocks); add, remove, duplicate, reorder by drag or ↑ ↓; full / half width; alignment, size, shape; cover photograph separate from page photos; crop to a saved copy; replace, remove; drag photos between blocks and galleries; per-language text, alt text and optional per-language photo | implemented, tested |
+| Mandatory order panel (approved price, Express first then Regular with nothing preselected, processing basis and notes, government charges, delivery, notices, order or enquiry button): movable, never removable or editable in the builder; the server refuses a layout without it | implemented, tested |
+| Drafts (autosave), saved versions, publish, unpublish, restore an earlier version into the draft; who and when recorded; audit log | implemented, tested |
+| Private preview of the real customer page (desktop, tablet, mobile, catalogue card; any language) through a 60-minute preview link; drafts of inactive services visible only that way | implemented, tested |
+| Languages: provenance per language (written by FIS, automatic — needs review, AI approved by the owner, professional), native-speaker verification recorded with a name, automatic translation of missing text through the existing Workers AI translation | implemented; automatic translation not exercisable in tests (no AI binding locally) |
+| Public service page `/instant-services/service/?id=…` and catalogue-card cover photo / Details link for published pages | implemented, tested |
+| Permissions: staff can view and preview; only administrators save, publish, upload, duplicate, reorder | implemented, tested |
+
+**Visual vs commercial changes.** The builder never changes prices,
+processing commitments, offering type, form, government-charge treatment,
+delivery, scope or approval: the order panel and the catalogue-data blocks
+render the approved catalogue fields, which are edited only on the
+catalogue page (where changes to approved terms clear the approval).
+Editorial blocks are published without commercial re-approval but only by
+an administrator, with revision history and audit. Residual risk (owner
+policy): free text in an editorial block could still describe the service
+differently from its approved terms; the order panel on the same page is
+authoritative and the order snapshot records the approved terms.
+
+**Defects found and fixed this round:** saving a catalogue page erased the
+notices text in every language; enquiry-only services could not be created
+in the Staff Portal (a fee was demanded); the processing basis chosen when
+creating a service was not saved; the checkout and catalogue pages said
+delivery is "quoted separately" next to "free delivery within the
+Philippines" (six languages); an autosave could undo an edit made while it
+was in flight (builder).
+
+**Post-launch (not started):** inline editing directly on the page
+preview; image focal points; per-unit / quantity pricing; staged commercial
+changes (a proposed price that goes live only on re-approval); a second
+approver (four-eyes) option; reusable section templates across services.
+
+Tests: see the consolidated handover for the final counts and staging
+versions.

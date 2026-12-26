@@ -36,13 +36,19 @@ function resolveLang(url) {
 // preview is actually requested (handlePreviewOfficialForm), not here --
 // the same "don't re-check per catalogue listing" posture this function
 // already had.
-function withFormPreviewFlag(shaped) {
+export function withFormPreviewFlag(shaped) {
   return { ...shaped, hasOfficialFormPreview: hasCustomerFormPreview(shaped.offeringType, shaped.biFormId) };
 }
 
 export async function handleListCatalogue(request, env, url) {
   const lang = resolveLang(url);
-  const services = (await listActiveCatalogue(env.DB, lang)).map(withFormPreviewFlag);
+  const { publishedCovers } = await import("./servicePagesPublic.js");
+  const pages = await publishedCovers(env, new URL(request.url).origin);
+  const services = (await listActiveCatalogue(env.DB, lang)).map(withFormPreviewFlag).map((s) => {
+    const p = pages.get(s.id);
+    if (!p) return s;
+    return { ...s, page: { published: true, cover: p.cover ? { src: p.cover.src, srcset: p.cover.srcset, width: p.cover.width, height: p.cover.height, alt: p.cover.altByLang[lang] || p.cover.alt } : null } };
+  });
   return json({ services, lang });
 }
 

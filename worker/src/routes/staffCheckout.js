@@ -9,6 +9,7 @@ import { staffPage, escapeHtml } from "../lib/staffHtml.js";
 import { HttpError, streamObject, sniffContentType } from "../lib/storage.js";
 import { logAudit } from "../lib/db.js";
 import { materialTerms, invalidateApprovalIfTermsChanged } from "../lib/checkout.js";
+import { GUIDED_FORM_SCRIPT, suggestServiceId, validateNewServiceId, SERVICE_ID_PATTERN } from "./staffCatalogueManage.js";
 import { PHOTO_SPECS, photoRequirementForForm } from "../lib/photos.js";
 import { newId, newToken, sha256Hex } from "../lib/crypto.js";
 import { centavosToPhpString, phpStringToCentavos } from "../lib/money.js";
@@ -627,6 +628,7 @@ function collapsibleSection({ id, title, bodyHtml, open, badgeHtml = "", nested 
   </details>`;
 }
 
+export { catalogueDashboard } from "./staffCatalogueManage.js";
 export async function listCatalogue(env, staff) {
   const services = await listAllServicesForStaff(env.DB);
   const rows = await Promise.all(
@@ -723,7 +725,30 @@ function englishContentField(row, form = null) {
     <label for="desc-en">Short description</label>
     <textarea name="shortDescription_en" id="desc-en" required>${escapeHtml(shortDescription)}</textarea>
     <label for="elig-en">Eligibility</label>
-    <textarea name="eligibilityText_en" id="elig-en" required>${escapeHtml(eligibilityText)}</textarea>`;
+    <textarea name="eligibilityText_en" id="elig-en" required>${escapeHtml(eligibilityText)}</textarea>
+    ${extraContentFields("en", row, form)}`;
+}
+
+// Notices, scope and processing wording -- per language. A field that is
+// not on the submitted form keeps its stored value (never blanked).
+const EXTRA_CONTENT = [
+  ["noticesText", "notices_text", "Notices (exclusions, important conditions)", 3000, true],
+  ["inclusionsText", "inclusions_text", "Included in this service (one item per line)", 3000, true],
+  ["exclusionsText", "exclusions_text", "Not included (one item per line)", 3000, true],
+  ["processingNote", "processing_note", "What the processing time covers (optional, service-specific)", 1000, true],
+  ["expressNote", "express_note", "Express — what it actually speeds up", 1000, true],
+  ["regularNote", "regular_note", "Regular — note (optional)", 1000, true],
+  ["priceLabel", "price_label", "Price label in this language (optional, e.g. \"Preparation fee\")", 60, false],
+];
+function extraContentFields(lang, row, form = null) {
+  row = row || {};
+  return EXTRA_CONTENT.map(([name, col, label, max, area]) => {
+    const v = form ? String(form.get(`${name}_${lang}`) || "") : row[col] || "";
+    const id = `${name}-${lang}`;
+    return `<label for="${id}">${escapeHtml(label)}</label>${area
+      ? `<textarea name="${name}_${lang}" id="${id}" maxlength="${max}" rows="2">${escapeHtml(v)}</textarea>`
+      : `<input type="text" name="${name}_${lang}" id="${id}" maxlength="${max}" value="${escapeHtml(v)}">`}`;
+  }).join("");
 }
 
 // "C. Translations & Manual Overrides" -- the five non-English languages,
@@ -748,6 +773,7 @@ function nonEnglishContentFields(i18nByLang, serviceId, form = null) {
         <textarea name="shortDescription_${lang}" id="desc-${lang}">${escapeHtml(shortDescription)}</textarea>
         <label for="elig-${lang}">Eligibility</label>
         <textarea name="eligibilityText_${lang}" id="elig-${lang}">${escapeHtml(eligibilityText)}</textarea>
+        ${extraContentFields(lang, row, form)}
         <p class="muted">Filled in automatically from the English content above. Type here only to permanently override the automatic translation for this language.</p>`;
       return collapsibleSection({ id: `lang-${lang}`, title: LANGUAGE_LABELS[lang], badgeHtml: translationStatusBadge(row), open: false, nested: true, bodyHtml: body });
     })
@@ -1015,13 +1041,22 @@ function catalogueFormSections({ offeringType, configCurrent, tierService, compo
 // "service-shaped" object pricingSummary/processingTierFields read from.
 const NEW_SERVICE_TIER_STUB = { offering_type: "document_automated", express_enabled: 1, regular_enabled: 1, regular_price_migrated_from_legacy: 0 };
 
+function serviceIdField(value) {
+  return `<div class="card"><label for="serviceId">Service ID (permanent; suggested from the English title — lowercase letters, digits, hyphens)</label>
+    <input type="text" name="serviceId" id="serviceId" value="${escapeHtml(value || "")}" pattern="[a-z0-9][a-z0-9-]{2,63}" placeholder="e.g. svc-tourist-visa-extension">
+    <input type="hidden" name="serviceIdTyped" value="">
+    <p class="muted">Leave blank to have one generated from the title.</p></div>`;
+}
+
 export async function newServiceForm(env, staff) {
   const offeringType = NEW_SERVICE_TIER_STUB.offering_type;
   const configCurrent = { offeringType, serviceSlug: "", biFormId: "", serviceGroup: "", customerPriceLabel: "", displayOrder: 0, supportsDelivery: true };
   return staffPage(
     "Add a Document Order or Bookable Service",
-    `<h1>Add an Offering</h1>
+    `<h1>New service</h1>
+     ${GUIDED_FORM_SCRIPT}
      <form method="POST" action="/staff/instant-services/catalogue">
+       ${serviceIdField("")}
        ${catalogueFormSections({ offeringType, configCurrent, tierService: NEW_SERVICE_TIER_STUB, components: [], i18nByLang: {}, serviceId: null, isNewOffering: true })}
        <p class="muted">New offerings are created in "draft" status. Move to "ready for review", then "active", only once the price, content, and (for an automated document) the BI Form mapping have been reviewed and approved. Activation is refused automatically if no approved price has been set.</p>
        <button type="submit">Create (draft)</button>
@@ -1043,6 +1078,7 @@ function renderCreateServiceError(staff, form, errorMessage, forceOpenSection) {
     `<h1>Add an Offering</h1>
      <div class="card form-error-card"><p><strong>Could not save:</strong> ${escapeHtml(errorMessage)}</p></div>
      <form method="POST" action="/staff/instant-services/catalogue">
+       ${serviceIdField(String(form.get("serviceId") || ""))}
        ${catalogueFormSections({ offeringType, configCurrent: {}, tierService, components: [], i18nByLang: {}, serviceId: null, form, forceOpenSection })}
        <p class="muted">New offerings are created in "draft" status. Move to "ready for review", then "active", only once the price, content, and (for an automated document) the BI Form mapping have been reviewed and approved. Activation is refused automatically if no approved price has been set.</p>
        <button type="submit">Create (draft)</button>
@@ -1092,7 +1128,16 @@ async function saveLanguageContent(db, serviceId, form) {
     // already falls back to English for any language with no row, so
     // this never produces a blank display, only an untranslated one.
     if (!title && !shortDescription && !eligibilityText) continue;
-    await upsertServiceI18n(db, serviceId, lang, { title, shortDescription, eligibilityText, noticesText: null });
+    const existing = await db.prepare("SELECT * FROM checkout_service_i18n WHERE service_id = ? AND lang = ?").bind(serviceId, lang).first();
+    // notices are kept unless the form carries them (earlier versions of this
+    // form had no notices field and erased them on every save)
+    const noticesText = form.has(`noticesText_${lang}`) ? String(form.get(`noticesText_${lang}`) || "").trim().slice(0, 3000) || null : existing ? existing.notices_text : null;
+    await upsertServiceI18n(db, serviceId, lang, { title, shortDescription, eligibilityText, noticesText });
+    for (const [name, col, , max] of EXTRA_CONTENT) {
+      if (name === "noticesText" || !form.has(`${name}_${lang}`)) continue;
+      const v = String(form.get(`${name}_${lang}`) || "").trim().slice(0, max) || null;
+      await db.prepare(`UPDATE checkout_service_i18n SET ${col} = ? WHERE service_id = ? AND lang = ?`).bind(v, serviceId, lang).run();
+    }
   }
 }
 
@@ -1133,9 +1178,19 @@ export async function createServiceHandler(request, env, staff) {
     // legacy itemized-components price remains the single source of truth
     // for every other offering type, completely unchanged.
     const tiers = usesProcessingTiers(offeringType) ? withSection("tiers", () => parseProcessingTiersFromForm(form)) : null;
-    const components = tiers ? null : withSection("components", () => parsePriceComponentsFromForm(form));
+    // enquiry-only services have no online price at all
+    const components = tiers ? null : offeringType === "enquiry_service" ? [] : withSection("components", () => parsePriceComponentsFromForm(form));
 
+    const wantedId = String(form.get("serviceId") || "").trim();
+    // an ID the person typed must be free; a suggested one moves to the next free variant
+    const typed = form.get("serviceIdTyped") === "1";
+    let finalId = wantedId;
+    if (wantedId) {
+      try { await validateNewServiceId(env.DB, wantedId); }
+      catch (e) { if (typed || !SERVICE_ID_PATTERN.test(wantedId)) { e.section = "config"; throw e; } finalId = await suggestServiceId(env.DB, wantedId.replace(/^svc-/, "")); }
+    }
     const service = await createService(env.DB, {
+      id: finalId || (await suggestServiceId(env.DB, String(form.get("title_en") || ""))),
       serviceSlug,
       biFormId: biFormId || "",
       offeringType,
@@ -1148,6 +1203,11 @@ export async function createServiceHandler(request, env, staff) {
       await updateProcessingTiers(env.DB, service.id, tiers);
     } else {
       await updatePriceComponentsWithHistory(env.DB, service.id, components, staff.email, parsePriceChangeReason(form));
+    }
+    const basis = String(form.get("processingBasis") || "");
+    if (basis) {
+      if (!PROCESSING_BASIS_LABELS[basis]) throw new HttpError(400, "Unknown processing basis");
+      await env.DB.prepare("UPDATE checkout_services SET processing_basis = ? WHERE id = ?").bind(basis, service.id).run();
     }
     await saveLanguageContent(env.DB, service.id, form);
     // Automatic catalogue translation: fills in the five non-English
@@ -1191,7 +1251,9 @@ export async function viewService(env, staff, serviceId) {
 
   return staffPage(
     `Catalogue: ${service.service_slug}`,
-    `<h1>${escapeHtml(service.service_slug)}</h1>
+    `<p><a href="/staff/instant-services/catalogue/">← Catalogue</a></p>
+     <h1>${escapeHtml((i18nByLang.en && i18nByLang.en.title) || service.service_slug)} <span class="muted" style="font-size:.8rem">${escapeHtml(service.id)}</span></h1>
+     <p><a class="btn-link" href="/staff/instant-services/catalogue/${serviceId}/page" data-edit-page>Edit the service page (photographs and layout) →</a>${staff.role === "admin" ? ` · <form method="POST" action="/staff/instant-services/catalogue/${serviceId}/duplicate" style="display:inline"><button type="submit" class="secondary">Duplicate as a new draft</button></form>` : ""}</p>
      ${service.approval_invalidated_at && !service.approved_at ? `<div class="card readiness-tag--blocking" data-approval-cleared><p><strong>Approval cleared — not on sale.</strong> ${escapeHtml(service.approval_invalidated_reason || "")} (${escapeHtml(service.approval_invalidated_by || "")}, ${escapeHtml(service.approval_invalidated_at)}). An administrator must approve the current terms before this offering can be activated again. Orders already placed keep the price and terms they were bought on.</p></div>` : ""}
      ${collapsibleSection({ id: "approval", title: "F. Approval & Publication", open: true, badgeHtml: approvalSectionBadge(service), bodyHtml: approvalSectionBody(service, staff, serviceId) })}
      <form method="POST" action="/staff/instant-services/catalogue/${serviceId}">
@@ -1311,12 +1373,15 @@ export async function saveInstructionsHandler(request, env, staff, serviceId) {
   const form = await request.formData();
   const denied = adminOnlyResponse(staff);
   if (denied) return denied;
+  const before = await materialTerms(env.DB, serviceId);
   for (const l of ["en", ...REQUIREMENT_LANGS]) {
     if (!form.has(`instructions_${l}`)) continue;
     const v = String(form.get(`instructions_${l}`) || "").trim().slice(0, 2000) || null;
     await env.DB.prepare("UPDATE checkout_service_i18n SET post_purchase_instructions = ? WHERE service_id = ? AND lang = ?").bind(v, serviceId, l).run();
   }
-  await logAudit(env.DB, { actorType: "staff", actorIdOrEmail: staff.email, action: "updated_post_purchase_instructions", targetTable: "checkout_services", targetId: serviceId });
+  const invalidated = await invalidateApprovalIfTermsChanged(env.DB, serviceId, before, staff.email, "Post-purchase instructions changed in the Staff Portal");
+  await logAudit(env.DB, { actorType: "staff", actorIdOrEmail: staff.email, action: "updated_post_purchase_instructions", targetTable: "checkout_services", targetId: serviceId, metadata: invalidated ? JSON.stringify({ approvalCleared: invalidated }) : null });
+  if (invalidated) await logApprovalCleared(env.DB, staff.email, serviceId, before, invalidated);
   return redirectTo(request, `/staff/instant-services/catalogue/${serviceId}`);
 }
 
@@ -1369,7 +1434,8 @@ export async function updateServiceHandler(request, env, staff, serviceId) {
     withSection("content-en", () => validateEnglishContent(form));
 
     const tiers = usesProcessingTiers(offeringType) ? withSection("tiers", () => parseProcessingTiersFromForm(form)) : null;
-    const components = tiers ? null : withSection("components", () => parsePriceComponentsFromForm(form));
+    // enquiry-only services have no online price at all
+    const components = tiers ? null : offeringType === "enquiry_service" ? [] : withSection("components", () => parsePriceComponentsFromForm(form));
     const before = await materialTerms(env.DB, serviceId);
 
     await updateServiceMeta(env.DB, serviceId, {

@@ -56,7 +56,7 @@
       priceToBeAnnounced: "Pricing to be announced",
       quotedOnEnquiry: "Quoted individually — send an enquiry",
       availableNow: "Available now",
-      orderNow: "Order Now",
+      orderNow: "Order Now", details: "Details",
       priceFrom: "From", governmentFeesSeparate: "Government fees assessed separately", documentsYouNeed: "Documents you will need",
       chooseFromServices: "{n} services available online — choose yours",
       bookNow: "Book Now",
@@ -87,7 +87,7 @@
       priceToBeAnnounced: "价格待公布",
       quotedOnEnquiry: "单独报价——请提交咨询",
       availableNow: "现已提供",
-      orderNow: "立即订购",
+      orderNow: "立即订购", details: "详情",
       priceFrom: "起", governmentFeesSeparate: "政府费用另行核定", documentsYouNeed: "所需文件",
       chooseFromServices: "可在线办理 {n} 项服务——请选择",
       bookNow: "立即预约",
@@ -118,7 +118,7 @@
       priceToBeAnnounced: "價格待公布",
       quotedOnEnquiry: "個別報價——請提交諮詢",
       availableNow: "現已提供",
-      orderNow: "立即訂購",
+      orderNow: "立即訂購", details: "詳情",
       priceFrom: "起", governmentFeesSeparate: "政府費用另行核定", documentsYouNeed: "所需文件",
       chooseFromServices: "可線上辦理 {n} 項服務——請選擇",
       bookNow: "立即預約",
@@ -149,7 +149,7 @@
       priceToBeAnnounced: "가격 추후 공지",
       quotedOnEnquiry: "개별 견적 — 문의해 주세요",
       availableNow: "현재 이용 가능",
-      orderNow: "지금 주문",
+      orderNow: "지금 주문", details: "자세히 보기",
       priceFrom: "부터", governmentFeesSeparate: "정부 수수료 별도 산정", documentsYouNeed: "필요한 서류",
       chooseFromServices: "온라인으로 신청 가능한 서비스 {n}개 — 선택해 주세요",
       bookNow: "지금 예약",
@@ -180,7 +180,7 @@
       priceToBeAnnounced: "価格は追ってお知らせします",
       quotedOnEnquiry: "個別にお見積もりします — お問い合わせください",
       availableNow: "現在ご利用いただけます",
-      orderNow: "今すぐ注文",
+      orderNow: "今すぐ注文", details: "詳細",
       priceFrom: "から", governmentFeesSeparate: "政府手数料は別途算定", documentsYouNeed: "必要な書類",
       chooseFromServices: "オンラインで申し込めるサービスが{n}件あります — お選びください",
       bookNow: "今すぐ予約",
@@ -211,7 +211,7 @@
       priceToBeAnnounced: "Giá sẽ được thông báo sau",
       quotedOnEnquiry: "Báo giá riêng — vui lòng gửi yêu cầu",
       availableNow: "Hiện có sẵn",
-      orderNow: "Đặt Ngay",
+      orderNow: "Đặt Ngay", details: "Chi tiết",
       priceFrom: "Từ", governmentFeesSeparate: "Phí chính phủ tính riêng", documentsYouNeed: "Giấy tờ cần chuẩn bị",
       chooseFromServices: "Có {n} dịch vụ trực tuyến — vui lòng chọn",
       bookNow: "Đặt Lịch Ngay",
@@ -443,7 +443,13 @@
       ? '<a class="btn btn-primary btn-sm" href="' + applyUrl(service) + '">' + escapeHtml(bookable ? strings.bookNow : strings.orderNow) + "</a>"
       : "";
 
+    // a published service page adds its cover photograph and a details link
+    var page = service.page && service.page.published ? service.page : null;
+    var cover = page && page.cover
+      ? '<div class="instant-service-card__cover"><img src="' + escapeHtml(page.cover.src) + '" srcset="' + escapeHtml(page.cover.srcset) + '" sizes="(max-width: 700px) 100vw, 380px" width="' + page.cover.width + '" height="' + page.cover.height + '" alt="' + escapeHtml(page.cover.alt || "") + '" loading="lazy"></div>'
+      : "";
     card.innerHTML =
+      cover +
       '<span class="tag">' + escapeHtml(categoryLabel(service.serviceSlug)) + "</span>" +
       "<h3>" + escapeHtml(service.title) + "</h3>" +
       "<p>" + escapeHtml(service.shortDescription) + "</p>" +
@@ -452,6 +458,7 @@
       '<div class="card-instant-checkout__actions">' +
       primaryAction +
       '<a class="btn btn-secondary btn-sm" href="' + enquiryUrl(service.serviceSlug) + '">' + escapeHtml(strings.sendEnquiry) + "</a>" +
+      (page ? '<a class="btn btn-secondary btn-sm" data-service-details href="/instant-services/service/?id=' + encodeURIComponent(service.id) + "&lang=" + encodeURIComponent(pageLang) + '">' + escapeHtml(strings.details) + "</a>" : "") +
       "</div>";
     return card;
   }

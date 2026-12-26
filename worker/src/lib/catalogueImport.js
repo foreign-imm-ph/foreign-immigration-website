@@ -108,6 +108,10 @@ function checkService(raw, idx, cur = null) {
     for (const f of ["title", "shortDescription", "eligibilityText"]) if (!isStr(c[f], f === "title" ? 200 : 2000)) errors.push(`content.${lang}.${f} is required`);
     if (c.noticesText !== undefined && c.noticesText !== null && !isStr(c.noticesText, 2000)) errors.push(`content.${lang}.noticesText must be text`);
     if (c.postPurchaseInstructions !== undefined && c.postPurchaseInstructions !== null && !isStr(c.postPurchaseInstructions, 2000)) errors.push(`content.${lang}.postPurchaseInstructions must be text`);
+    for (const f of ["inclusions", "exclusions"]) {
+      if (c[f] === undefined || c[f] === null) continue;
+      if (!Array.isArray(c[f]) || c[f].length > 30 || c[f].some((x) => !isStr(x, 300))) errors.push(`content.${lang}.${f} must be a list of up to 30 items (each up to 300 characters)`);
+    }
     for (const f of ["priceLabel", "processingNote", "expressNote", "regularNote"]) if (c[f] !== undefined && c[f] !== null && !isStr(c[f], f === "priceLabel" ? 60 : 1000)) errors.push(`content.${lang}.${f} must be text`);
     const source = c.translationSource || (lang === "en" ? "original" : null);
     if (source && !TRANSLATION_SOURCES.includes(source)) errors.push(`content.${lang}.translationSource: one of ${TRANSLATION_SOURCES.join(", ")}`);
@@ -118,6 +122,8 @@ function checkService(raw, idx, cur = null) {
     if (source === "machine_unreviewed") errors.push(`content.${lang}: unreviewed machine translation cannot be imported for publication — the owner must approve it first (owner_approved_ai)`);
     const trim = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
     svc.content[lang] = { title: (c.title || "").trim(), shortDescription: (c.shortDescription || "").trim(), eligibilityText: (c.eligibilityText || "").trim(), noticesText: trim(c.noticesText), postPurchaseInstructions: trim(c.postPurchaseInstructions),
+      inclusionsText: Array.isArray(c.inclusions) && c.inclusions.length ? c.inclusions.map((x) => String(x).trim()).filter(Boolean).join("\n") : null,
+      exclusionsText: Array.isArray(c.exclusions) && c.exclusions.length ? c.exclusions.map((x) => String(x).trim()).filter(Boolean).join("\n") : null,
       priceLabel: trim(c.priceLabel), processingNote: trim(c.processingNote), expressNote: trim(c.expressNote), regularNote: trim(c.regularNote),
       translationSource: source, linguisticVerification: verification, linguisticVerifiedBy: verification === "native_speaker_verified" ? trim(c.linguisticVerifiedBy) : null };
   }
@@ -180,7 +186,7 @@ function describeChanges(svc, cur) {
   }
   const en = cur.i18n.find((r) => r.lang === "en");
   if (!en || en.title !== svc.content.en.title || en.short_description !== svc.content.en.shortDescription || en.eligibility_text !== svc.content.en.eligibilityText) out.push("English content");
-  const sameLang = (l) => { const r = cur.i18n.find((x) => x.lang === l); const c = svc.content[l]; return r && r.title === c.title && r.short_description === c.shortDescription && r.eligibility_text === c.eligibilityText && (r.notices_text || null) === c.noticesText && (r.post_purchase_instructions || null) === c.postPurchaseInstructions && (r.price_label || null) === c.priceLabel && (r.processing_note || null) === c.processingNote && (r.express_note || null) === c.expressNote && (r.regular_note || null) === c.regularNote && (r.translation_source || null) === c.translationSource && (r.linguistic_verification || "unverified") === c.linguisticVerification; };
+  const sameLang = (l) => { const r = cur.i18n.find((x) => x.lang === l); const c = svc.content[l]; return r && r.title === c.title && r.short_description === c.shortDescription && r.eligibility_text === c.eligibilityText && (r.notices_text || null) === c.noticesText && (r.post_purchase_instructions || null) === c.postPurchaseInstructions && (r.price_label || null) === c.priceLabel && (r.processing_note || null) === c.processingNote && (r.express_note || null) === c.expressNote && (r.regular_note || null) === c.regularNote && (r.inclusions_text || null) === c.inclusionsText && (r.exclusions_text || null) === c.exclusionsText && (r.translation_source || null) === c.translationSource && (r.linguistic_verification || "unverified") === c.linguisticVerification; };
   const langs = LANGS.filter((l) => svc.content[l] && !sameLang(l) && (l !== "en" || !out.includes("English content")));
   if (langs.length) out.push(`content: ${langs.join(", ")}`);
   const reqBefore = cur.requirements.filter((r) => r.active).map((r) => `${r.kind || ""}:${r.label_en}`).join("|");
@@ -202,6 +208,10 @@ export async function validateImport(db, text) {
   const seenId = new Map(), seenTitle = new Map(), seenForm = new Map();
   const existingTitles = new Map(((await db.prepare("SELECT service_id, title FROM checkout_service_i18n WHERE lang = 'en'").all()).results || []).map((r) => [r.title.trim().toLowerCase(), r.service_id]));
   const existingForms = ((await db.prepare("SELECT id, bi_form_id FROM checkout_services WHERE offering_type = 'document_automated' AND offering_status != 'archived'").all()).results || []);
+  // display order: duplicates within the file or with services the file leaves alone
+  const fileIds = new Set(list.map((x) => x && x.id));
+  const orderOwners = new Map();
+  for (const r of ((await db.prepare("SELECT id, display_order FROM checkout_services WHERE offering_status != 'archived'").all()).results || [])) if (!fileIds.has(r.id)) orderOwners.set(r.display_order, r.id);
   for (let i = 0; i < list.length && i < MAX_SERVICES; i++) {
     const rawId = list[i] && typeof list[i].id === "string" && /^[a-z0-9][a-z0-9-]{2,63}$/.test(list[i].id) ? list[i].id : null;
     const cur = rawId ? await currentState(db, rawId) : null;
@@ -214,6 +224,11 @@ export async function validateImport(db, text) {
         if (seenTitle.has(t)) errors.push(`duplicate English title — also services[${seenTitle.get(t)}]`); else seenTitle.set(t, i);
         const other = existingTitles.get(t);
         if (other && other !== svc.id) warnings.push(`an existing service (${other}) already has this English title — possible duplicate`);
+      }
+      if (Number.isInteger(list[i].displayOrder)) {
+        const owner = orderOwners.get(list[i].displayOrder);
+        if (owner) warnings.push(`displayOrder ${list[i].displayOrder} is also used by ${owner}`);
+        else orderOwners.set(list[i].displayOrder, svc.id);
       }
       if (svc.offeringType === "document_automated" && svc.biFormId) {
         if (seenForm.has(svc.biFormId)) warnings.push(`form ${svc.biFormId} is also used by services[${seenForm.get(svc.biFormId)}]`); else seenForm.set(svc.biFormId, i);
@@ -292,15 +307,15 @@ export async function applyImport(db, importId, staffEmail) {
       if (!c) continue;
       // published (translation_status 'ready'); provenance and native-speaker
       // verification recorded separately -- never implied by publication
-      stmts.push(db.prepare(`INSERT INTO checkout_service_i18n (service_id, lang, title, short_description, eligibility_text, notices_text, post_purchase_instructions, price_label, processing_note, express_note, regular_note,
+      stmts.push(db.prepare(`INSERT INTO checkout_service_i18n (service_id, lang, title, short_description, eligibility_text, notices_text, post_purchase_instructions, price_label, processing_note, express_note, regular_note, inclusions_text, exclusions_text,
             translation_source, linguistic_verification, linguistic_verified_by, linguistic_verified_at, auto_generated, translation_status, needs_review)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 'native_speaker_verified' THEN datetime('now') END, 0, 'ready', 0)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 'native_speaker_verified' THEN datetime('now') END, 0, 'ready', 0)
           ON CONFLICT(service_id, lang) DO UPDATE SET title = excluded.title, short_description = excluded.short_description, eligibility_text = excluded.eligibility_text,
             notices_text = excluded.notices_text, post_purchase_instructions = excluded.post_purchase_instructions, price_label = excluded.price_label, processing_note = excluded.processing_note,
-            express_note = excluded.express_note, regular_note = excluded.regular_note, translation_source = excluded.translation_source, linguistic_verification = excluded.linguistic_verification,
+            express_note = excluded.express_note, regular_note = excluded.regular_note, inclusions_text = excluded.inclusions_text, exclusions_text = excluded.exclusions_text, translation_source = excluded.translation_source, linguistic_verification = excluded.linguistic_verification,
             linguistic_verified_by = excluded.linguistic_verified_by, linguistic_verified_at = excluded.linguistic_verified_at,
             auto_generated = 0, translation_status = 'ready', generated_at = NULL, needs_review = 0, review_changed_fields = NULL`)
-        .bind(svc.id, lang, c.title, c.shortDescription, c.eligibilityText, c.noticesText, c.postPurchaseInstructions, c.priceLabel, c.processingNote, c.expressNote, c.regularNote,
+        .bind(svc.id, lang, c.title, c.shortDescription, c.eligibilityText, c.noticesText, c.postPurchaseInstructions, c.priceLabel, c.processingNote, c.expressNote, c.regularNote, c.inclusionsText, c.exclusionsText,
           c.translationSource, c.linguisticVerification, c.linguisticVerifiedBy, c.linguisticVerification));
     }
     // supporting documents: earlier ones deactivated (kept for existing requests), the file's set added
@@ -375,6 +390,7 @@ export async function exportCatalogue(db) {
     const content = {};
     for (const r of st.i18n) content[r.lang] = { title: r.title, shortDescription: r.short_description, eligibilityText: r.eligibility_text, ...(r.notices_text ? { noticesText: r.notices_text } : {}), ...(r.post_purchase_instructions ? { postPurchaseInstructions: r.post_purchase_instructions } : {}),
       ...(r.price_label ? { priceLabel: r.price_label } : {}), ...(r.processing_note ? { processingNote: r.processing_note } : {}), ...(r.express_note ? { expressNote: r.express_note } : {}), ...(r.regular_note ? { regularNote: r.regular_note } : {}),
+      ...(r.inclusions_text ? { inclusions: r.inclusions_text.split("\n") } : {}), ...(r.exclusions_text ? { exclusions: r.exclusions_text.split("\n") } : {}),
       ...(r.translation_source ? { translationSource: r.translation_source } : {}), linguisticVerification: r.linguistic_verification || "unverified", ...(r.linguistic_verified_by ? { linguisticVerifiedBy: r.linguistic_verified_by } : {}) };
     const tier = (t) => ({ enabled: !!s[`${t}_enabled`], price: s[`${t}_price_php_centavos`] === null ? null : (s[`${t}_price_php_centavos`] / 100).toFixed(2), minBusinessDays: s[`${t}_min_business_days`], maxBusinessDays: s[`${t}_max_business_days`] });
     out.push({

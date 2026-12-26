@@ -297,6 +297,10 @@ async function documentGuidanceFor(db, serviceId, lang) {
 
 async function shapeServiceForCustomer(db, service, lang) {
   const i18n = await getServiceI18n(db, service.id, lang);
+  // the newer per-language fields fall back to English one by one
+  const enRow = i18n && i18n.lang !== "en" ? await db.prepare("SELECT * FROM checkout_service_i18n WHERE service_id = ? AND lang = 'en'").bind(service.id).first() : i18n;
+  const pick = (col) => (i18n && i18n[col]) || (enRow && enRow[col]) || null;
+  const lines = (t) => (t ? t.split(/\r?\n/).map((x) => x.replace(/^[-•*]\s*/, "").trim()).filter(Boolean) : []);
   const components = await getPriceComponents(db, service.id);
   const usesTiers = usesProcessingTiers(service.offering_type);
   const processingTiers = getProcessingTiersForCustomer(service);
@@ -334,9 +338,11 @@ async function shapeServiceForCustomer(db, service, lang) {
     // what the business-day range measures, and what Express accelerates
     processingBasis: service.processing_basis || null,
     processingBasisText: service.processing_basis ? localizedProcessingBasis(service.processing_basis, lang) : null,
-    processingNote: i18n ? i18n.processing_note || null : null,
-    expressNote: i18n ? i18n.express_note || null : null,
-    regularNote: i18n ? i18n.regular_note || null : null,
+    processingNote: pick("processing_note"),
+    expressNote: pick("express_note"),
+    regularNote: pick("regular_note"),
+    inclusions: lines(pick("inclusions_text")),
+    exclusions: lines(pick("exclusions_text")),
     // supporting documents (guidance before purchase or enquiry; nothing is uploaded here)
     documentGuidance: await documentGuidanceFor(db, service.id, lang),
   };
@@ -589,9 +595,9 @@ export async function validateBiFormId(offeringType, biFormId) {
 // unsupported ALTER on a column that other tables hold live foreign keys
 // against; every reader of service.bi_form_id already treats it with a
 // falsy check (`|| ""`, `!biFormId`), so "" behaves exactly like "none".
-export async function createService(db, { serviceSlug, biFormId, offeringType = "document_automated", serviceGroup, customerPriceLabel, supportsDelivery, displayOrder }) {
+export async function createService(db, { id: wantedId = null, serviceSlug, biFormId, offeringType = "document_automated", serviceGroup, customerPriceLabel, supportsDelivery, displayOrder }) {
   await validateBiFormId(offeringType, biFormId);
-  const id = newId();
+  const id = wantedId || newId();
   await db
     .prepare(
       `INSERT INTO checkout_services (id, service_slug, bi_form_id, offering_type, service_group, customer_price_label, supports_delivery, display_order)
@@ -704,11 +710,19 @@ export async function materialTerms(db, serviceId) {
   terms.government_charges = s.government_charges || "included";
   const comps = await getPriceComponents(db, serviceId);
   terms.price_components = JSON.stringify(comps.map((c) => [c.component_type, c.label, c.amount_php_centavos]));
-  const en = await db.prepare("SELECT title, short_description, eligibility_text FROM checkout_service_i18n WHERE service_id = ? AND lang = 'en'").bind(serviceId).first();
+  const en = await db.prepare("SELECT * FROM checkout_service_i18n WHERE service_id = ? AND lang = 'en'").bind(serviceId).first();
   terms.scope_text = en ? JSON.stringify([en.title, en.short_description, en.eligibility_text]) : null;
+  // other English wording that states what the customer is buying
+  terms.notices_text = en ? en.notices_text || null : null;
+  terms.scope_lists = en ? JSON.stringify([en.inclusions_text || null, en.exclusions_text || null]) : null;
+  terms.processing_wording = en ? JSON.stringify([en.processing_note || null, en.express_note || null, en.regular_note || null]) : null;
+  terms.price_label = JSON.stringify([s.customer_price_label || null, en ? en.price_label || null : null]);
+  terms.post_purchase_instructions = en ? en.post_purchase_instructions || null : null;
   return { approved: !!s.approved_at, approvedAt: s.approved_at, approvedBy: s.approved_by_staff_email, status: s.offering_status, terms };
 }
-const TERM_LABELS = { ...MATERIAL_SERVICE_COLUMNS, price_components: "price components", scope_text: "English title, description or eligibility (service scope)" };
+const TERM_LABELS = { ...MATERIAL_SERVICE_COLUMNS, price_components: "price components", scope_text: "English title, description or eligibility (service scope)",
+  notices_text: "English notices", scope_lists: "included / not included items", processing_wording: "processing-time wording (processing, Express or Regular note)",
+  price_label: "price label", post_purchase_instructions: "English post-purchase instructions" };
 
 // Compares the terms before and after a staff change; on an approved
 // offering a difference clears the approval. Returns the list of changed

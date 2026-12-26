@@ -1,4 +1,7 @@
 import { importHome, uploadImport, viewImport, applyImportRoute, rollbackImportRoute, exportCatalogueRoute } from "./staffCatalogueImport.js";
+import { catalogueDashboard, duplicateServiceHandler, moveServiceHandler } from "./staffCatalogueManage.js";
+import { mediaRoute, servicePageRoute } from "./staffServicePages.js";
+import { teamPage, teamPost } from "./staffTeam.js";
 import { requestPhotoRoute, photoRoute } from "./staffPhotos.js";
 import { dashboard, emailLog, testEmail, resendEmail, paymentsReconciliation, paymentsCsv, reconcilePayments } from "./staffOperations.js";
 import { paymentReceiptFieldsHtml, readPaymentReceipt, RECEIPT_UPDATE_SQL, receiptBinds, receiptSummaryHtml } from "../lib/paymentReceipt.js";
@@ -336,7 +339,20 @@ async function dispatch(request, env, url) {
   if (importMatch && !importMatch[2] && method === "GET") return viewImport(env, staff, importMatch[1]);
   if (importMatch && importMatch[2] === "apply" && method === "POST") return applyImportRoute(request, env, staff, importMatch[1]);
   if (importMatch && importMatch[2] === "rollback" && method === "POST") return rollbackImportRoute(request, env, staff, importMatch[1]);
-  if (path === "/instant-services/catalogue/" && method === "GET") return listCatalogue(env, staff);
+  if (path === "/team" && method === "GET") return teamPage(env, staff, url);
+  const teamMatch = path.match(/^\/team(?:\/([A-Za-z0-9_-]+))?$/);
+  if (teamMatch && method === "POST") return teamPost(request, env, staff, teamMatch[1] || null);
+  const mediaMatch = path.match(/^\/media(?:\/([A-Za-z0-9._-]+)(?:\/(archive|usage))?)?\/?$/);
+  if (mediaMatch) { const r = await mediaRoute(request, env, staff, mediaMatch[1] || null, mediaMatch[2] || null, method); if (r) return r; }
+  const pageJsonMatch = path.match(/^\/instant-services\/catalogue\/([^/]+)\/page\.json$/);
+  if (pageJsonMatch) { const r = await servicePageRoute(request, env, staff, pageJsonMatch[1], "page.json", null, method, url); if (r) return r; }
+  const pageMatch = path.match(/^\/instant-services\/catalogue\/([^/]+)\/page(?:\/(draft|publish|unpublish|revert|translate|preview-token)(?:\/([^/]+))?)?$/);
+  if (pageMatch) { const r = await servicePageRoute(request, env, staff, pageMatch[1], pageMatch[2] || null, pageMatch[3] || null, method, url); if (r) return r; }
+  if (path === "/instant-services/catalogue/" && method === "GET") return catalogueDashboard(env, staff, url);
+  const dupMatch = path.match(/^\/instant-services\/catalogue\/([^/]+)\/duplicate$/);
+  if (dupMatch && method === "POST") return duplicateServiceHandler(request, env, staff, dupMatch[1]);
+  const moveMatch = path.match(/^\/instant-services\/catalogue\/([^/]+)\/move$/);
+  if (moveMatch && method === "POST") return moveServiceHandler(request, env, staff, moveMatch[1]);
   if (path === "/instant-services/catalogue/new" && method === "GET") return newServiceForm(env, staff);
   if (path === "/instant-services/catalogue" && method === "POST") return createServiceHandler(request, env, staff);
   const catalogueMatch = path.match(/^\/instant-services\/catalogue\/([^/]+)\/?$/);

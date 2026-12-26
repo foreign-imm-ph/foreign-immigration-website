@@ -15,6 +15,7 @@ test.describe("Journey 7: catalogue administration", () => {
 
     // --- Create as draft ---
     await page.goto(`${WORKER_BASE}/staff/instant-services/catalogue/new`);
+    await page.click("[data-guided-all]"); // the form opens as guided steps; show every section
     await page.selectOption("#offeringType", "fixed_price_service");
     await page.fill("#serviceSlug", slug);
     await page.fill("#serviceFeeAmount", "4500.00");
