@@ -220,3 +220,9 @@ of the current catalogue. Run on the 48-service fictional catalogue
 against a read-only snapshot of production's catalogue (27 Dec): 0 errors;
 28 create / 20 update; both paused services flagged "approval cleared";
 warnings for the new recommended fields.
+
+Tests: Worker 424 passed / 0 failed (12 new compatibility tests, a new
+photo-size test); engine photo print 3 / 3; browser journeys 01, 02, 03,
+06, 07, 12, 23, 24, 25, 26 — 18 / 18. Staging: migration 0029 applied,
+Worker `d3fc0c0b-112f-48c6-b152-11c5d35975e6`, Pages `55a29591`; smoke
+29 / 29; the Korean catalogue serves Korean price labels and "from" prices.
