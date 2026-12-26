@@ -163,9 +163,14 @@ petitioner signature never blocks customers (by design).
      price.
    - *Scope edits count*: changing the English title, description or
      eligibility of an approved service also clears its approval (service
-     scope is a commercial term). Typo fixes therefore need a quick
-     re-approval; translations, price labels, requirements and instructions
-     do not.
+     scope is a commercial term). Since J/K the same applies to English
+     notices, included / not-included items, processing-time wording
+     (processing, Express or Regular notes), the price label and English
+     post-purchase instructions. Typo fixes therefore need a quick
+     re-approval; translations into the other five languages, supporting-
+     document requirements, photographs and the page layout do not.
+     Re-saving a page without changing anything keeps the approval (line
+     breaks are normalised — fixed 26 Dec 2026, see L).
 
 ## H. Release rehearsal (26 Dec 2026, isolated, fictional data)
 
@@ -322,3 +327,27 @@ Tests after these changes: Worker 439 passed / 0 failed; browser journeys
 31 / 31 (journey 02 now checks the scope at review and on the receipt).
 Staging after section K: Worker `b81ca150-5328-4c7f-8fd5-54f5de0de7ff`,
 Pages `9831d6f9`, schema unchanged (0001–0030), smoke 29 / 29.
+
+## L. Owner confirmation, recorded demonstration and readiness audit (26 Dec 2026)
+
+- **Immigration Document Verification = `svc-status-review`** (ID kept).
+  Regular 3,185.75 / Express 4,185.75 are in the owner price reference with
+  the title. Smallest change for Regular/Express: change its offering type
+  to *staff-prepared document* (`document_manual`) on its catalogue page
+  before the import (the import refuses type changes). No code or migration
+  is needed: `document_manual` already has Express/Regular and the same
+  no-questionnaire checkout. The customer-facing scope must say the FIS
+  report is not official government authentication.
+- **Defect found while recording and fixed** (no migration): re-saving a
+  service's catalogue page without changing anything cleared its approval
+  and took it off sale when its multi-line text (notices, included / not
+  included, instructions) had come from an import. Cause: browsers submit
+  line breaks as CRLF, imports store LF. Line breaks are now normalised
+  before comparison and storage; regression test added.
+- **Five demonstration videos** recorded on the isolated test environment
+  with the release-candidate code (fictional data, simulated payments). The
+  Staff Portal on staging is behind Cloudflare Access and was not used for
+  recording.
+- **Gap analysis, functionality matrix and roadmap** delivered separately
+  (outside the repository). No P0 software defect is open; the launch
+  blockers are configuration, catalogue data and release authorisation (G).

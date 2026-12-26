@@ -261,6 +261,23 @@ describe("direct Staff Portal changes to approved terms", () => {
     await staffRequest(`/staff/instant-services/catalogue/${svc.id}/status`, admin, { method: "POST", body: new URLSearchParams({ status: "paused" }) });
   });
 
+  it("re-saving unchanged multi-line text keeps the approval (browsers submit line breaks as CRLF)", async () => {
+    const admin = await createTestStaff({ role: "admin" });
+    const svc = await createTestCheckoutService({ offeringType: "document_manual", biFormId: "", active: 0 });
+    // stored as an import stores it: LF line breaks
+    await env.DB.prepare("UPDATE checkout_service_i18n SET inclusions_text = ?, exclusions_text = ?, notices_text = ? WHERE service_id = ? AND lang = 'en'").bind("One certificate\nCourier within the Philippines", "Overseas courier", "Line one\nLine two", svc.id).run();
+    const lines = { inclusionsText_en: "One certificate\r\nCourier within the Philippines", exclusionsText_en: "Overseas courier", noticesText_en: "Line one\r\nLine two" };
+    const approved = await activate(admin, svc.id);
+    expect(approved.active).toBe(1);
+    // the same text again, exactly as a browser sends it
+    expect((await staffRequest(`/staff/instant-services/catalogue/${svc.id}`, admin, { method: "POST", body: editBody("5000.00", { ...lines, displayOrder: "3" }) })).status).toBe(303);
+    const after = await getServiceById(env.DB, svc.id);
+    expect([after.active, !!after.approved_at, after.approval_invalidated_reason || null]).toEqual([1, true, null]);
+    const stored = await env.DB.prepare("SELECT inclusions_text, notices_text FROM checkout_service_i18n WHERE service_id = ? AND lang = 'en'").bind(svc.id).first();
+    expect(stored).toEqual({ inclusions_text: "One certificate\nCourier within the Philippines", notices_text: "Line one\nLine two" });
+    await staffRequest(`/staff/instant-services/catalogue/${svc.id}/status`, admin, { method: "POST", body: new URLSearchParams({ status: "paused" }) });
+  });
+
   it("changing scope text, delivery or government charges also clears the approval", async () => {
     const admin = await createTestStaff({ role: "admin" });
     for (const change of ["scope", "delivery", "government"]) {

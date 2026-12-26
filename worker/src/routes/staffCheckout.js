@@ -1115,11 +1115,15 @@ function parsePriceChangeReason(form) {
   return String(form.get("priceChangeReason") || "").trim() || null;
 }
 
+// Browsers submit textarea line breaks as CRLF; stored text uses LF. Without
+// this, re-saving unchanged multi-line text looked like a change to approved
+// terms (and cleared the approval).
+const lf = (v) => String(v == null ? "" : v).replace(/\r\n?/g, "\n");
 async function saveLanguageContent(db, serviceId, form) {
   for (const lang of CANONICAL_LANGUAGES) {
-    const title = String(form.get(`title_${lang}`) || "").trim();
-    const shortDescription = String(form.get(`shortDescription_${lang}`) || "").trim();
-    const eligibilityText = String(form.get(`eligibilityText_${lang}`) || "").trim();
+    const title = lf(form.get(`title_${lang}`)).trim();
+    const shortDescription = lf(form.get(`shortDescription_${lang}`)).trim();
+    const eligibilityText = lf(form.get(`eligibilityText_${lang}`)).trim();
     if (lang === "en" && (!title || !shortDescription || !eligibilityText)) {
       throw new HttpError(400, "English title, short description, and eligibility text are required.");
     }
@@ -1131,11 +1135,11 @@ async function saveLanguageContent(db, serviceId, form) {
     const existing = await db.prepare("SELECT * FROM checkout_service_i18n WHERE service_id = ? AND lang = ?").bind(serviceId, lang).first();
     // notices are kept unless the form carries them (earlier versions of this
     // form had no notices field and erased them on every save)
-    const noticesText = form.has(`noticesText_${lang}`) ? String(form.get(`noticesText_${lang}`) || "").trim().slice(0, 3000) || null : existing ? existing.notices_text : null;
+    const noticesText = form.has(`noticesText_${lang}`) ? lf(form.get(`noticesText_${lang}`)).trim().slice(0, 3000) || null : existing ? existing.notices_text : null;
     await upsertServiceI18n(db, serviceId, lang, { title, shortDescription, eligibilityText, noticesText });
     for (const [name, col, , max] of EXTRA_CONTENT) {
       if (name === "noticesText" || !form.has(`${name}_${lang}`)) continue;
-      const v = String(form.get(`${name}_${lang}`) || "").trim().slice(0, max) || null;
+      const v = lf(form.get(`${name}_${lang}`)).trim().slice(0, max) || null;
       await db.prepare(`UPDATE checkout_service_i18n SET ${col} = ? WHERE service_id = ? AND lang = ?`).bind(v, serviceId, lang).run();
     }
   }
@@ -1376,7 +1380,7 @@ export async function saveInstructionsHandler(request, env, staff, serviceId) {
   const before = await materialTerms(env.DB, serviceId);
   for (const l of ["en", ...REQUIREMENT_LANGS]) {
     if (!form.has(`instructions_${l}`)) continue;
-    const v = String(form.get(`instructions_${l}`) || "").trim().slice(0, 2000) || null;
+    const v = lf(form.get(`instructions_${l}`)).trim().slice(0, 2000) || null;
     await env.DB.prepare("UPDATE checkout_service_i18n SET post_purchase_instructions = ? WHERE service_id = ? AND lang = ?").bind(v, serviceId, l).run();
   }
   const invalidated = await invalidateApprovalIfTermsChanged(env.DB, serviceId, before, staff.email, "Post-purchase instructions changed in the Staff Portal");

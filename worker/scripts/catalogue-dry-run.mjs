@@ -10,6 +10,7 @@
 //
 // prices.json (owner-directed prices; kept outside the repository):
 //   { "svc-bi-clearance": { "regular": "3985.16", "express": "6778.89" }, ... }
+//   optional per service: "title" (exact English title), "offeringType"
 // Every listed price must appear exactly in the file (exit code 1 otherwise).
 // With --baseline, the report also lists, per existing service, every
 // deviation from the current catalogue that needs owner approval.
@@ -82,6 +83,13 @@ if (opt("--expected-prices")) {
   for (const [id, want] of Object.entries(expected)) {
     if (id.startsWith("_")) continue;
     const svc = byId.get(id);
+    if (want.title !== undefined) {
+      const got = svc && svc.content && svc.content.en ? svc.content.en.title : null;
+      priceCheck.push({ id, tier: "title (en)", expected: want.title, inFile: svc ? got : "service missing", ok: !!svc && got === want.title });
+    }
+    if (want.offeringType !== undefined) {
+      priceCheck.push({ id, tier: "offering type", expected: want.offeringType, inFile: svc ? svc.offeringType : "service missing", ok: !!svc && svc.offeringType === want.offeringType });
+    }
     for (const tier of ["regular", "express"]) {
       if (want[tier] === undefined) continue;
       const t = svc && svc.processing && svc.processing[tier];
