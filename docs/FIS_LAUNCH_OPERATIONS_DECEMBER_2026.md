@@ -187,3 +187,12 @@ are acceptable to BI for NTSP, CGAF-003 and IRD04 (confirm with BI). Until
 confirmed, staff should treat each case with the readiness check above.
 
 Migration `0026_application_photographs.sql` (additive).
+
+Tests: Worker 404 passed / 0 failed (incl. `photos.test.js`); engine 112/112
+(incl. `photo-print.test.js`: 4 × 6 in sheet, exact 2 × 2 in single); journey 24
+(phone capture → staff prepare at 600 px/300 DPI → approve → print sheet) and the
+affected journeys 05, 06, 09, 13, 19 (NTSP, CGAF-003, IRD04), 22, 23: 23/23.
+Staging: migration 0026 applied; Worker `0ee86609-e1fc-426c-a7a1-736d7c860d23`,
+Pages `5e407149`; a staging-only NTSP test service
+(`staging-test-interactive-ccs-a-ntsp-2016`, fictional test prices copied from
+the existing staging test services) for checking; live photo checks 7/7, smoke 29/29.
