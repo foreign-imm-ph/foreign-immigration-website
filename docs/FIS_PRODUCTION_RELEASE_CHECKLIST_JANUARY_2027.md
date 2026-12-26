@@ -3,13 +3,15 @@
 Status: **prepared, not executed.** Every step that touches production
 requires the owner's explicit authorisation (merge to `main`, production
 migrations, R2 uploads, Worker deploy, offering activation). Read-only
-checks below were run on 26 Dec 2026.
+checks below were run on 26 Dec 2026. **The full sequence, including every
+rollback, was rehearsed end to end on isolated rehearsal infrastructure on
+26 Dec 2026 — see H.**
 
 ## A. Verified production baseline (read-only, 26 Dec 2026)
 
 | Item | Production now |
 |---|---|
-| D1 `fis-backend` migrations | `d1_migrations` records **0001–0022**; schema check confirms it: production lacks exactly the 112 columns that 0023–0027 add, nothing extra |
+| D1 `fis-backend` migrations | `d1_migrations` records **0001–0022**; schema check confirms it: production lacks exactly the columns that 0023–0028 add, nothing extra |
 | Data | 4 clients, 7 enquiries, 3 orders, 3 payment requests, 3 BI-form submissions, 1 staff account |
 | Catalogue | 20 services, **none active**; `svc-bi-clearance` and `svc-travel-records` paused with owner-set prices; 18 drafts without prices |
 | QR Ph payment settings | **never configured** (no settings history) |
@@ -18,7 +20,7 @@ checks below were run on 26 Dec 2026.
 | R2 `fis-bi-forms-library` | 21 originals; the 14 automated forms' originals are **byte-identical** to the verified copies; **no `backgrounds/` or `staff-backgrounds/`** (28 objects to upload) |
 | Site | GitHub Pages from `main` (`deploy.yml`, `npm run build`, API `https://api.foreignimmigration.ph`); `main` = `8050afd`, fast-forwardable to the release commit |
 
-Staging (for comparison): schema = 0001–0027 exactly (applied directly;
+Staging (for comparison): schema = 0001–0028 exactly (applied directly;
 staging's `d1_migrations` is empty by design), Worker and Pages current,
 42 private assets verified by SHA-256.
 
@@ -31,8 +33,9 @@ staging's `d1_migrations` is empty by design), Worker and Pages current,
 | 0025 | QR Ph reconciliation fields, email log, service requirements, post-purchase instructions |
 | 0026 | application photographs |
 | 0027 | catalogue imports |
+| 0028 | per-service government-charge presentation (default "included") |
 
-Command (production records its migrations, so this applies 0023→0027 in
+Command (production records its migrations, so this applies 0023→0028 in
 order): `npx wrangler d1 migrations apply fis-backend --remote` (from
 `worker/`), after the backup in C.
 
@@ -43,13 +46,14 @@ order): `npx wrangler d1 migrations apply fis-backend --remote` (from
    bookmark) and `npx wrangler d1 export fis-backend --remote --output <private path>`
    — keep the export outside the repository (contains customer data).
 3. **Migrations**: list pending (`npx wrangler d1 migrations list fis-backend --remote`
-   → expect 0023–0027), apply, then re-run the schema comparison (expect zero
-   missing columns).
+   → expect 0023–0028), apply, then re-run the schema comparison (expect zero
+   missing columns). Rehearsed: 3 s, data preserved.
 4. **Private R2 assets**: upload the 14 `backgrounds/<form>.png` and 14
    `staff-backgrounds/<form>.png` to `fis-bi-forms-library` from the private
-   manifest (`interactive-r2-manifest.json`, kept outside the repo); verify
-   each object by SHA-256 against the manifest (procedure used for staging).
-   Never commit or expose these files.
+   manifest (`interactive-r2-manifest.json`, kept outside the repo) with
+   `node scripts/upload-bi-assets.mjs <manifest> fis-bi-forms-library` (from
+   `worker/`): it uploads and reads each object back, verifying SHA-256
+   (rehearsed: 28/28 in about 2 minutes). Never commit or expose these files.
 5. **Worker**: `npx wrangler deploy --dry-run` (check bindings `DB=fis-backend`,
    `CLIENT_FILES=fis-client-files`, `BI_FORMS_LIBRARY=fis-bi-forms-library`;
    `RATE_LIMIT_SCALE` must **not** appear), then `npx wrangler deploy`; record
@@ -63,7 +67,10 @@ order): `npx wrangler d1 migrations apply fis-backend --remote` (from
    - Email Log → *Send test email* (confirms Resend delivery from
      `portal@foreignimmigration.ph`);
    - Catalogue → Import the owner-approved catalogue → preview → apply →
-     approve and activate the launch services one by one.
+     approve and activate the launch services one by one (rehearsed at 48
+     services: preview 6 s, atomic apply 11 s on real D1). For each service
+     with separately assessed government fees, check *Government charges* on
+     its catalogue page (or `governmentCharges` in the file).
 8. **Post-deployment verification** (below), then announce.
 
 ## D. Post-deployment verification
@@ -84,10 +91,10 @@ order): `npx wrangler d1 migrations apply fis-backend --remote` (from
 
 | Layer | Action |
 |---|---|
-| Worker | `npx wrangler rollback dbe186df-7ed4-46b9-a42b-93692d844397` (previous version). The added columns/tables are unused by it — no schema rollback needed. |
+| Worker | `npx wrangler rollback dbe186df-7ed4-46b9-a42b-93692d844397` (previous version). The added columns/tables are unused by it — no schema rollback needed (rehearsed: the old code served correctly on the new schema; allow ~10 s to take effect). **Before rolling the Worker back, pause enquiry-only offerings** — the old code does not know that type and would let a direct link start an order. |
 | Site | revert `main` to `8050afd` (or redeploy that commit). |
-| Catalogue | Staff Portal → Catalogue import → *Roll back this import*; or pause individual services. |
-| D1 (last resort, data written after the bookmark is lost) | `npx wrangler d1 time-travel restore fis-backend --bookmark <bookmark from C.2>` |
+| Catalogue | Staff Portal → Catalogue import → *Roll back this import* (rehearsed at 48 services: 3.5 s; live services are left untouched and listed — pause them first if they must revert too); or pause individual services. |
+| D1 (last resort, data written after the bookmark is lost) | roll the Worker back first, then `npx wrangler d1 time-travel restore fis-backend --bookmark <bookmark from C.2>` (asks for confirmation; rehearsed: exact pre-release state restored in ~3 s, the old Worker kept serving). |
 | R2 assets | additive (new keys only); delete the uploaded keys if needed. |
 
 ## F. Go / no-go
@@ -118,10 +125,57 @@ petitioner signature never blocks customers (by design).
 6. **Staff accounts and roles**: who needs `admin` (imports, reconciliation,
    settings) — production has one staff account today.
 7. **Release authorisation and window**: merge to `main`, migrations
-   0023–0027, upload of the 28 private backgrounds, Worker deploy; who runs
+   0023–0028, upload of the 28 private backgrounds, Worker deploy; who runs
    the live QR Ph test purchase and how it is refunded.
 8. **After release**: rotate the Cloudflare API tokens shared during
    development.
 9. Before or soon after launch (recommended, not blocking): native-speaker
    review of the new six-language strings; a real iPhone/Safari pass; paper
    legibility of the condensed IRD04 consent line.
+10. **Catalogue policy points** found in the rehearsal (decide per service in
+   the catalogue file):
+   - *Bookings*: the online booking flow is the Airport VIP flight booking
+     (flight, passengers, terminal). Any other "booking" (e.g. a consultation
+     appointment) should be a fixed-price service scheduled by staff after
+     purchase, or enquiry-only.
+   - *Government fees*: `governmentCharges: "included"` (all-inclusive, the
+     default) or `"assessed_separately"` — the customer is told before buying
+     and FIS later sends an itemised payment request; never charged without
+     notice.
+   - *Repricing an approved service*: use the import (it returns the service to
+     draft and clears the approval). Editing a price directly on a catalogue
+     page keeps the earlier approval on record, so re-approval is not enforced
+     there — staff should pause, edit and re-approve.
+
+## H. Release rehearsal (26 Dec 2026, isolated, fictional data)
+
+Rehearsal resources (created for the rehearsal and removed afterwards): D1
+`fis-rehearsal`, R2 `fis-bi-forms-library-rehearsal` / `fis-client-files-rehearsal`,
+Worker `fis-backend-rehearsal` (workers.dev only, staff routes closed). Staff
+screens were driven by the same code running locally against the rehearsal
+database (local-only staff bypass; never deployed).
+
+| Step | Result |
+|---|---|
+| Baseline | migrations 0001–0022 applied with the production command; schema identical to production (352 columns); fictional data incl. two paused, approved services with fictional prices; the 14 originals in R2 |
+| "Before" Worker | production code (`main` 8050afd) deployed; catalogue served; staff routes closed |
+| Backup | time-travel bookmark recorded; `d1 export` 3 s |
+| Migrations | `migrations list` showed exactly 0023–0027; applied in 3 s; schema identical to a fresh apply (478 columns); data intact; the old Worker kept serving. 0028 applied later the same way (incremental release) |
+| Private assets | `upload-bi-assets.mjs`: 28/28 uploaded and verified by SHA-256 |
+| New Worker | dry run checked (no `RATE_LIMIT_SCALE`), deployed |
+| Catalogue import, 48 services | 19 automated / 11 manual / 8 fixed-price / 5 bookings / 5 enquiry-only; 5 official forms shared by two services; 7 with Express disabled; 20 existing production IDs updated incl. the two paused ones. Preview 6 s, apply 11 s (one atomic batch). Result: 48 inactive drafts, none approved, 288 language rows (none machine-made), 258 post-purchase instructions, 33 supporting documents (3 photos), 43 price-history entries; the paused services returned to draft with approval cleared and the new price |
+| Approval and activation | 14 services approved and activated through the staff forms, approver recorded |
+| Customer journeys (deployed Worker) | 34/34: six-language catalogue; Express-disabled service shows and accepts only Regular; imported prices and business days; enquiry-only unpriced and not purchasable; shared forms — each service its own order, title, questionnaire (the form's own) and requirements; Korean/Japanese requirement and instruction text; complimentary domestic delivery; an overseas address never shown as free; payment request for exactly the imported price; proof upload; confirmation email logged; bookings create no form |
+| Staff journeys | 6/6: Today lists the payment; verification with statement reference → reconciliation; repriced service shows import history and the new approver; separately assessed government fee flagged and collected through an itemised payment request visible to the customer |
+| Rollbacks | catalogue import (48): 3.5 s, 20 new removed, 14 restored, 14 live untouched; Worker rollback to the production version and forward again; D1 time-travel restore to the pre-release bookmark: exact baseline in ~3 s |
+
+Defects found and fixed in the rehearsal: one-service-per-category display
+(cards, service pages, Airport VIP slot), the universal "prices include
+government fees" notice, free-delivery flag trusting the checkbox, bookings
+creating an empty form record.
+
+Tests after the fixes: Worker 411 passed / 0 failed; browser journeys 01–08,
+11, 12, 14, 23, 25, 26 — 29 / 29. Staging updated: migration 0028 applied,
+Worker `1e15db90-5475-4a1e-9167-2310571cde16`, Pages `ab07e81d`; smoke
+29 / 29, photo checks 7 / 7. Rehearsal resources deleted after the run
+(Worker, D1, both R2 buckets).

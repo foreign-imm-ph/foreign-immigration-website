@@ -37,12 +37,13 @@ separately to the owner.
 |---|---|---|
 | `id` | yes | stable service ID, 3–64 of `a-z 0-9 -` (e.g. `svc-ntsp`). Existing ID = update. |
 | `serviceSlug` | yes | website category: visa-applications, work-visas, extensions-compliance, residency-status, family-spousal, corporate-mobility, status-review, motions-blacklist, legal-support, airport-vip, lost-passport, acr-icard, exit-clearance, document-verification, complex-tailored, property-transfer, other |
-| `offeringType` | yes | purchase mechanism — `document_automated` (online purchase + automated BI form), `document_manual` (online purchase, staff prepare the document), `fixed_price_service` (online purchase, service), `bookable_service` (online booking — Airport VIP flow), `enquiry_service` (enquiry only, quoted individually, never purchasable) |
+| `offeringType` | yes | purchase mechanism — `document_automated` (online purchase + automated BI form), `document_manual` (online purchase, staff prepare the document), `fixed_price_service` (online purchase, service), `bookable_service` (online booking — **the Airport VIP flight booking flow only**), `enquiry_service` (enquiry only, quoted individually, never purchasable). Several services may share one category and one automated form; the website lists each of them. |
 | `biFormId` | automated only | one of the 14 automated forms (e.g. `CCS-A-NTSP-2016`, `CGAF-003-Rev 2`) |
 | `processing` | document types | `{ "express": {...}, "regular": {...} }`, each `{ "enabled": true, "price": "1500.00", "minBusinessDays": 2, "maxBusinessDays": 3 }`. An enabled tier needs all three; at least one tier enabled. Disabled tiers may omit the rest. |
 | `priceComponents` | fixed_price / bookable | `[{ "type": "service_fee" \| "government_fee" \| "other", "label": "...", "amount": "2500.00" }]`, total above zero |
 | — | enquiry_service | no prices at all |
-| `supportsDelivery` | no | true / false |
+| `supportsDelivery` | no | true / false — domestic (Philippine) delivery is complimentary; international delivery is quoted separately |
+| `governmentCharges` | no | `"included"` (default — all-inclusive price, customers see "Listed prices include applicable government fees") or `"assessed_separately"` (customers are told before buying that BI assesses the fees separately; FIS later sends an itemised payment request) |
 | `displayOrder` | no | whole number |
 | `serviceGroup`, `customerPriceLabel` | no | text |
 | `content` | `en` required | per language (`en`, `zh-CN`, `zh-Hant`, `ko`, `ja`, `vi`): `title`, `shortDescription`, `eligibilityText` (required), `noticesText`, `postPurchaseInstructions` (optional). Missing languages are warnings. Imported text is owner-approved and never machine-regenerated. |

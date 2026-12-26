@@ -2,7 +2,7 @@
 
 > **Current state (reconciled 26 Dec 2026):** staging Worker
 > `fis-backend-staging` is the latest deployment of this branch (version in
-> §8), staging D1 schema = migrations **0001–0027** (verified column by
+> §8), staging D1 schema = migrations **0001–0028** (verified column by
 > column against a fresh local apply). Production is at **0001–0022**
 > (verified read-only); the release sequence is in
 > `FIS_PRODUCTION_RELEASE_CHECKLIST_JANUARY_2027.md`. Earlier version IDs in
@@ -232,3 +232,13 @@ the existing staging test services) for checking; live photo checks 7/7, smoke 2
 - Staging: migration 0027 applied (schema = 0001–0027, 478 columns, verified
   against a fresh local apply); Worker `b7039ba9-a44c-41f8-834d-fbac5c7844d9`;
   Pages `5e407149` (no site change since); smoke 29 / 29, photo checks 7 / 7.
+
+## 9. Release rehearsal (26 Dec 2026)
+
+The production release and every rollback were rehearsed on isolated
+infrastructure with a fictional 48-service catalogue; results, timings and
+the four defects found and fixed (several services per category, government
+charges presentation, domestic-only free delivery, bookings without forms)
+are in `FIS_PRODUCTION_RELEASE_CHECKLIST_JANUARY_2027.md` §H. Migration 0028
+(`government_charges`). Staging Worker `1e15db90-5475-4a1e-9167-2310571cde16`,
+Pages `ab07e81d`.
