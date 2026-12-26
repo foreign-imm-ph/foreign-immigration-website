@@ -96,3 +96,32 @@ Go only when: catalogue imported and the launch services approved and
 active; QR Ph settings present; test email delivered; accreditation entered;
 post-deployment verification passed. A missing photo, assistance request or
 petitioner signature never blocks customers (by design).
+
+## G. Owner inputs still required (one list)
+
+1. **Catalogue file** (Claude Duet, owner-approved) in the import format
+   (`FIS_CATALOGUE_IMPORT_FORMAT.md`), starting from the production baseline
+   export (20 existing service IDs): purchase mechanism, exact Express/Regular
+   prices and business-day ranges (or fixed prices), supporting documents,
+   post-purchase instructions and six-language content per service. Any
+   Express tier that is not offered must be `"enabled": false`.
+2. **Existing production entries**: keep, re-price or archive the two paused
+   services with your earlier prices (`svc-bi-clearance`, `svc-travel-records`)
+   and the three unconfirmed candidates (`svc-status-review`,
+   `svc-lost-passport-record-update`, `svc-property-transfer-doc-review`).
+3. **QR Ph**: the QR image, account name and customer payment instructions.
+4. **Email**: confirm the sending domain for `portal@foreignimmigration.ph` is
+   verified in Resend (production key exists). Optional: a staging key to test
+   delivery before release.
+5. **Accreditation & representatives**: business name, BI accreditation
+   number and validity, office details, representatives.
+6. **Staff accounts and roles**: who needs `admin` (imports, reconciliation,
+   settings) — production has one staff account today.
+7. **Release authorisation and window**: merge to `main`, migrations
+   0023–0027, upload of the 28 private backgrounds, Worker deploy; who runs
+   the live QR Ph test purchase and how it is refunded.
+8. **After release**: rotate the Cloudflare API tokens shared during
+   development.
+9. Before or soon after launch (recommended, not blocking): native-speaker
+   review of the new six-language strings; a real iPhone/Safari pass; paper
+   legibility of the condensed IRD04 consent line.

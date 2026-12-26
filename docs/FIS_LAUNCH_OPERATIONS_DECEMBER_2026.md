@@ -226,4 +226,9 @@ the existing staging test services) for checking; live photo checks 7/7, smoke 2
   day. Now: per email address 5 (sign-in, enquiry) / 8 (checkout start) per
   15 min, per address 30–40.
 - Tests: Worker 408 passed / 0 failed (incl. `catalogueImport.test.js`,
-  rate-limit test); journey 25 (import UI) passed.
+  rate-limit test); browser journeys 01–08, 12, 17, 23, 24, 25 (checkout,
+  payment, booking, portal, email outcome, launch operations, photographs,
+  import): 27 / 27.
+- Staging: migration 0027 applied (schema = 0001–0027, 478 columns, verified
+  against a fresh local apply); Worker `b7039ba9-a44c-41f8-834d-fbac5c7844d9`;
+  Pages `5e407149` (no site change since); smoke 29 / 29, photo checks 7 / 7.
