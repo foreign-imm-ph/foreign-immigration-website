@@ -46,6 +46,8 @@ import { ensureServiceTranslations, generateTranslationPreview, reconcileKeep, a
 import { getSubmissionById } from "../lib/biForms.js";
 import { getCurrentPaymentSettings, getPaymentSettingsHistory, recordPaymentSettingsChange } from "../lib/checkoutPaymentSettings.js";
 import { getProvider } from "../lib/paymentGateway.js";
+import { listRequirements, requirementsSectionHtml, REQUIREMENT_LANGS } from "../lib/serviceRequirements.js";
+import { paymentReceiptFieldsHtml, readPaymentReceipt, RECEIPT_UPDATE_SQL, receiptBinds, receiptSummaryHtml } from "../lib/paymentReceipt.js";
 import { sendPaymentRequestNotification } from "../lib/email.js";
 
 const CANONICAL_LANGUAGES = ["en", "zh-CN", "zh-Hant", "ko", "ja", "vi"];
@@ -125,7 +127,7 @@ export async function viewOrder(env, staff, orderId, url) {
     .map((p) => {
       const actions = [];
       if (p.status === "submitted") {
-        actions.push(`<form method="POST" action="/staff/instant-services/orders/${order.id}/payments/${p.id}/verify"><button type="submit">Verify &amp; mark paid</button></form>`);
+        actions.push(`<form method="POST" action="/staff/instant-services/orders/${order.id}/payments/${p.id}/verify">${paymentReceiptFieldsHtml(p.amount_php)}<button type="submit">Verify &amp; mark paid</button></form>`);
         actions.push(`<form method="POST" action="/staff/instant-services/orders/${order.id}/payments/${p.id}/reject"><label for="reject-note-${p.id}">Reason</label><textarea name="note" id="reject-note-${p.id}" required></textarea><button class="danger" type="submit">Reject, request resubmission</button></form>`);
       }
       const proofLink = p.submitted_at ? `<a href="/staff/instant-services/orders/${order.id}/payments/${p.id}/proof">View proof</a>` : "";
@@ -133,6 +135,7 @@ export async function viewOrder(env, staff, orderId, url) {
         <p><strong>${escapeHtml(p.purpose === "checkout_delivery" ? "Delivery payment" : "Service payment")}</strong> — PHP ${Number(p.amount_php).toFixed(2)} — <span class="status">${escapeHtml(p.status)}</span></p>
         <p class="muted">${escapeHtml(p.description)}</p>
         <p>${proofLink}</p>
+        ${p.status === "paid" ? receiptSummaryHtml(p) : ""}
         ${actions.join("")}
       </div>`;
     })
@@ -286,12 +289,14 @@ export async function verifyOrderPayment(request, env, staff, orderId, paymentId
   if (payment.status !== "submitted") {
     throw new HttpError(409, "This payment has no submitted proof to verify yet.");
   }
+  const receipt = await readPaymentReceipt(await request.formData(), { db: env.DB, paymentId, expectedPhp: payment.amount_php });
+  if (receipt.shortfall) throw new HttpError(409, `Less than the amount due was received (₱${receipt.amount.toFixed(2)} of ₱${Number(payment.amount_php).toFixed(2)}). Reject the proof and ask the customer to pay the balance, or adjust the payment request first.`);
 
   await env.DB
-    .prepare("UPDATE payment_requests SET status = 'paid', paid_at = datetime('now'), verified_by_staff_email = ? WHERE id = ?")
-    .bind(staff.email, paymentId)
+    .prepare(`UPDATE payment_requests SET status = 'paid', paid_at = datetime('now'), verified_by_staff_email = ?, ${RECEIPT_UPDATE_SQL} WHERE id = ? AND status = 'submitted'`)
+    .bind(staff.email, ...receiptBinds(receipt), paymentId)
     .run();
-  await logAudit(env.DB, { actorType: "staff", actorIdOrEmail: staff.email, action: "verified_checkout_payment", targetTable: "payment_requests", targetId: paymentId });
+  await logAudit(env.DB, { actorType: "staff", actorIdOrEmail: staff.email, action: "verified_checkout_payment", targetTable: "payment_requests", targetId: paymentId, metadata: JSON.stringify({ reference: receipt.reference, receivedOn: receipt.receivedOn, amount: receipt.amount }) });
 
   if (payment.purpose === "checkout_service" && order.status === "awaiting_verification") {
     await transitionOrder(env.DB, order, "paid", { staffEmail: staff.email });
@@ -842,6 +847,7 @@ const OFFERING_TYPE_LABELS = {
   document_manual: "Staff-processed document order (no automated form yet — staff files it by hand)",
   bookable_service: "Bookable service (e.g. Airport VIP Meet & Assist)",
   fixed_price_service: "Fixed-price professional service (no document deliverable, no booking date)",
+  enquiry_service: "Enquiry-based service (listed with \u201cSend an enquiry\u201d; quoted individually, no online purchase)",
 };
 
 function offeringTypeField(selected) {
@@ -1185,9 +1191,47 @@ export async function viewService(env, staff, serviceId) {
        ${catalogueFormSections({ offeringType: service.offering_type, configCurrent, tierService: service, components, i18nByLang, serviceId })}
        <button type="submit">Save changes</button>
      </form>
-     ${collapsibleSection({ id: "price-history", title: "G. Price History", open: false, bodyHtml: priceHistoryTable(history) })}`,
+     ${collapsibleSection({ id: "price-history", title: "G. Price History", open: false, bodyHtml: priceHistoryTable(history) })}
+     ${requirementsSectionHtml(serviceId, await listRequirements(env.DB, serviceId), i18nByLang)}`,
     staff.email
   );
+}
+
+export async function addRequirementHandler(request, env, staff, serviceId) {
+  const form = await request.formData();
+  const denied = adminOnlyResponse(staff);
+  if (denied) return denied;
+  if (!(await getServiceById(env.DB, serviceId))) return notFound();
+  const labelEn = String(form.get("label_en") || "").trim().slice(0, 200);
+  if (!labelEn) throw new HttpError(400, "Enter the requirement in English.");
+  const labels = {};
+  for (const l of REQUIREMENT_LANGS) { const v = String(form.get(`label_${l}`) || "").trim().slice(0, 200); if (v) labels[l] = v; }
+  const id = newId();
+  await env.DB.prepare("INSERT INTO checkout_service_requirements (id, service_id, label_en, labels_json, display_order, created_by_staff_email) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(id, serviceId, labelEn, JSON.stringify(labels), Number(form.get("displayOrder")) || 0, staff.email).run();
+  await logAudit(env.DB, { actorType: "staff", actorIdOrEmail: staff.email, action: "added_service_requirement", targetTable: "checkout_services", targetId: serviceId, metadata: JSON.stringify({ requirement: id }) });
+  return redirectTo(request, `/staff/instant-services/catalogue/${serviceId}`);
+}
+
+export async function toggleRequirementHandler(request, env, staff, serviceId, requirementId) {
+  const denied = adminOnlyResponse(staff);
+  if (denied) return denied;
+  await env.DB.prepare("UPDATE checkout_service_requirements SET active = 1 - active, updated_at = datetime('now') WHERE id = ? AND service_id = ?").bind(requirementId, serviceId).run();
+  await logAudit(env.DB, { actorType: "staff", actorIdOrEmail: staff.email, action: "toggled_service_requirement", targetTable: "checkout_services", targetId: serviceId, metadata: JSON.stringify({ requirement: requirementId }) });
+  return redirectTo(request, `/staff/instant-services/catalogue/${serviceId}`);
+}
+
+export async function saveInstructionsHandler(request, env, staff, serviceId) {
+  const form = await request.formData();
+  const denied = adminOnlyResponse(staff);
+  if (denied) return denied;
+  for (const l of ["en", ...REQUIREMENT_LANGS]) {
+    if (!form.has(`instructions_${l}`)) continue;
+    const v = String(form.get(`instructions_${l}`) || "").trim().slice(0, 2000) || null;
+    await env.DB.prepare("UPDATE checkout_service_i18n SET post_purchase_instructions = ? WHERE service_id = ? AND lang = ?").bind(v, serviceId, l).run();
+  }
+  await logAudit(env.DB, { actorType: "staff", actorIdOrEmail: staff.email, action: "updated_post_purchase_instructions", targetTable: "checkout_services", targetId: serviceId });
+  return redirectTo(request, `/staff/instant-services/catalogue/${serviceId}`);
 }
 
 // Error-recovery re-render for updateServiceHandler below -- mirrors

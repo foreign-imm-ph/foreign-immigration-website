@@ -123,6 +123,18 @@ export async function handleUploadPaymentProof(request, env, applicationId, paym
       const order = await getOrderById(env.DB, payment.checkout_order_id);
       if (order && order.status === "awaiting_payment") {
         await transitionOrder(env.DB, order, "awaiting_verification");
+        // The order is placed: confirmation with the service's own
+        // "what happens next" instructions. Best-effort -- a send failure
+        // is recorded in the email log for staff, never undoes the upload.
+        try {
+          const { sendInstantServicesConfirmation } = await import("../lib/email.js");
+          const { postPurchaseInstructions } = await import("../lib/serviceRequirements.js");
+          const app = order.application_id ? await env.DB.prepare("SELECT reference FROM applications WHERE id = ?").bind(order.application_id).first() : null;
+          const instructions = await postPurchaseInstructions(env.DB, order.service_id, client.preferred_communication_language || "en");
+          await sendInstantServicesConfirmation(env, { to: client.email, fullName: client.full_name, orderReference: order.id.slice(0, 8).toUpperCase(), applicationReference: app ? app.reference : "—", lang: client.preferred_communication_language, instructions: instructions && instructions.text });
+        } catch (err) {
+          console.error("Order confirmation email failed:", err.message);
+        }
       }
     } else if (payment.purpose === "checkout_delivery") {
       const current = await getCurrentDeliveryStatus(env.DB, payment.checkout_order_id);

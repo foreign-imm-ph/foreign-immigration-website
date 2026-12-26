@@ -30,6 +30,14 @@ async function staffRequest(path, staffRow, { method = "GET", body, headers = {}
   return worker.fetch(new Request(`${SITE_ORIGIN}${path}`, init), envOverride || env);
 }
 
+// QR Ph verification record (migration 0025): the statement reference,
+// the full amount due and the date received.
+let refSeq = 0;
+async function receiptForm(paymentId, extra = {}) {
+  const p = await env.DB.prepare("SELECT amount_php FROM payment_requests WHERE id = ?").bind(paymentId).first();
+  return formBody({ paymentReference: `TEST-REF-${Date.now()}-${++refSeq}`, receivedAmount: String(p.amount_php), receivedOn: new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10), ...extra });
+}
+
 function formBody(fields) {
   const params = new URLSearchParams();
   for (const [k, v] of Object.entries(fields)) params.set(k, v);
@@ -91,7 +99,7 @@ describe("Staff Instant Services: orders", () => {
     const service = await createTestCheckoutService();
     const { order, paymentId } = await createOrderAwaitingVerification(service);
 
-    const resp = await staffRequest(`/staff/instant-services/orders/${order.id}/payments/${paymentId}/verify`, staff, { method: "POST" });
+    const resp = await staffRequest(`/staff/instant-services/orders/${order.id}/payments/${paymentId}/verify`, staff, { method: "POST", body: await receiptForm(paymentId) });
     expect(resp.status).toBe(303);
 
     const payment = await env.DB.prepare("SELECT status, verified_by_staff_email FROM payment_requests WHERE id = ?").bind(paymentId).first();
@@ -119,8 +127,8 @@ describe("Staff Instant Services: orders", () => {
     try {
       const envOverride = { ...env, RESEND_API_KEY: "test-key" };
       const path = `/staff/instant-services/orders/${order.id}/payments/${paymentId}/verify`;
-      expect((await staffRequest(path, staff, { method: "POST", envOverride })).status).toBe(303);
-      expect((await staffRequest(path, staff, { method: "POST", envOverride })).status).toBe(303);
+      expect((await staffRequest(path, staff, { method: "POST", envOverride, body: await receiptForm(paymentId) })).status).toBe(303);
+      expect((await staffRequest(path, staff, { method: "POST", envOverride, body: await receiptForm(paymentId) })).status).toBe(303);
     } finally {
       globalThis.fetch = innerFetch;
     }
@@ -158,7 +166,7 @@ describe("Staff Instant Services: orders", () => {
     order = await env.DB.prepare("SELECT * FROM checkout_orders WHERE id = ?").bind(order.id).first();
     await transitionOrder(env.DB, order, "awaiting_verification");
 
-    const resp = await staffRequest(`/staff/instant-services/orders/${order.id}/payments/${paymentId}/verify`, staff, { method: "POST" });
+    const resp = await staffRequest(`/staff/instant-services/orders/${order.id}/payments/${paymentId}/verify`, staff, { method: "POST", body: await receiptForm(paymentId) });
     expect(resp.status).toBe(303);
 
     const updatedBooking = await getBookingByOrderId(env.DB, order.id);

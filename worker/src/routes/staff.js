@@ -1,3 +1,5 @@
+import { dashboard, emailLog, testEmail, resendEmail, paymentsReconciliation, paymentsCsv, reconcilePayments } from "./staffOperations.js";
+import { paymentReceiptFieldsHtml, readPaymentReceipt, RECEIPT_UPDATE_SQL, receiptBinds, receiptSummaryHtml } from "../lib/paymentReceipt.js";
 import { newId, newToken, sha256Hex } from "../lib/crypto.js";
 import { getClientByEmail, createClient, insertUniqueReference, logAudit } from "../lib/db.js";
 import { requireStaff } from "../lib/staffAuth.js";
@@ -76,6 +78,9 @@ import {
   reconcileKeepHandler,
   regeneratePreviewHandler,
   regenerateApplyHandler,
+  addRequirementHandler,
+  toggleRequirementHandler,
+  saveInstructionsHandler,
 } from "./staffCheckout.js";
 import {
   listBookings as listAirportVipBookings,
@@ -158,7 +163,15 @@ async function dispatch(request, env, url) {
     return new Response("Request rejected", { status: 403 });
   }
 
-  if (path === "/" || path === "/enquiries/") return listEnquiries(env, staff, url.searchParams.get("priority"));
+  if (path === "/" && method === "GET") return dashboard(env, staff);
+  if (path === "/operations/emails" && method === "GET") return emailLog(env, staff, url);
+  if (path === "/operations/emails/test" && method === "POST") return testEmail(request, env, staff);
+  const emailResendMatch = path.match(/^\/operations\/emails\/([^/]+)\/resend$/);
+  if (emailResendMatch && method === "POST") return resendEmail(request, env, staff, emailResendMatch[1]);
+  if (path === "/operations/payments" && method === "GET") return paymentsReconciliation(env, staff, url);
+  if (path === "/operations/payments.csv" && method === "GET") return paymentsCsv(env, staff, url);
+  if (path === "/operations/payments/reconcile" && method === "POST") return reconcilePayments(request, env, staff);
+  if (path === "/enquiries/") return listEnquiries(env, staff, url.searchParams.get("priority"));
   // Must be checked before the generic single-enquiry matcher below, or
   // "archived" would be parsed as an enquiry ID and 404.
   if (path === "/enquiries/archived/") return listArchivedEnquiries(env, staff);
@@ -316,6 +329,12 @@ async function dispatch(request, env, url) {
   if (catalogueMatch && method === "POST") return updateServiceHandler(request, env, staff, catalogueMatch[1]);
   const catalogueActiveMatch = path.match(/^\/instant-services\/catalogue\/([^/]+)\/active$/);
   if (catalogueActiveMatch && method === "POST") return toggleServiceActive(request, env, staff, catalogueActiveMatch[1]);
+  const reqAddMatch = path.match(/^\/instant-services\/catalogue\/([^/]+)\/requirements$/);
+  if (reqAddMatch && method === "POST") return addRequirementHandler(request, env, staff, reqAddMatch[1]);
+  const reqToggleMatch = path.match(/^\/instant-services\/catalogue\/([^/]+)\/requirements\/([^/]+)\/toggle$/);
+  if (reqToggleMatch && method === "POST") return toggleRequirementHandler(request, env, staff, reqToggleMatch[1], reqToggleMatch[2]);
+  const instrMatch = path.match(/^\/instant-services\/catalogue\/([^/]+)\/instructions$/);
+  if (instrMatch && method === "POST") return saveInstructionsHandler(request, env, staff, instrMatch[1]);
   const catalogueStatusMatch = path.match(/^\/instant-services\/catalogue\/([^/]+)\/status$/);
   if (catalogueStatusMatch && method === "POST") return setOfferingStatusHandler(request, env, staff, catalogueStatusMatch[1]);
 
@@ -377,7 +396,7 @@ const WITHIN_TIER_ORDER_SQL =
 // The single operator's "what needs me now" view: counts only, each
 // linking to the EXISTING list (and filter) where the work is done --
 // not a second dashboard. Read-only COUNT queries.
-async function attentionSummaryHtml(env) {
+export async function attentionSummaryHtml(env) {
   const counts = await env.DB.prepare(
     `SELECT
        (SELECT COUNT(*) FROM enquiries WHERE archived_at IS NULL AND status = 'new') AS new_enquiries,
@@ -1427,7 +1446,7 @@ async function viewApplication(env, staff, id) {
         <td>${escapeHtml(p.description)}</td>
         <td><span class="status">${escapeHtml(p.status)}</span></td>
         <td>${p.status === "submitted" ? `<a href="/staff/applications/${id}/payments/${p.id}/proof">View proof</a>` : ""}</td>
-        <td>${p.status !== "paid" ? `<form method="POST" action="/staff/applications/${id}/payments/${p.id}/mark-paid"><button type="submit">Mark paid</button></form>` : `<span class="muted">Verified by ${escapeHtml(p.verified_by_staff_email || "")}</span>`}</td>
+        <td>${p.status !== "paid" ? `<form method="POST" action="/staff/applications/${id}/payments/${p.id}/mark-paid">${paymentReceiptFieldsHtml(p.amount_php)}<button type="submit">Mark paid</button></form>` : `<span class="muted">Verified by ${escapeHtml(p.verified_by_staff_email || "")}</span>${receiptSummaryHtml(p)}`}</td>
       </tr>`
     )
     .join("");
@@ -1937,19 +1956,21 @@ async function markPaymentPaid(request, env, staff, applicationId, paymentId) {
   if (!existing) return notFound();
 
   if (existing.status !== "paid") {
+    const receipt = await readPaymentReceipt(await request.formData(), { db: env.DB, paymentId, expectedPhp: existing.amount_php });
+    if (receipt.shortfall) return new Response(`Less than the amount due was received (PHP ${receipt.amount.toFixed(2)} of ${Number(existing.amount_php).toFixed(2)}). Create a payment request for the balance instead of marking this one paid.`, { status: 409 });
     // Deliberately the ONLY place a payment_request can become 'paid' — a
     // manual staff action, never automatic. See routes/payments.js. The
     // "status != 'paid'" guard, combined with checking meta.changes below,
     // makes a duplicate/concurrent mark-paid submission a no-op rather than
     // a second audit event or a second confirmation email.
     const result = await env.DB.prepare(
-      "UPDATE payment_requests SET status = 'paid', paid_at = datetime('now'), verified_by_staff_email = ? WHERE id = ? AND application_id = ? AND status != 'paid'"
+      `UPDATE payment_requests SET status = 'paid', paid_at = datetime('now'), verified_by_staff_email = ?, ${RECEIPT_UPDATE_SQL} WHERE id = ? AND application_id = ? AND status != 'paid'`
     )
-      .bind(staff.email, paymentId, applicationId)
+      .bind(staff.email, ...receiptBinds(receipt), paymentId, applicationId)
       .run();
 
     if (result.meta.changes > 0) {
-      await logAudit(env.DB, { actorType: "staff", actorIdOrEmail: staff.email, action: "marked_payment_paid", targetTable: "payment_requests", targetId: paymentId });
+      await logAudit(env.DB, { actorType: "staff", actorIdOrEmail: staff.email, action: "marked_payment_paid", targetTable: "payment_requests", targetId: paymentId, metadata: JSON.stringify({ reference: receipt.reference, receivedOn: receipt.receivedOn, amount: receipt.amount }) });
 
       const application = await env.DB.prepare(
         "SELECT a.reference, c.email, c.preferred_communication_language FROM applications a JOIN clients c ON c.id = a.client_id WHERE a.id = ?"

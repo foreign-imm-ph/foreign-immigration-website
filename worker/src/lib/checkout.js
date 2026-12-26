@@ -26,7 +26,10 @@ export const ORDER_STATUSES = ["draft", "awaiting_payment", "awaiting_verificati
 // document_manual (customer pays, staff processes and marks complete) but
 // kept as its own type rather than overloading document_manual's label,
 // since what the customer receives genuinely isn't a document.
-export const OFFERING_TYPES = ["document_automated", "document_manual", "bookable_service", "fixed_price_service"];
+export const OFFERING_TYPES = ["document_automated", "document_manual", "bookable_service", "fixed_price_service", "enquiry_service"];
+// Listed in the catalogue with "Send an enquiry" only: quoted individually,
+// never priced or purchased online (no checkout, no payment request).
+export const ENQUIRY_OFFERING_TYPE = "enquiry_service";
 // 'approved' (Phase 4, Stage C) sits between 'ready_for_review' and
 // 'active': a distinct business decision ("FIS actually offers this")
 // from a price being set and from the offering going live. Directive's
@@ -155,6 +158,7 @@ const DEFAULT_PRICE_LABEL = {
   document_manual: "Document price",
   bookable_service: "Service price",
   fixed_price_service: "Service price",
+  enquiry_service: "Quoted on enquiry",
 };
 
 export function defaultPriceLabel(offeringType) {
@@ -359,6 +363,8 @@ export async function getOrderHistory(db, orderId) {
 // there is no separate idempotency-key mechanism, because the natural
 // key (client + service, while still open) already prevents duplicates.
 export async function findOrCreateDraftOrder(db, { clientId, serviceId }) {
+  const svc = await getServiceById(db, serviceId);
+  if (svc && svc.offering_type === ENQUIRY_OFFERING_TYPE) throw new HttpError(409, "This service is quoted on enquiry and cannot be purchased online.");
   const existing = await db
     .prepare(
       `SELECT * FROM checkout_orders WHERE client_id = ? AND service_id = ?
@@ -416,6 +422,10 @@ export async function startOrderApplication(db, order, service) {
     .bind(newId(), applicationId)
     .run();
 
+  // the service's own supporting-document requirements become document
+  // requests in the customer's portal (never a purchase/payment gate)
+  await createRequirementRequestsSafely(db, applicationId, service.id);
+
   if (isManual) {
     await db
       .prepare("UPDATE checkout_orders SET application_id = ?, updated_at = datetime('now') WHERE id = ?")
@@ -450,6 +460,17 @@ export async function startOrderApplication(db, order, service) {
 // keeps working for an Airport VIP order exactly as it does for a
 // document order, rather than duplicating that machinery. Idempotent,
 // same as startOrderApplication.
+// Requirements are follow-ups, never a purchase gate: a failure here is
+// logged and the order proceeds (staff can still request documents).
+async function createRequirementRequestsSafely(db, applicationId, serviceId) {
+  try {
+    const { createRequirementRequests } = await import("./serviceRequirements.js");
+    await createRequirementRequests(db, { applicationId, serviceId });
+  } catch (err) {
+    console.error("Service requirement document requests not created:", err.message);
+  }
+}
+
 export async function startBookingApplication(db, order, service) {
   if (order.application_id) return order.application_id;
 
@@ -467,6 +488,7 @@ export async function startBookingApplication(db, order, service) {
     .prepare("UPDATE checkout_orders SET application_id = ?, updated_at = datetime('now') WHERE id = ?")
     .bind(applicationId, order.id)
     .run();
+  await createRequirementRequestsSafely(db, applicationId, service.id);
 
   return applicationId;
 }
@@ -565,7 +587,7 @@ export async function setOfferingStatus(db, serviceId, status, staffEmail) {
           "This document service has no enabled processing tier with an approved price and lead-time range yet. Configure Express or Regular Processing before activating it."
         );
       }
-    } else {
+    } else if (service.offering_type !== ENQUIRY_OFFERING_TYPE) {
       const components = await getPriceComponents(db, serviceId);
       if (!hasApprovedPrice(components)) {
         throw new HttpError(409, "This offering has no approved price yet. Set a price before activating it.");

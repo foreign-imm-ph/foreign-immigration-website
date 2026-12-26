@@ -54,6 +54,7 @@
       orderDocumentsHeading: "Order Documents",
       bookServicesHeading: "Book Services",
       priceToBeAnnounced: "Pricing to be announced",
+      quotedOnEnquiry: "Quoted individually — send an enquiry",
       availableNow: "Available now",
       orderNow: "Order Now",
       bookNow: "Book Now",
@@ -82,6 +83,7 @@
       orderDocumentsHeading: "订购文件",
       bookServicesHeading: "预约服务",
       priceToBeAnnounced: "价格待公布",
+      quotedOnEnquiry: "单独报价——请提交咨询",
       availableNow: "现已提供",
       orderNow: "立即订购",
       bookNow: "立即预约",
@@ -110,6 +112,7 @@
       orderDocumentsHeading: "訂購文件",
       bookServicesHeading: "預約服務",
       priceToBeAnnounced: "價格待公布",
+      quotedOnEnquiry: "個別報價——請提交諮詢",
       availableNow: "現已提供",
       orderNow: "立即訂購",
       bookNow: "立即預約",
@@ -138,6 +141,7 @@
       orderDocumentsHeading: "문서 주문",
       bookServicesHeading: "서비스 예약",
       priceToBeAnnounced: "가격 추후 공지",
+      quotedOnEnquiry: "개별 견적 — 문의해 주세요",
       availableNow: "현재 이용 가능",
       orderNow: "지금 주문",
       bookNow: "지금 예약",
@@ -166,6 +170,7 @@
       orderDocumentsHeading: "書類を注文する",
       bookServicesHeading: "サービスを予約する",
       priceToBeAnnounced: "価格は追ってお知らせします",
+      quotedOnEnquiry: "個別にお見積もりします — お問い合わせください",
       availableNow: "現在ご利用いただけます",
       orderNow: "今すぐ注文",
       bookNow: "今すぐ予約",
@@ -194,6 +199,7 @@
       orderDocumentsHeading: "Đặt Tài Liệu",
       bookServicesHeading: "Đặt Dịch Vụ",
       priceToBeAnnounced: "Giá sẽ được thông báo sau",
+      quotedOnEnquiry: "Báo giá riêng — vui lòng gửi yêu cầu",
       availableNow: "Hiện có sẵn",
       orderNow: "Đặt Ngay",
       bookNow: "Đặt Lịch Ngay",
@@ -333,7 +339,10 @@
   // no booking date either, but it's a service, not a document, so it
   // belongs in the same bucket as bookable_service here.
   function isBookable(service) {
-    return service.offeringType === "bookable_service" || service.offeringType === "fixed_price_service";
+    return service.offeringType === "bookable_service" || service.offeringType === "fixed_price_service" || service.offeringType === "enquiry_service";
+  }
+  function priceNote(service) {
+    return service.offeringType === "enquiry_service" ? strings.quotedOnEnquiry : strings.priceToBeAnnounced;
   }
 
   function formatPhp(centavos) {
@@ -386,7 +395,7 @@
 
     var priceLine = service.hasApprovedPrice
       ? '<p class="instant-service-card__price">' + escapeHtml(service.priceLabel) + ": " + formatPhp(service.totalPhpCentavos) + "</p>"
-      : '<p class="instant-service-card__price instant-service-card__price--tba">' + escapeHtml(strings.priceToBeAnnounced) + "</p>";
+      : '<p class="instant-service-card__price instant-service-card__price--tba">' + escapeHtml(priceNote(service)) + "</p>";
 
     var primaryAction = service.hasApprovedPrice
       ? '<a class="btn btn-primary btn-sm" href="' + applyUrl(service) + '">' + escapeHtml(bookable ? strings.bookNow : strings.orderNow) + "</a>"
@@ -551,7 +560,7 @@
       : "";
     el.innerHTML =
       '<p class="card-instant-checkout__message"><strong>' + escapeHtml(bookable ? strings.availabilityBadgeBooking : strings.availabilityBadge) + "</strong> " + escapeHtml(strings.availabilityDescription) + "</p>" +
-      (service.hasApprovedPrice ? "" : '<p class="muted">' + escapeHtml(strings.priceToBeAnnounced) + "</p>") +
+      (service.hasApprovedPrice ? "" : '<p class="muted">' + escapeHtml(priceNote(service)) + "</p>") +
       '<div class="card-instant-checkout__actions">' +
       actionsHtml +
       '<a class="btn btn-secondary btn-sm" href="' + enquiryUrl(serviceSlug) + '">' + escapeHtml(strings.sendEnquiry) + "</a>" +
@@ -622,7 +631,7 @@
 
           var priceLine = service.hasApprovedPrice
             ? '<p class="instant-service-card__price">' + escapeHtml(service.priceLabel) + ": " + formatPhp(service.totalPhpCentavos) + "</p>"
-            : '<p class="instant-service-card__price instant-service-card__price--tba">' + escapeHtml(strings.priceToBeAnnounced) + "</p>";
+            : '<p class="instant-service-card__price instant-service-card__price--tba">' + escapeHtml(priceNote(service)) + "</p>";
           var primaryAction = service.hasApprovedPrice
             ? '<a class="btn btn-primary" href="' + applyUrl(service) + '">' + escapeHtml(bookable ? strings.bookNow : strings.orderNow) + "</a>"
             : "";

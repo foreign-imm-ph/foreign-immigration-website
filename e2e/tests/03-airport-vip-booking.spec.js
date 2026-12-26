@@ -64,6 +64,7 @@ test.describe("Journey 3: Airport VIP booking", () => {
 
     // --- Staff action 1: verify the payment only ---
     await page.goto(`${WORKER_BASE}/staff/instant-services/orders/${orderId}`);
+    await page.locator('form[action$="/verify"] input[name="paymentReference"]').fill(`E2E-QRPH-${Date.now()}`);
     await page.locator('form[action$="/verify"] button[type="submit"]').click();
 
     const afterVerify = d1Json(`SELECT status FROM airport_vip_bookings WHERE id = '${bookingId}'`);

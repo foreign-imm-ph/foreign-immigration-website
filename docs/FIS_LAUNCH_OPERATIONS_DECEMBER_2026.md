@@ -1,0 +1,114 @@
+# FIS — launch operations (26 Dec 2026)
+
+Target: a working, revenue-generating FIS by 1 January 2027. The BI Forms
+Library architecture is **frozen** (14 forms, shared rendering, six-language
+interfaces, customer/staff document separation, accreditation settings,
+signature provenance, filing readiness). Only material defects are fixed.
+Staging only: nothing in production was changed.
+
+## 1. Identity-binding investigation (owner item 1)
+
+| Specimen | Finding | Classification |
+|---|---|---|
+| 2014-13-002: subject Maria Santos Reyes, requesting party printed "Kenji Watanabe" | The specimen script hard-coded a signer name independently of the form's sample data. On this form the signatory ("Requesting Party") is configured as the applicant and printed from the same name fields as the subject. | Test-fixture inconsistency — **but** it exposed a real defect (below) |
+| IRD04.QF.004: applicant Mateo Ferreira Silva, consent/signature printed "Maria Isabel Victoria de los Santos" | Same cause: the specimen passed an unrelated signer name. | Test-fixture inconsistency — same underlying defect |
+
+**Actual defect found and fixed.** The final PDF printed the *typed* signer
+name (signature record), while the customer preview and the staff editor
+printed the name from the *form answers*; nothing checked that the two
+agreed, so a customer could sign as one person while the form named
+another, and the customer copy and the final PDF could disagree.
+
+Fix (shared engine + Worker, all forms):
+- One identity per signatory: every document (staff PDF, customer copy,
+  staff editor, readiness checks) prints the name from the form's own name
+  fields; the signer's typed name is used only on forms that do not name
+  the signatory (BOC04.QF.002 and CGAF-002-Rev3 petitioner).
+- The server refuses a signature whose name differs from the form's name
+  for that role (case/spacing-insensitive), with a clear message; the
+  signing field is read-only when the form already gives the name. The
+  same rule applies to the secure petitioner link.
+- If staff later correct a name, the documents print the corrected name and
+  the post-signature amendment workflow applies (below).
+
+Verified associations: signatures, consent records, petitioner links,
+representative snapshots and filing tasks are all keyed to the
+application's submission id; the customer preview, staff editor and final
+PDF read the same submission's answers and signature rows (Worker tests
+`biForms-round4.test.js`, journeys 18–22).
+
+Specimens regenerated with consistent fictional identities (each signatory's
+name fields = the signer): 2014-13-002 *Maria Santos Reyes*, IRD04.QF.004
+*Mateo Ferreira Silva*; long-name specimens set the form's name fields to
+the long name being tested.
+
+### Amendment basis and authority
+
+- A staff correction to answers the applicant signed now **requires a
+  basis** (customer correspondence, verified document, FIS record). Completing
+  a field the applicant asked FIS to complete is covered by that request.
+  The basis is stored with the change (audit) and listed on the Readiness
+  card next to the amendment.
+- The post-signature decision no longer offers a generic "signature stands".
+  Staff record one of:
+  - **Applicant confirmed the amendments** — how (e-mail, portal message,
+    call, in person) and a reference are required; shown as "Applicant
+    confirmed (recorded by FIS)";
+  - **FIS determination: signature stands** — a reason is required; shown as
+    "FIS determination — not applicant confirmation";
+  - **Re-executed offline (wet ink)**.
+- Until one is recorded the signature image is not printed and the
+  application is not "Ready for BI filing". Customer submission and payment
+  are never affected.
+
+## 2. Defects found in passing (fixed)
+
+| Defect | Effect | Fix |
+|---|---|---|
+| Rate-limit window compared ISO timestamps with SQLite text timestamps | Public rate limiting (enquiries, magic links, checkout start) was effectively **off** except 15 minutes after UTC midnight, when it over-counted | Window computed in SQLite (`datetime('now', '-15 minutes')`) |
+| Session and magic-link expiry used the same mismatched comparison | Expired sessions and 15-minute sign-in links stayed valid until the end of their UTC day | `datetime(expires_at) > datetime('now')` |
+| Order confirmation email template existed but was never sent | Customers received nothing between uploading payment proof and staff verification | Sent when the proof is uploaded (with the service's post-purchase instructions) |
+
+The local browser suite starts many checkouts from one address; its
+generated local config (only) scales the limits (`RATE_LIMIT_SCALE`, never
+set in `wrangler.toml`).
+
+## 3. Commercial infrastructure — reused vs added
+
+| Capability | Status |
+|---|---|
+| Configurable catalogue incl. staff-fulfilled services | **Existing** (`checkout_services`; `document_automated`, `document_manual`, `fixed_price_service`, `bookable_service`) — reused |
+| Online purchase / online booking / enquiry-based | Purchase and booking **existing**; **added** `enquiry_service` (listed with "Send an enquiry", "Quoted individually", activatable without a price, refused by checkout) |
+| Express and Regular prices and processing commitments | **Existing** (independent price + business-day range per tier, activation gate) — reused |
+| Service-specific supporting documents | **Added**: per-service requirements (English + approved translations) → document requests in the customer's portal when the order starts; customers in a language without approved text get a staff draft to translate/publish. Never blocks purchase. |
+| Post-purchase instructions | **Added**: per language (English fallback) — on the receipt and in the order confirmation email |
+| Staff-managed activation without code | **Existing** (draft → approved → active with approval record, price history) — reused |
+| Manual QR Ph verification | **Existing**, **extended**: verification records the statement reference, amount received, date, channel; duplicate references, unexplained differences and short payments are refused |
+| QR Ph reconciliation | **Added**: Staff Portal → QR Ph Reconciliation (period view, totals, CSV export, admin "mark reconciled against the statement") |
+| Order-to-fulfilment workflow | **Existing**: application statuses (documents required → preparing → submitted → awaiting authority → completed), document requests, translated messaging, BI-form readiness/filing, delivery statuses — reused; surfaced on the dashboard |
+| Transactional email verification and error handling | **Added**: every send logged (template, recipient, status, provider error); Staff Portal → Email Log with resend of failed messages (sign-in links excluded — never stored) and "Send test email"; failures on the dashboard |
+| Staff dashboard | **Added**: Staff Portal home "Today" (existing attention tiles + oldest-first queues: payments to verify, customer messages, documents received, paid staff-fulfilled orders to start, forms in review, approved forms to file, new enquiries, Airport VIP actions, deliveries, waiting on customers, undelivered emails) |
+
+Migration: `0025_launch_operations.sql` (additive).
+
+## 4. Owner decisions / inputs required
+
+1. **Catalogue content, prices and processing commitments** — from the
+   owner-reviewed Claude Duet workbook; enter through the Staff Portal
+   catalogue (nothing invented here).
+2. **Supporting-document requirements and post-purchase instructions per
+   service**, with approved translations.
+3. **Email provider on staging**: no `RESEND_API_KEY` secret exists on the
+   staging Worker, so no email can be delivered there (the Email Log shows
+   "not configured"). To verify delivery end to end, the owner adds the
+   secret to `fis-backend-staging` (Cloudflare dashboard) and uses
+   *Send test email*. Production already has the secret.
+4. **QR Ph image and instructions** for production (Payment Settings).
+5. **Accreditation and representatives** (Staff Portal settings).
+6. Production release (merge, migrations 0024–0025, Worker and site
+   deploy, offering activation) — requires explicit owner approval.
+
+## 5. Not verified here
+
+Real email delivery (no staging key), real QR Ph payments, real devices
+and Safari, native-speaker review, BI filing acceptance.

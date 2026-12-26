@@ -142,6 +142,7 @@ test.describe("Journey 13: overflow guard (directive Priority 1) + CGAF-003-Rev 
     // ---- Staff side ----
     await signInStaff(page);
     await page.goto(`${WORKER_BASE}/staff/instant-services/orders/${orderId}`);
+    await page.locator('form[action$="/verify"] input[name="paymentReference"]').fill(`E2E-QRPH-${Date.now()}`);
     await page.locator('form[action$="/verify"] button[type="submit"]').click();
 
     await page.goto(`${WORKER_BASE}/staff/bi-forms/${submissionId}`);

@@ -107,6 +107,7 @@ export function staffPage(title, bodyHtml, staffEmail, status = 200) {
   </div>
   <div class="wrap">
     <nav>
+      <a href="/staff/">Today</a>
       <a href="/staff/enquiries/">Enquiries</a>
       <a href="/staff/enquiries/archived/">Archived Enquiries</a>
       <a href="/staff/applications/">Applications</a>
@@ -116,6 +117,8 @@ export function staffPage(title, bodyHtml, staffEmail, status = 200) {
       <a href="/staff/instant-services/catalogue/">Instant Services Catalogue</a>
       <a href="/staff/instant-services/payment-settings/">Instant Services Payment Settings</a>
       <a href="/staff/airport-vip/bookings/">Airport VIP Bookings</a>
+      <a href="/staff/operations/payments">QR Ph Reconciliation</a>
+      <a href="/staff/operations/emails">Email Log</a>
     </nav>
   </div>
 </div>

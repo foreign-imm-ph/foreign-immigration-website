@@ -15,7 +15,7 @@
   var STRINGS = {
     en: {
       loading: "Loading your receipt...", errorGeneric: "This receipt could not be loaded. Please try again, or contact us directly.",
-      heading: "Receipt", referenceLabel: "Reference", dateLabel: "Date", customerLabel: "Customer",
+      nextStepsHeading: "What happens next", heading: "Receipt", referenceLabel: "Reference", dateLabel: "Date", customerLabel: "Customer",
       itemLabel: "Item", totalLabel: "Total", paymentStatusLabel: "Payment Status",
       deliveryLabel: "Delivery Charge", deliveryStatusLabel: "Delivery Payment Status",
       bookingHeading: "Booking Details", bookingFlightLabel: "Flight", bookingStatusLabel: "Booking Status",
@@ -30,7 +30,7 @@
     },
     "zh-CN": {
       loading: "正在加载您的收据...", errorGeneric: "无法加载此收据，请重试或直接与我们联系。",
-      heading: "收据", referenceLabel: "参考编号", dateLabel: "日期", customerLabel: "客户",
+      nextStepsHeading: "后续步骤", heading: "收据", referenceLabel: "参考编号", dateLabel: "日期", customerLabel: "客户",
       itemLabel: "项目", totalLabel: "总计", paymentStatusLabel: "付款状态",
       deliveryLabel: "邮寄费用", deliveryStatusLabel: "邮寄费用付款状态",
       bookingHeading: "预约详情", bookingFlightLabel: "航班", bookingStatusLabel: "预约状态",
@@ -45,7 +45,7 @@
     },
     "zh-Hant": {
       loading: "正在載入您的收據...", errorGeneric: "無法載入此收據，請重試或直接與我們聯絡。",
-      heading: "收據", referenceLabel: "參考編號", dateLabel: "日期", customerLabel: "客戶",
+      nextStepsHeading: "後續步驟", heading: "收據", referenceLabel: "參考編號", dateLabel: "日期", customerLabel: "客戶",
       itemLabel: "項目", totalLabel: "總計", paymentStatusLabel: "付款狀態",
       deliveryLabel: "郵寄費用", deliveryStatusLabel: "郵寄費用付款狀態",
       bookingHeading: "預約詳情", bookingFlightLabel: "航班", bookingStatusLabel: "預約狀態",
@@ -60,7 +60,7 @@
     },
     ko: {
       loading: "영수증을 불러오는 중입니다...", errorGeneric: "영수증을 불러올 수 없습니다. 다시 시도하시거나 저희에게 직접 문의해 주십시오.",
-      heading: "영수증", referenceLabel: "참조번호", dateLabel: "날짜", customerLabel: "고객",
+      nextStepsHeading: "다음 단계", heading: "영수증", referenceLabel: "참조번호", dateLabel: "날짜", customerLabel: "고객",
       itemLabel: "항목", totalLabel: "합계", paymentStatusLabel: "결제 상태",
       deliveryLabel: "배송비", deliveryStatusLabel: "배송비 결제 상태",
       bookingHeading: "예약 상세정보", bookingFlightLabel: "항공편", bookingStatusLabel: "예약 상태",
@@ -75,7 +75,7 @@
     },
     ja: {
       loading: "領収書を読み込んでいます...", errorGeneric: "領収書を読み込めませんでした。もう一度お試しいただくか、直接お問い合わせください。",
-      heading: "領収書", referenceLabel: "参照番号", dateLabel: "日付", customerLabel: "お客様",
+      nextStepsHeading: "今後の流れ", heading: "領収書", referenceLabel: "参照番号", dateLabel: "日付", customerLabel: "お客様",
       itemLabel: "項目", totalLabel: "合計", paymentStatusLabel: "お支払い状況",
       deliveryLabel: "配送料", deliveryStatusLabel: "配送料のお支払い状況",
       bookingHeading: "予約詳細", bookingFlightLabel: "便名", bookingStatusLabel: "予約状況",
@@ -90,7 +90,7 @@
     },
     vi: {
       loading: "Đang tải biên lai của quý khách...", errorGeneric: "Không thể tải biên lai này. Vui lòng thử lại hoặc liên hệ trực tiếp với chúng tôi.",
-      heading: "Biên Lai", referenceLabel: "Mã Tham Chiếu", dateLabel: "Ngày", customerLabel: "Khách Hàng",
+      nextStepsHeading: "Các bước tiếp theo", heading: "Biên Lai", referenceLabel: "Mã Tham Chiếu", dateLabel: "Ngày", customerLabel: "Khách Hàng",
       itemLabel: "Mục", totalLabel: "Tổng Cộng", paymentStatusLabel: "Trạng Thái Thanh Toán",
       deliveryLabel: "Phí Giao Hàng", deliveryStatusLabel: "Trạng Thái Thanh Toán Phí Giao Hàng",
       bookingHeading: "Chi Tiết Đặt Lịch", bookingFlightLabel: "Chuyến Bay", bookingStatusLabel: "Trạng Thái Đặt Lịch",
@@ -205,6 +205,7 @@
         "<p><strong>" + escapeHtml(t(lang, "paymentStatusLabel")) + ":</strong> " + escapeHtml(data.payment.statusText) + "</p>" +
         "</div>" +
         bookingHtml +
+        (data.postPurchaseInstructions ? '<div class="card" data-receipt-next-steps><h2>' + escapeHtml(t(lang, "nextStepsHeading")) + '</h2><p style="white-space:pre-line">' + escapeHtml(data.postPurchaseInstructions) + "</p></div>" : "") +
         '<p class="no-print"><button type="button" class="btn btn-secondary" id="instant-services-receipt-print">' + escapeHtml(t(lang, "printButton")) + "</button></p>";
 
       var printButton = document.getElementById("instant-services-receipt-print");

@@ -7,6 +7,7 @@
 // Forms Library's and the existing payments flow's own routes, reused
 // as-is once startOrderApplication has created the application +
 // submission rows they expect -- nothing here duplicates either.
+import { postPurchaseInstructions } from "../lib/serviceRequirements.js";
 import { getSessionClient } from "../lib/session.js";
 import { json, requireFields } from "../lib/http.js";
 import { HttpError } from "../lib/storage.js";
@@ -348,6 +349,7 @@ export async function handleGetOrderReceipt(request, env, orderId) {
     createdAt: order.created_at,
     customerName: client.full_name,
     service: shaped ? { title: shaped.title, priceLabel: shaped.priceLabel, offeringType: shaped.offeringType } : null,
+    postPurchaseInstructions: service ? ((await postPurchaseInstructions(env.DB, service.id, client.preferred_communication_language || "en")) || {}).text || null : null,
     priceSnapshot: order.price_snapshot_json ? publicPriceSnapshot(JSON.parse(order.price_snapshot_json)) : null,
     payment: {
       statusText: receiptPaymentStatus(servicePayment),

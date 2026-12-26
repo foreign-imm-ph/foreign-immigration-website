@@ -480,7 +480,8 @@ async function createConfirmedAirportVipBooking(page, serviceId, { emailPrefix, 
   const bookingId = bookingRows[0].id;
 
   await page.goto(`${WORKER_BASE}/staff/instant-services/orders/${orderId}`);
-  await page.locator('form[action$="/verify"] button[type="submit"]').click();
+  await page.locator('form[action$="/verify"] input[name="paymentReference"]').fill(`E2E-QRPH-${Date.now()}`);
+    await page.locator('form[action$="/verify"] button[type="submit"]').click();
   await page.goto(`${WORKER_BASE}/staff/airport-vip/bookings/${bookingId}`);
   await page.locator('form[action$="/status"] button:has-text("confirmed")').click();
 

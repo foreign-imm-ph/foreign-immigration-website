@@ -87,6 +87,7 @@ test.describe("Journey 10: 2021-03-001 Travel Pass (newly automated this session
     await signInStaff(page);
 
     await page.goto(`${WORKER_BASE}/staff/instant-services/orders/${orderId}`);
+    await page.locator('form[action$="/verify"] input[name="paymentReference"]').fill(`E2E-QRPH-${Date.now()}`);
     await page.locator('form[action$="/verify"] button[type="submit"]').click();
 
     // Start review, then approve DIRECTLY -- no staff-fields form step,

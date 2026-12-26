@@ -202,6 +202,7 @@ test.describe("Journey 12: automation-first full journey (directive item 4)", ()
     // ---- Staff Portal: review, complete staff-only fields, approve ----
     await signInStaff(page);
     await page.goto(`${WORKER_BASE}/staff/instant-services/orders/${orderId}`);
+    await page.locator('form[action$="/verify"] input[name="paymentReference"]').fill(`E2E-QRPH-${Date.now()}`);
     await page.locator('form[action$="/verify"] button[type="submit"]').click();
 
     await page.goto(`${WORKER_BASE}/staff/bi-forms/${submissionId}`);

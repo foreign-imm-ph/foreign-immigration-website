@@ -1,3 +1,4 @@
+import { newId } from "./crypto.js";
 // Thin Resend wrapper. RESEND_API_KEY is read only from env (a Worker
 // secret) — never logged, never echoed in a response, never sent to the
 // browser. Every email includes a plain-text body; HTML is a light,
@@ -47,7 +48,34 @@ const SIGNATURE_LINE = {
   vi: "Đơn vị Tư vấn được Cục Di trú công nhận",
 };
 
-async function send(env, { to, subject, text, html }) {
+// Sign-in / verification links are credentials: their content is never
+// stored (the customer requests a fresh link instead of a staff resend).
+export const CREDENTIAL_TEMPLATES = ["magic_link", "instant_services_verification"];
+
+// Every attempt is recorded in email_log (migration 0025) so staff see a
+// failure and can resend it; the caller still receives the thrown error.
+async function send(env, { to, subject, text, html, template = "other" }) {
+  const id = newId();
+  const log = async (status, error, providerId) => {
+    if (!env.DB) return;
+    try {
+      await env.DB.prepare("INSERT INTO email_log (id, template, to_email, subject, status, error, provider_message_id, payload_json, retry_of) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(id, template, to, subject, status, error || null, providerId || null, status === "sent" || CREDENTIAL_TEMPLATES.includes(template) ? null : JSON.stringify({ subject, text, html }), env.__emailRetryOf || null).run();
+    } catch (e) {
+      console.error("email_log write failed:", e.message); // never mask the send outcome
+    }
+  };
+  try {
+    const providerId = await deliver(env, { to, subject, text, html });
+    await log("sent", null, providerId);
+    return id;
+  } catch (err) {
+    await log(err.code === "not_configured" ? "not_configured" : "failed", err.detail || err.message);
+    throw err;
+  }
+}
+
+async function deliver(env, { to, subject, text, html }) {
   if (!env.RESEND_API_KEY) {
     // No key configured (every local/CI/e2e environment today) means
     // this call can only ever fail -- skip the real network round-trip
@@ -55,7 +83,7 @@ async function send(env, { to, subject, text, html }) {
     // guaranteed 401. Same observable outcome (no email sent, caller's
     // try/catch still applies), no real external request.
     console.error("Resend send skipped: no RESEND_API_KEY configured");
-    throw new Error("email_send_failed");
+    throw Object.assign(new Error("email_send_failed"), { code: "not_configured", detail: "No RESEND_API_KEY configured for this environment" });
   }
   const resp = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -76,8 +104,25 @@ async function send(env, { to, subject, text, html }) {
     // Never log the request body (may contain client PII) — only the
     // failure itself, so delivery problems are visible without leaking data.
     console.error(`Resend send failed: ${resp.status}`);
-    throw new Error("email_send_failed");
+    let reason = "";
+    try { const j = await resp.json(); reason = String((j && (j.name || j.message)) || "").slice(0, 120); } catch { /* ignore */ }
+    throw Object.assign(new Error("email_send_failed"), { detail: `Provider HTTP ${resp.status}${reason ? ` (${reason})` : ""}` });
   }
+  try { const j = await resp.json(); return (j && j.id) || null; } catch { return null; }
+}
+
+// Staff resend of a logged failure (exactly the message that failed) and
+// the provider check from the Staff Portal.
+export async function resendLoggedEmail(env, logId) {
+  const row = await env.DB.prepare("SELECT * FROM email_log WHERE id = ?").bind(logId).first();
+  if (!row || !row.payload_json) throw new Error("not_retryable");
+  const p = JSON.parse(row.payload_json);
+  return send({ ...env, __emailRetryOf: row.id }, { to: row.to_email, subject: p.subject, text: p.text, html: p.html, template: row.template });
+}
+
+export async function sendTestEmail(env, { to, staffEmail }) {
+  const text = `This is a test message from the FIS Staff Portal, requested by ${staffEmail}. If you received it, transactional email is working for this environment (${env.PUBLIC_SITE_URL || ""}).`;
+  return send(env, { template: "staff_test", to, subject: "FIS transactional email test", text, html: wrap(`<p>${text}</p>`) });
 }
 
 function wrap(bodyHtml) {
@@ -173,7 +218,7 @@ ${sig}`;
     <p>${escapeHtml(t.body3Html)}</p>
   `);
 
-  await send(env, { to, subject: t.subject(reference), text, html });
+  await send(env, { template: "enquiry_acknowledgement", to, subject: t.subject(reference), text, html });
 }
 
 export async function sendStaffEnquiryNotification(env, { reference, serviceSlug, fullName, email, priority }) {
@@ -198,7 +243,7 @@ Service: ${serviceSlug}
 
 Review it in the staff portal.`;
 
-  await send(env, {
+  await send(env, { template: "staff_enquiry_notification",
     to: env.STAFF_NOTIFICATION_EMAIL,
     subject: `${subjectPrefix}New enquiry - ${reference}`,
     text,
@@ -230,7 +275,7 @@ ${link}`;
     <p><a href="${escapeHtml(link)}">Sign in to the FIS Staff Portal</a> to review and respond.</p>
   `);
 
-  await send(env, { to: env.STAFF_NOTIFICATION_EMAIL, subject: "New client portal message | FIS", text, html });
+  await send(env, { template: "staff_portal_message_notification", to: env.STAFF_NOTIFICATION_EMAIL, subject: "New client portal message | FIS", text, html });
 }
 
 const ENQUIRY_REPLY = {
@@ -289,7 +334,7 @@ ${sig}`;
     <p>${escapeHtml(t.closingHtml)}</p>
   `);
 
-  await send(env, { to, subject: `Re: Your enquiry - ${reference}`, text, html });
+  await send(env, { template: "enquiry_reply_email", to, subject: `Re: Your enquiry - ${reference}`, text, html });
 }
 
 const INSTANT_VERIFY = {
@@ -326,7 +371,7 @@ ${t.footnote}`;
     <p style="font-size:13px;color:#5b6b62;">${escapeHtml(t.footnote)}</p>
   `);
 
-  await send(env, { to, subject: t.subject, text, html });
+  await send(env, { template: "instant_services_verification", to, subject: t.subject, text, html });
 }
 
 const INSTANT_CONFIRM = {
@@ -338,7 +383,10 @@ const INSTANT_CONFIRM = {
   vi: { subject: (ref) => `Yêu cầu Instant Services đã được gửi - ${ref}`, greeting: (name) => `Kính gửi ${name},`, body1: "Yêu cầu Instant Services của quý khách đã được gửi để xử lý.", orderLabel: "Mã đơn hàng:", appLabel: "Mã hồ sơ:", body2: "Quý khách có thể theo dõi tiến độ bất cứ lúc nào qua Cổng thông tin khách hàng FIS." },
 };
 
-export async function sendInstantServicesConfirmation(env, { to, fullName, orderReference, applicationReference, lang }) {
+const NEXT_STEPS = { en: "What happens next", "zh-CN": "后续步骤", "zh-Hant": "後續步驟", ko: "다음 단계", ja: "今後の流れ", vi: "Các bước tiếp theo" };
+
+export async function sendInstantServicesConfirmation(env, { to, fullName, orderReference, applicationReference, lang, instructions = null }) {
+  const nextLabel = NEXT_STEPS[normalizeLang(lang)] || NEXT_STEPS.en;
   const t = pick(normalizeLang(lang), INSTANT_CONFIRM);
   const sig = pick(normalizeLang(lang), SIGNATURE_LINE);
 
@@ -349,7 +397,7 @@ ${t.body1}
 ${t.orderLabel} ${orderReference}
 ${t.appLabel} ${applicationReference}
 
-${t.body2}
+${instructions ? `${nextLabel}:\n${instructions}\n\n` : ""}${t.body2}
 
 ${env.PUBLIC_SITE_URL}/portal/
 
@@ -360,10 +408,11 @@ ${sig}`;
     <p>${escapeHtml(t.greeting(fullName))}</p>
     <p>${escapeHtml(t.body1)}</p>
     <p style="font-family:monospace;background:#eef1ec;padding:10px 14px;border-radius:4px;display:inline-block;">${escapeHtml(t.orderLabel)} <strong>${escapeHtml(orderReference)}</strong><br>${escapeHtml(t.appLabel)} <strong>${escapeHtml(applicationReference)}</strong></p>
+    ${instructions ? `<p><strong>${escapeHtml(nextLabel)}</strong></p><p style="white-space:pre-line">${escapeHtml(instructions)}</p>` : ""}
     <p>${escapeHtml(t.body2)}</p>
   `);
 
-  await send(env, { to, subject: t.subject(orderReference), text, html });
+  await send(env, { template: "instant_services_confirmation", to, subject: t.subject(orderReference), text, html });
 }
 
 const MAGIC_LINK = {
@@ -392,7 +441,7 @@ ${t.footnote}`;
     <p style="font-size:13px;color:#5b6b62;">${escapeHtml(t.footnote)}</p>
   `);
 
-  await send(env, { to, subject: t.subject, text, html });
+  await send(env, { template: "magic_link", to, subject: t.subject, text, html });
 }
 
 const DOCUMENT_REQUEST = {
@@ -430,7 +479,7 @@ ${t.body2}
 
 ${env.PUBLIC_SITE_URL}/portal/`;
 
-  await send(env, {
+  await send(env, { template: "document_request_notification",
     to,
     subject: t.subject(applicationReference),
     text,
@@ -459,7 +508,7 @@ ${t.body2}
 
 ${env.PUBLIC_SITE_URL}/portal/`;
 
-  await send(env, {
+  await send(env, { template: "payment_request_notification",
     to,
     subject: t.subject(applicationReference),
     text,
@@ -500,7 +549,7 @@ ${env.PUBLIC_SITE_URL}/portal/`;
     <p>${escapeHtml(t.body2)}</p>
   `);
 
-  await send(env, { to, subject: t.subject(applicationReference), text, html });
+  await send(env, { template: "application_status_update", to, subject: t.subject(applicationReference), text, html });
 }
 
 const CLIENT_MESSAGE = {
@@ -526,7 +575,7 @@ ${env.PUBLIC_SITE_URL}/portal/`;
     <p>${escapeHtml(t.body2)}</p>
   `);
 
-  await send(env, { to, subject: t.subject(applicationReference), text, html });
+  await send(env, { template: "client_message_notification", to, subject: t.subject(applicationReference), text, html });
 }
 
 const PAYMENT_CONFIRM = {
@@ -556,7 +605,7 @@ ${env.PUBLIC_SITE_URL}/portal/`;
     <p>${escapeHtml(t.body2)}</p>
   `);
 
-  await send(env, { to, subject: t.subject(applicationReference), text, html });
+  await send(env, { template: "payment_confirmation", to, subject: t.subject(applicationReference), text, html });
 }
 
 function escapeHtml(str) {

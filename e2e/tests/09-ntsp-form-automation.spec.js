@@ -95,6 +95,7 @@ test.describe("Journey 9: CCS-A-NTSP-2016 (newly automated this session) -- full
 
     // Verify the payment (same action every other journey's staff side uses).
     await page.goto(`${WORKER_BASE}/staff/instant-services/orders/${orderId}`);
+    await page.locator('form[action$="/verify"] input[name="paymentReference"]').fill(`E2E-QRPH-${Date.now()}`);
     await page.locator('form[action$="/verify"] button[type="submit"]').click();
 
     // Start review, supply the required STAFF-owned fields this form's
