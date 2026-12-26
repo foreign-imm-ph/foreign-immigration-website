@@ -294,7 +294,7 @@ export async function viewBiForm(env, staff, submissionId) {
     actions.push(`<form method="POST" action="/staff/bi-forms/${submissionId}/staff-fields">${staffFieldsFormHtml}<button type="submit">Save staff fields</button></form>`);
   }
   if (customerFieldsEditableNow) {
-    actions.push(`<form method="POST" action="/staff/bi-forms/${submissionId}/customer-fields">${customerFieldsFormHtmlStr}<button type="submit">Save customer field completions/corrections</button></form>`);
+    actions.push(`<form method="POST" action="/staff/bi-forms/${submissionId}/customer-fields">${customerFieldsFormHtmlStr}<label>Basis for these corrections (required when the applicant has signed): <select name="__correctionBasis" data-correction-basis><option value="">— choose —</option><option value="customer_correspondence">Customer correspondence (verified)</option><option value="document_verified">Document verified</option><option value="fis_record">FIS record</option></select></label><button type="submit">Save customer field completions/corrections</button></form>`);
   }
   if (["submitted", "under_review", "approved", "published"].includes(submission.status)) {
     actions.push(`<form method="POST" action="/staff/bi-forms/${submissionId}/request-revision"><label for="note">Note to client</label><textarea name="note" id="note" required></textarea><button class="secondary" type="submit">Request revision</button></form>`);
@@ -674,14 +674,23 @@ export async function saveCustomerFields(request, env, staff, submissionId) {
   }
   existing.__unsureFields = Array.from(unsure);
   const resolvedAssistanceRequests = [...originallyUnsure].filter((k) => !unsure.has(k));
+  // Amending what the applicant signed needs a recorded basis (the authority
+  // for the change). Completing a field the applicant asked FIS to complete
+  // is covered by that request; any other change to signed information is
+  // a substantive amendment.
+  const basis = String(form.get("__correctionBasis") || "");
+  const substantive = changed.filter((k) => !originallyUnsure.has(k) && ![...originallyUnsure].some((u) => u.startsWith(`${k}[`)));
+  if (substantive.length && !CORRECTION_BASES.includes(basis) && (await listActiveSignatures(env.DB, submissionId)).length) {
+    throw new HttpError(400, `The applicant signed these answers. Choose the basis for this correction (customer correspondence, verified document or FIS record) before saving: ${substantive.join(", ")}.`);
+  }
   await updateCustomerAnswers(env.DB, submissionId, JSON.stringify(existing));
   if (changed.length || resolvedAssistanceRequests.length || notApplicable) {
     // Field keys only (audit_log.metadata is non-PII by design, migration
     // 0003): which answers staff changed, which of the customer's
     // assistance requests this resolved, and N/A confirmations.
     const metadata = { fields: changed };
-    const basis = String(form.get("__correctionBasis") || "");
     if (CORRECTION_BASES.includes(basis)) metadata.basis = basis;
+    if (substantive.length) metadata.substantive = substantive;
     if (resolvedAssistanceRequests.length) metadata.resolvedAssistanceRequests = resolvedAssistanceRequests;
     if (notApplicable) metadata.notApplicable = notApplicable;
     await logAudit(env.DB, {
@@ -920,7 +929,10 @@ export async function assignBiFormRepresentative(request, env, staff, submission
   return backTo(request, submissionId, String(form.get("return") || ""));
 }
 
-const FILING_ACTIONS = ["done", "not_applicable", "signature_stands", "reexecuted_offline"];
+const FILING_ACTIONS = ["done", "not_applicable", "applicant_confirmed", "fis_determination", "reexecuted_offline"];
+// decisions that must say how / why (an internal decision is never
+// recorded as the applicant's confirmation)
+const NOTE_REQUIRED = { applicant_confirmed: "Record how the applicant confirmed the amended answers (e.g. e-mail, portal message, call, in person) and a reference.", fis_determination: "Record the reason the signature stands without the applicant's confirmation (e.g. clerical correction, completion of the applicant's own assistance request)." };
 
 // Marks a filing requirement done (who, when, optional note) or withdraws
 // that record. Only requirements the Readiness card currently lists can be
@@ -939,6 +951,7 @@ export async function updateFilingTask(request, env, staff, submissionId) {
     return backTo(request, submissionId, ret);
   }
   if (!FILING_ACTIONS.includes(action)) throw new HttpError(400, "Unknown action.");
+  if (NOTE_REQUIRED[action] && !note) throw new HttpError(400, NOTE_REQUIRED[action]);
   const readiness = await computeReadiness(env, submission, getFormConfig(submission.bi_form_id));
   const item = readiness.filing.find((i) => i.key === key);
   if (!item || !item.actions.includes(action)) throw new HttpError(400, "This requirement is not open for that action.");

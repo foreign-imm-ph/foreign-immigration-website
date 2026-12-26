@@ -85,6 +85,21 @@ function amendedSince(questionnaire, signedJson, currentAnswers) {
   return out;
 }
 
+const BASIS_LABEL = { customer_correspondence: "customer correspondence (verified)", document_verified: "document verified", fis_record: "FIS record" };
+// The basis staff recorded for each correction since the signature (audit
+// metadata of the customer-answer saves).
+async function amendmentBases(db, submissionId, since) {
+  const { results } = await db.prepare("SELECT actor_id_or_email, metadata, created_at FROM audit_log WHERE target_id = ? AND action = 'completed_or_corrected_bi_form_customer_answers' AND created_at >= ? ORDER BY created_at").bind(submissionId, since).all();
+  const out = [];
+  for (const r of results || []) {
+    let m = {};
+    try { m = JSON.parse(r.metadata || "{}"); } catch { /* ignore */ }
+    if (!m.fields || !m.fields.length) continue;
+    out.push(`${m.basis ? BASIS_LABEL[m.basis] || m.basis : "completion of the applicant's assistance request"} (${r.actor_id_or_email}, ${r.created_at})`);
+  }
+  return out;
+}
+
 async function filingTaskRows(db, submissionId) {
   const { results } = await db.prepare("SELECT * FROM bi_form_filing_tasks WHERE submission_id = ? AND withdrawn_at IS NULL ORDER BY completed_at DESC").bind(submissionId).all();
   const map = new Map();
@@ -105,11 +120,16 @@ async function petitionerLinkState(db, submissionId) {
  *  - in person -> name only (signed on paper);
  *  - sworn forms -> name only: an electronic signature is not an oath.
  */
+const STANDS = ["applicant_confirmed", "fis_determination", "signature_stands"];
 export function printableSignatures(rows, { currentHash, tasks, sworn }) {
   return rows.map((r) => {
     const current = r.answers_sha256 === currentHash;
     const decision = tasks.get(`signature.${r.role}.amended:${currentHash.slice(0, 12)}`);
-    const stands = current || (decision && decision.status === "signature_stands");
+    // the image stands over amended answers only on a recorded decision:
+    // the applicant's confirmation, or an FIS determination (labelled as
+    // such -- never as the applicant's); "signature_stands" = before the
+    // basis was recorded (Dec 2026 staging data)
+    const stands = current || (decision && STANDS.includes(decision.status));
     const image = r.method === "electronic" && stands && !sworn ? r.image_png_base64 : null;
     return { role: r.role, method: image ? "electronic" : "in_person", signerName: r.signer_name, imagePngBase64: image, createdAt: r.created_at };
   });
@@ -184,8 +204,9 @@ export async function computeReadiness(env, submission, { coordinateMap, questio
         } else {
           const changed = amendedSince(questionnaire, row.signed_answers_json, customerAnswers);
           const list = changed && changed.length ? `: ${changed.slice(0, 8).join("; ")}${changed.length > 8 ? ` (+${changed.length - 8} more)` : ""}` : "";
-          sigItems.push({ level: "info", text: `${who} signed electronically${via} on ${row.created_at} (${row.signer_name}). FIS amended the answers afterwards${list}. The original signed answers and the amendments are kept in the record.` });
-          sigItems.push(filingItem(`signature.${s.role}.amended:${currentHash.slice(0, 12)}`, `${who}'s signature was given before FIS's amendments. Decide: the signature stands for these amendments (it is printed), or formal re-execution is needed and has been obtained offline (wet ink). The customer is never asked to sign again automatically.`, ["signature_stands", "reexecuted_offline"]));
+          const bases = await amendmentBases(env.DB, submission.id, row.created_at);
+          sigItems.push({ level: "info", text: `${who} signed electronically${via} on ${row.created_at} (${row.signer_name}). FIS amended the answers afterwards${list}. ${bases.length ? `Recorded basis: ${bases.join("; ")}. ` : ""}The original signed answers and the amendments are kept in the record.` });
+          sigItems.push(filingItem(`signature.${s.role}.amended:${currentHash.slice(0, 12)}`, `${who}'s signature was given before FIS's amendments. Before filing, record one: the applicant confirmed the amended answers (how and reference), an FIS determination that the signature stands (reason — recorded as FIS's decision, not as the applicant's confirmation), or re-execution obtained offline (wet ink). Without one the signature image is not printed. The customer is never asked to sign again automatically, and payment is not affected.`, ["applicant_confirmed", "fis_determination", "reexecuted_offline"]));
         }
       } else if (row && row.method === "in_person") {
         sigItems.push(filingItem(`signature.${s.role}.wet_ink`, `${who} chose to sign the printed form in person — mark done once the wet-ink signature is obtained.`, ["done"]));
@@ -200,7 +221,7 @@ export async function computeReadiness(env, submission, { coordinateMap, questio
     }
     if (el.sworn) execItems.push(filingItem("execution.sworn", "Sworn application: the applicant's oath or affirmation must be formally executed as BI requires (e.g. personal appearance before an administering officer) before filing. An electronic signature does not satisfy it, so none is printed on this form.", ["done"]));
   }
-  for (const issue of signatureTextIssues(coordinateMap, printable, { businessName: await businessNameFor(env.DB, submission.id) })) {
+  for (const issue of signatureTextIssues(coordinateMap, printable, { businessName: await businessNameFor(env.DB, submission.id), answers: data })) {
     render.push(filingItem(`printedName.${issue.id}`, `${issue.label} “${issue.text}” cannot be printed legibly in its space, so it is left blank on the document — hand-print it on the printed form before filing.`, ["done"]));
   }
   add("signatures", "Signatures", sigItems);
@@ -232,11 +253,13 @@ function esc(s) {
 const ACTION_LABEL = {
   done: "Mark done",
   not_applicable: "Not applicable",
-  signature_stands: "Signature stands for these amendments",
+  applicant_confirmed: "Applicant confirmed the amendments",
+  fis_determination: "FIS determination: signature stands (not applicant confirmation)",
   reexecuted_offline: "Re-executed offline (wet ink)",
   petitioner_link: "Create a secure petitioner signing link",
 };
-const STATUS_LABEL = { done: "Done", not_applicable: "Not applicable", signature_stands: "Signature stands", reexecuted_offline: "Re-executed offline" };
+const STATUS_LABEL = { done: "Done", not_applicable: "Not applicable", applicant_confirmed: "Applicant confirmed (recorded by FIS)", fis_determination: "FIS determination — not applicant confirmation", signature_stands: "Signature stands (basis not recorded)", reexecuted_offline: "Re-executed offline" };
+const NOTE_PROMPT = { applicant_confirmed: "How confirmed + reference (required)", fis_determination: "Reason (required)" };
 
 // The readiness card (both staff views). `base` is the submission's staff
 // URL; `ret` where forms return ("interactive" or "").
@@ -257,7 +280,7 @@ export function readinessHtml(r, { base, ret = "", canAct = true } = {}) {
     }
     return `<div class="readiness-actions">${i.actions.map((a) => a === "petitioner_link"
       ? `<form method="POST" action="${base}/petitioner-link" class="readiness-inline"><input type="hidden" name="return" value="${esc(ret)}"><button type="submit" data-readiness-petitioner-link>${ACTION_LABEL[a]}</button></form>`
-      : `<form method="POST" action="${base}/filing-tasks" class="readiness-inline"><input type="hidden" name="task" value="${esc(i.key)}"><input type="hidden" name="action" value="${a}"><input type="hidden" name="return" value="${esc(ret)}"><input type="text" name="note" placeholder="Note (optional)" maxlength="300"><button type="submit" data-readiness-action="${a}" data-readiness-task="${esc(i.key)}">${ACTION_LABEL[a]}</button></form>`).join("")}</div>`;
+      : `<form method="POST" action="${base}/filing-tasks" class="readiness-inline"><input type="hidden" name="task" value="${esc(i.key)}"><input type="hidden" name="action" value="${a}"><input type="hidden" name="return" value="${esc(ret)}"><input type="text" name="note" placeholder="${NOTE_PROMPT[a] || "Note (optional)"}" maxlength="300"${NOTE_PROMPT[a] ? " required" : ""}><button type="submit" data-readiness-action="${a}" data-readiness-task="${esc(i.key)}">${ACTION_LABEL[a]}</button></form>`).join("")}</div>`;
   };
   const sec = r.sections
     .filter((s) => s.items.length)

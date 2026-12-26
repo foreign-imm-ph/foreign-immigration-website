@@ -376,7 +376,7 @@ describe("staff interactive editor", () => {
     expect(saved.__originalSubmission.trips).toEqual(original.trips);
     expect(saved.__originalSubmission.courtLegalApplies).toBe(true);
     const audit = await env.DB.prepare("SELECT metadata FROM audit_log WHERE target_id = ? AND action = 'completed_or_corrected_bi_form_customer_answers'").bind(submission.id).first();
-    expect(JSON.parse(audit.metadata)).toEqual({ fields: ["courtLegalApplies", "trips"], resolvedAssistanceRequests: ["trips"], basis: "customer_correspondence" });
+    expect(JSON.parse(audit.metadata)).toEqual({ fields: ["courtLegalApplies", "trips"], resolvedAssistanceRequests: ["trips"], basis: "customer_correspondence", substantive: ["courtLegalApplies"] });
 
     // a second correction never overwrites the original snapshot
     await staffRequest(`/staff/bi-forms/${submission.id}/customer-fields`, { method: "POST", staffEmail: staff.email, body: { lastName: "TANAKA-SATO" } });

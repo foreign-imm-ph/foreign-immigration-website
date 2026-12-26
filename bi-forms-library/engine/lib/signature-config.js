@@ -60,13 +60,18 @@ function signatureTextPlan(coordinateMap, signatures, opts = {}) {
   if (!el) return [];
   const sb = coordinateMap.signatureBlock;
   const byRole = new Map((signatures || []).map((s) => [s.role, s]));
+  // One identity per signatory: the name the form's own answers give
+  // (printedNameFrom) -- the same source as the customer preview and the
+  // staff editor -- else the name the signer gave (forms that do not name
+  // the signatory). The signature record keeps what was typed.
+  const nameOf = (role, sig) => (opts.answers && printedNameFor(coordinateMap, role, opts.answers)) || String(sig.signerName || "").replace(/\s+/g, " ").trim().toUpperCase();
   const out = [];
   for (const signatory of el.signatories) {
     const sig = byRole.get(signatory.role);
     if (!sig) continue;
     const nameLine = sb[signatory.printedNameLine || signatory.line];
     if (!nameLine) continue;
-    const text = String(sig.signerName || "").replace(/\s+/g, " ").trim().toUpperCase();
+    const text = nameOf(signatory.role, sig);
     out.push({ id: `printedName.${signatory.role}`, label: `${ROLE_LABEL[signatory.role] || signatory.role} printed name`, page: nameLine.page || 0, line: nameLine, text, fit: CharFit.fitName(text, nameArea(nameLine, "signature")) });
   }
   const applicant = byRole.get("applicant");
@@ -76,7 +81,7 @@ function signatureTextPlan(coordinateMap, signatures, opts = {}) {
     if (blank.value !== "organisation" && !applicant) return;
     // the full accredited business name (Staff Portal settings / the
     // application's representative snapshot), never abbreviated
-    const text = blank.value === "organisation" ? String(opts.businessName || el.organisationName) : String(applicant.signerName || "").replace(/\s+/g, " ").trim().toUpperCase();
+    const text = blank.value === "organisation" ? String(opts.businessName || el.organisationName) : nameOf("applicant", applicant);
     out.push({ id: `consentBlank.${i}`, label: blank.value === "organisation" ? "Consent: agent/representative name" : "Consent: applicant name", page: blank.page || 0, line: blank, text, fit: CharFit.fitName(text, nameArea(blank, "blank")) });
   });
   return out;

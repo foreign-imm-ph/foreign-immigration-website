@@ -80,7 +80,7 @@ function submissionFor(orderId) {
   return d1Json(`SELECT bi_form_submission_id AS id FROM checkout_orders WHERE id = '${orderId}'`)[0].id;
 }
 function submissionRow(id) {
-  return d1Json(`SELECT status, preferred_language, customer_answers_json, staff_answers_json FROM bi_form_submissions WHERE id = '${id}'`)[0];
+  return d1Json(`SELECT status, bi_form_id, preferred_language, customer_answers_json, staff_answers_json FROM bi_form_submissions WHERE id = '${id}'`)[0];
 }
 
 async function openInteractive(page, { formId, lang = "en", label }) {
@@ -136,7 +136,14 @@ async function completeSubmissionPrerequisitesUi(page, { signerName = "FICTIONAL
 
 // The same prerequisites through the API (for tests that submit by API):
 // a fictional passport JPEG and a canvas-drawn fictional signature.
-async function completeSubmissionPrerequisitesApi(page, submissionId, signerName = "FICTIONAL TESTER") {
+async function completeSubmissionPrerequisitesApi(page, submissionId, signerName) {
+  // the applicant signs in the name the form gives (identity binding)
+  if (!signerName) {
+    const row = submissionRow(submissionId);
+    const { printedNameFor } = require(path.join(ENGINE, "signature-config"));
+    const { loadFormConfig } = require(path.join(ENGINE, "config-loader"));
+    signerName = printedNameFor(loadFormConfig(row.bi_form_id).coordinateMap, "applicant", row.customer_answers_json ? JSON.parse(row.customer_answers_json) : {}) || "FICTIONAL TESTER";
+  }
   return page.evaluate(async ({ id, name }) => {
     const jpeg = new Uint8Array(124); jpeg.set([0xff, 0xd8, 0xff, 0xe0]);
     const up = await fetch(window.PORTAL_API_BASE + `/api/bi-forms/${id}/documents?documentType=passport_bio`, { method: "POST", credentials: "include", headers: { "X-Filename": "fictional-passport.jpg" }, body: jpeg });

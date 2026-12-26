@@ -89,7 +89,7 @@ async function drawSignatures(doc, font, coordinateMap, signatures, opts = {}) {
   const sb = coordinateMap.signatureBlock;
   const drawn = [];
   const byRole = new Map((signatures || []).map((s) => [s.role, s]));
-  const plan = signatureTextPlan(coordinateMap, signatures, { businessName: opts.businessName });
+  const plan = signatureTextPlan(coordinateMap, signatures, { businessName: opts.businessName, answers: opts.answers });
   const nameHeight = new Map();
   for (const entry of plan) {
     const h = drawFittedName(pages[entry.page], font, entry);

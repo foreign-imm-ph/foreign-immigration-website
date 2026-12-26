@@ -136,7 +136,7 @@ export async function handlePreviewOfficialForm(request, env, serviceId) {
 export async function handleBeginCheckout(request, env) {
   const body = await request.json().catch(() => ({}));
   checkHoneypot(body);
-  await checkRateLimit(env.DB, request, "checkout_begin", { maxEvents: 8, windowMinutes: 15 });
+  await checkRateLimit(env.DB, request, "checkout_begin", { maxEvents: 8, windowMinutes: 15, scale: env.RATE_LIMIT_SCALE });
 
   const email = String(body.email || "").trim().toLowerCase();
   const fullName = String(body.fullName || "").trim();

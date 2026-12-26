@@ -54,7 +54,9 @@ export async function getSessionClient(request, env) {
 
   const tokenHash = await sha256Hex(raw);
   const session = await env.DB.prepare(
-    "SELECT * FROM sessions WHERE token_hash = ? AND expires_at > datetime('now')"
+    // datetime() normalises both stored formats (ISO "T…Z" and SQLite text);
+    // a plain text comparison kept sessions alive until the end of their UTC day
+    "SELECT * FROM sessions WHERE token_hash = ? AND datetime(expires_at) > datetime('now')"
   )
     .bind(tokenHash)
     .first();

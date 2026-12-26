@@ -41,5 +41,11 @@ if (withoutRoutes === original) {
   throw new Error("make-e2e-wrangler-toml: did not find a `routes = [...]` block to comment out -- check wrangler.toml's format hasn't changed.");
 }
 
-fs.writeFileSync(TARGET, withoutRoutes);
+// The browser suite starts many checkouts from one local address; the
+// public rate limits (now effective at every time of day) are scaled for
+// this local test copy only -- never set in wrangler.toml itself.
+const withScaledLimits = withoutRoutes.replace(/^\[vars\]\n/m, '[vars]\nRATE_LIMIT_SCALE = "1000" # local e2e copy only\n');
+if (withScaledLimits === withoutRoutes) throw new Error("make-e2e-wrangler-toml: no [vars] block found");
+
+fs.writeFileSync(TARGET, withScaledLimits);
 console.log(`Wrote ${TARGET} (routes block disabled for local e2e testing only)`);

@@ -53,7 +53,7 @@ export async function handleCreateEnquiry(request, env) {
   // anything but the rate-limit counter itself.
   checkHoneypot(body);
   checkFillTime(body);
-  await checkRateLimit(env.DB, request, "enquiry", { maxEvents: 5, windowMinutes: 15 });
+  await checkRateLimit(env.DB, request, "enquiry", { maxEvents: 5, windowMinutes: 15, scale: env.RATE_LIMIT_SCALE });
 
   requireFields(body, ["fullName", "email", "nationality", "service", "description"]);
   if (!isValidEmail(body.email)) throw new HttpError(400, "Please provide a valid email address");

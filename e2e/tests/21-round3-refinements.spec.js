@@ -205,8 +205,15 @@ test.describe("Journey 21: round 3 refinements", () => {
     // staff completed a cell after the applicant signed: record that the
     // signature stands (the customer is not asked to sign again), and that
     // the extra trip went into the request -> ready for BI filing
-    const decision = page.locator('[data-readiness-id^="signature.applicant.amended"] [data-readiness-action="signature_stands"]');
-    if (await decision.count()) await decision.click();
+    // completing the applicant's own assistance request: an FIS
+    // determination with its reason (never recorded as the applicant's
+    // confirmation; the reason is required)
+    const decision = page.locator('[data-readiness-id^="signature.applicant.amended"] [data-readiness-action="fis_determination"]');
+    if (await decision.count()) {
+      await decision.locator("xpath=..").locator('input[name="note"]').fill("Completed the flight number the applicant asked FIS to provide");
+      await decision.click();
+      await expect(page.locator('[data-readiness-id^="signature.applicant.amended"]')).toContainText("not applicant confirmation");
+    }
     await page.locator('[data-readiness-id="supplementary.trips"] [data-readiness-action="done"]').click();
     await expect(page.locator(".readiness")).toHaveAttribute("data-readiness-stage", "ready_for_filing");
   });

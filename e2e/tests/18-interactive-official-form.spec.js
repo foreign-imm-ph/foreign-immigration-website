@@ -553,6 +553,11 @@ test.describe("Journey 18: interactive official application form", () => {
     await expect(page.locator("[data-fif-approve]")).toBeDisabled(); // unsaved
     await shot(page, "07-staff-simplified-editing");
 
+    // the applicant signed these answers: a correction needs its basis
+    // (recorded with the amendment; the customer is not asked to re-sign)
+    await page.click("[data-fif-staff-save]");
+    await expect(page.locator(".fif-alert--err")).toContainText("basis", { timeout: 15_000 });
+    await page.selectOption("[data-fif-basis]", "document_verified");
     await page.click("[data-fif-staff-save]");
     await expect(page.locator('[data-fif-dirty="0"]')).toBeVisible({ timeout: 15_000 });
     const row = submissionRow(submissionId);

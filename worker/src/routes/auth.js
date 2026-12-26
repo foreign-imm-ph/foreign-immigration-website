@@ -15,7 +15,7 @@ export async function handleRequestMagicLink(request, env) {
   const body = await request.json().catch(() => ({}));
   const email = String(body.email || "").trim().toLowerCase();
 
-  await checkRateLimit(env.DB, request, "magic_link", { maxEvents: 5, windowMinutes: 15 });
+  await checkRateLimit(env.DB, request, "magic_link", { maxEvents: 5, windowMinutes: 15, scale: env.RATE_LIMIT_SCALE });
 
   if (isValidEmail(email)) {
     const client = await getClientByEmail(env.DB, email);
@@ -49,7 +49,7 @@ export async function handleVerifyMagicLink(request, env) {
 
   const tokenHash = await sha256Hex(rawToken);
   const authToken = await env.DB.prepare(
-    "SELECT * FROM auth_tokens WHERE token_hash = ? AND used_at IS NULL AND expires_at > datetime('now')"
+    "SELECT * FROM auth_tokens WHERE token_hash = ? AND used_at IS NULL AND datetime(expires_at) > datetime('now')"
   )
     .bind(tokenHash)
     .first();

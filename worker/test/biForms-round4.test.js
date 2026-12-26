@@ -6,10 +6,11 @@ import { env } from "cloudflare:workers";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import worker from "../src/index.js";
 import { createSubmission, transitionStatus, getSubmissionById } from "../src/lib/biForms.js";
-import { createTestClient, createTestApplication, createTestStaff, createSessionCookieFor, SITE_ORIGIN, meetSubmissionPrerequisites, staffApprovalPrerequisites } from "./helpers.js";
+import { createTestClient, createTestApplication, createTestStaff, createSessionCookieFor, SITE_ORIGIN, meetSubmissionPrerequisites, staffApprovalPrerequisites, authedRequest, fictionalSignaturePng } from "./helpers.js";
+import { signatureTextPlan } from "../../bi-forms-library/engine/lib/signature-config.js";
 import { generateTestAccessKeypair, signTestAccessJwt, mockAccessJwksEndpoint } from "./access-jwt-helper.js";
 import { getFormConfig } from "../src/lib/biFormEngine.js";
-import { computeReadiness } from "../src/lib/biFormReadiness.js";
+import { computeReadiness, readinessHtml } from "../src/lib/biFormReadiness.js";
 
 let keypair, restoreFetch;
 beforeAll(async () => {
@@ -41,7 +42,7 @@ async function setup(biFormId, answers, { sign = true } = {}) {
   const staff = await createTestStaff();
   let submission = await createSubmission(env.DB, { applicationId: application.id, clientId: client.id, biFormId, assignedByStaffEmail: staff.email });
   await env.DB.prepare("UPDATE bi_form_submissions SET customer_answers_json = ? WHERE id = ?").bind(JSON.stringify(answers), submission.id).run();
-  if (sign) await meetSubmissionPrerequisites(worker, env, submission.id, cookie, { signerName: "FICTIONAL TESTER" });
+  if (sign) await meetSubmissionPrerequisites(worker, env, submission.id, cookie);
   submission = await transitionStatus(env.DB, submission, "submitted", { clientId: client.id });
   submission = await transitionStatus(env.DB, submission, "under_review", { staffEmail: staff.email });
   return { client, cookie, staff, submission };
@@ -72,7 +73,7 @@ describe("operational stages: approval prepares documents; filing needs the work
     r = await readiness(submission.id);
     expect(r.stage).toBe("approved_for_preparation");
     // an action the item does not offer is refused
-    let resp = await staffRequest(`/staff/bi-forms/${submission.id}/filing-tasks`, { method: "POST", staffEmail: staff.email, body: { task: "supplementary.trips", action: "signature_stands" } });
+    let resp = await staffRequest(`/staff/bi-forms/${submission.id}/filing-tasks`, { method: "POST", staffEmail: staff.email, body: { task: "supplementary.trips", action: "applicant_confirmed", note: "x" } });
     expect(resp.status).toBe(400);
     resp = await staffRequest(`/staff/bi-forms/${submission.id}/filing-tasks`, { method: "POST", staffEmail: staff.email, body: { task: "supplementary.trips", action: "done", note: "included in the BI request" } });
     expect(resp.status).toBe(303);
@@ -82,7 +83,10 @@ describe("operational stages: approval prepares documents; filing needs the work
     expect(r.stage).toBe("approved_for_preparation");
     const decision = r.filingOutstanding.find((f) => f.key.startsWith("signature.applicant.amended:"));
     expect(decision).toBeTruthy();
-    await staffRequest(`/staff/bi-forms/${submission.id}/filing-tasks`, { method: "POST", staffEmail: staff.email, body: { task: decision.key, action: "signature_stands" } });
+    // the flight number completes the applicant's own assistance request:
+    // the basis shown is that request
+    expect(r.sections.find((s) => s.key === "signatures").items.find((i) => i.level === "info").text).toMatch(/Recorded basis: customer correspondence/);
+    await staffRequest(`/staff/bi-forms/${submission.id}/filing-tasks`, { method: "POST", staffEmail: staff.email, body: { task: decision.key, action: "applicant_confirmed", note: "e-mail 26 Dec, ref FIS-TEST-1" } });
     r = await readiness(submission.id);
     expect(r.stage).toBe("ready_for_filing");
     const row = await env.DB.prepare("SELECT * FROM bi_form_filing_tasks WHERE submission_id = ? AND task_key = 'supplementary.trips' AND withdrawn_at IS NULL").bind(submission.id).first();
@@ -110,10 +114,16 @@ describe("staff amendments never ask the customer to sign again; provenance is k
     const info = r.sections.find((s) => s.key === "signatures").items.find((i) => i.level === "info");
     expect(info.text).toMatch(/FIS amended the answers afterwards: Last Name/);
     const decision = r.filing.find((i) => i.key.startsWith("signature.applicant.amended:"));
-    expect(decision.actions).toEqual(["signature_stands", "reexecuted_offline"]);
+    expect(decision.actions).toEqual(["applicant_confirmed", "fis_determination", "reexecuted_offline"]);
+    expect(info.text).toMatch(/Recorded basis: document verified/);
     expect(r.printable[0].imagePngBase64).toBeNull(); // never silently shown as signing the amended version
-    expect(r.printable[0].signerName).toBe("FICTIONAL TESTER");
-    await staffRequest(`/staff/bi-forms/${submission.id}/filing-tasks`, { method: "POST", staffEmail: staff.email, body: { task: decision.key, action: "signature_stands", note: "spelling only" } });
+    // the printed name is the form's own (the corrected name), the record
+    // keeps the name signed
+    expect(r.printable[0].signerName).toMatch(/DOE/);
+    // an FIS determination needs its reason; it is recorded as FIS's, not the applicant's
+    const noReason = await staffRequest(`/staff/bi-forms/${submission.id}/filing-tasks`, { method: "POST", staffEmail: staff.email, body: { task: decision.key, action: "fis_determination" } });
+    expect(noReason.status).toBe(400);
+    await staffRequest(`/staff/bi-forms/${submission.id}/filing-tasks`, { method: "POST", staffEmail: staff.email, body: { task: decision.key, action: "fis_determination", note: "spelling only" } });
     r = await readiness(submission.id);
     expect(r.printable[0].imagePngBase64).toBeTruthy();
     expect(r.filingOutstanding.find((f) => f.key === decision.key)).toBeUndefined();
@@ -225,5 +235,47 @@ describe("customer submission is not blocked by matters FIS handles", () => {
     expect(r.status).toBe(200);
     expect((await getSubmissionById(env.DB, submission.id)).status).toBe("submitted");
     void staffApprovalPrerequisites;
+  });
+});
+
+describe("identity binding and amendment authority (Dec 2026 launch review)", () => {
+  it("the applicant signs in the name the form gives; the documents print the form's name", async () => {
+    const client = await createTestClient();
+    const cookie = await createSessionCookieFor(client);
+    const application = await createTestApplication(client);
+    const staff = await createTestStaff();
+    const submission = await createSubmission(env.DB, { applicationId: application.id, clientId: client.id, biFormId: "IRD04.QF.004", assignedByStaffEmail: staff.email });
+    await env.DB.prepare("UPDATE bi_form_submissions SET customer_answers_json = ? WHERE id = ?").bind(JSON.stringify({ lastName: "FERREIRA SILVA", firstName: "MATEO", middleName: "N/A" }), submission.id).run();
+    const png = fictionalSignaturePng();
+    const wrong = await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/signatures`, { method: "POST", cookie, body: { role: "applicant", method: "electronic", consent: true, signerName: "MARIA ISABEL VICTORIA DE LOS SANTOS", imagePng: png } }), env);
+    expect(wrong.status).toBe(400);
+    expect(await wrong.text()).toMatch(/MATEO FERREIRA SILVA/);
+    const ok = await worker.fetch(authedRequest(`/api/bi-forms/${submission.id}/signatures`, { method: "POST", cookie, body: { role: "applicant", method: "electronic", consent: true, signerName: "mateo  ferreira silva", imagePng: png } }), env);
+    expect(ok.status).toBe(201);
+    const { coordinateMap } = getFormConfig("IRD04.QF.004");
+    const plan = signatureTextPlan(coordinateMap, [{ role: "applicant", signerName: "SOMEONE ELSE" }], { answers: { lastName: "FERREIRA SILVA", firstName: "MATEO", middleName: "N/A" } });
+    // signature line and consent "I, ____" both carry the applicant's own name
+    expect(plan.filter((p) => !p.id.startsWith("consentBlank.1")).map((p) => p.text)).toEqual(["MATEO FERREIRA SILVA", "MATEO FERREIRA SILVA"]);
+  });
+
+  it("a substantive correction of signed answers needs a basis; completing an assistance request does not", async () => {
+    const { staff, submission } = await setup("2014-13-002", { lastName: "REYES", firstName: "MARIA", middleName: "SANTOS", otherName1: "N/A", otherName2: "N/A", placeOfBirth: "", __unsureFields: ["placeOfBirth"] });
+    const noBasis = await staffRequest(`/staff/bi-forms/${submission.id}/customer-fields`, { method: "POST", staffEmail: staff.email, body: { lastName: "REYES-CRUZ" } });
+    expect(noBasis.status).toBe(400);
+    expect(await noBasis.text()).toMatch(/basis/);
+    const assist = await staffRequest(`/staff/bi-forms/${submission.id}/customer-fields`, { method: "POST", staffEmail: staff.email, body: { placeOfBirth: "MANILA" } });
+    expect(assist.status).toBe(303);
+    const withBasis = await staffRequest(`/staff/bi-forms/${submission.id}/customer-fields`, { method: "POST", staffEmail: staff.email, body: { lastName: "REYES-CRUZ", __correctionBasis: "document_verified" } });
+    expect(withBasis.status).toBe(303);
+    const r = await computeReadiness(env, await getSubmissionById(env.DB, submission.id), getFormConfig("2014-13-002"));
+    const info = r.sections.find((s) => s.key === "signatures").items.find((i) => i.level === "info").text;
+    expect(info).toMatch(/completion of the applicant's assistance request/);
+    expect(info).toMatch(/document verified/);
+    // applicant confirmation needs how + reference; it is labelled as recorded by FIS
+    const decision = r.filing.find((i) => i.key.startsWith("signature.applicant.amended:"));
+    expect((await staffRequest(`/staff/bi-forms/${submission.id}/filing-tasks`, { method: "POST", staffEmail: staff.email, body: { task: decision.key, action: "applicant_confirmed" } })).status).toBe(400);
+    const html = readinessHtml(r, { base: `/staff/bi-forms/${submission.id}` });
+    expect(html).toContain("FIS determination: signature stands (not applicant confirmation)");
+    expect(html).toMatch(/placeholder="How confirmed \+ reference \(required\)" maxlength="300" required/);
   });
 });

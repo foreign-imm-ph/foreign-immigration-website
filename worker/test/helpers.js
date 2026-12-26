@@ -137,11 +137,18 @@ export async function selectProcessingTier(order, tier) {
 // Worker requires in production (same-site Origin, for the CSRF check in
 // lib/session.js isSameSiteOrigin) -- so a test deliberately checking CSRF
 // rejection should build its own request without this helper instead.
+// Each test request comes from its own documentation-range address, so the
+// public rate limits (per address, 15 minutes) apply only where a test
+// sets CF-Connecting-IP itself.
+let requestSeq = 0;
+const testClientIp = () => { requestSeq++; return `198.51.${Math.floor(requestSeq / 250) % 250}.${(requestSeq % 250) + 1}`; };
+
 export function authedRequest(path, { method = "GET", cookie, body, headers = {} } = {}) {
   const init = {
     method,
     headers: {
       Origin: SITE_ORIGIN,
+      "CF-Connecting-IP": testClientIp(),
       ...(cookie ? { Cookie: cookie } : {}),
       ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
       ...headers,
@@ -164,7 +171,10 @@ export function fictionalSignaturePng() {
 // The two Dec 2026 submission prerequisites, completed the way a customer
 // does: a passport information page through the dedicated control (a
 // fictional JPEG) and the applicant's consent + electronic signature.
-export async function meetSubmissionPrerequisites(worker, env, submissionId, cookie, { signerName = "FICTIONAL TESTER" } = {}) {
+export async function meetSubmissionPrerequisites(worker, env, submissionId, cookie, { signerName } = {}) {
+  // the applicant signs in the name the form gives (identity binding);
+  // forms with no name yet take the fictional default
+  if (!signerName) signerName = await formApplicantName(env, submissionId) || "FICTIONAL TESTER";
   const jpeg = new Uint8Array(64);
   jpeg.set([0xff, 0xd8, 0xff, 0xe0]);
   const up = await worker.fetch(new Request(`${SITE_ORIGIN}/api/bi-forms/${submissionId}/documents?documentType=passport_bio`, {
@@ -175,6 +185,14 @@ export async function meetSubmissionPrerequisites(worker, env, submissionId, coo
     method: "POST", cookie, body: { role: "applicant", method: "electronic", signerName, consent: true, imagePng: fictionalSignaturePng() },
   }), env);
   if (sig.status !== 201) throw new Error(`signature failed: ${sig.status} ${await sig.text()}`);
+}
+
+export async function formApplicantName(env, submissionId) {
+  const row = await env.DB.prepare("SELECT bi_form_id, customer_answers_json FROM bi_form_submissions WHERE id = ?").bind(submissionId).first();
+  if (!row) return "";
+  const { getFormConfig } = await import("../src/lib/biFormEngine.js");
+  const { printedNameFor } = await import("../../bi-forms-library/engine/lib/signature-config.js");
+  return printedNameFor(getFormConfig(row.bi_form_id).coordinateMap, "applicant", row.customer_answers_json ? JSON.parse(row.customer_answers_json) : {});
 }
 
 // Staff approval prerequisites (Dec 2026 round 3): the applicant's passport

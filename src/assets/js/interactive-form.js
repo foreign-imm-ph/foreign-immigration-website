@@ -1255,7 +1255,11 @@
       var declare = petitioner ? el("input", { type: "checkbox", "data-fif-declare": sig.role }) : null;
       if (declare) { declare.checked = dr.declare; declare.addEventListener("change", function () { dr.declare = declare.checked; }); }
       var nameInp = el("input", { type: "text", "data-fif-signer-name": sig.role, autocomplete: "name", autocapitalize: "characters", spellcheck: "false" });
-      nameInp.value = dr.name !== null ? dr.name : nameFor(sig);
+      // the form already names this signatory: the signature is given in
+      // that name (to change it, correct the name on the form)
+      var formName = nameFor(sig);
+      nameInp.value = formName || (dr.name !== null ? dr.name : "");
+      if (formName) { nameInp.readOnly = true; nameInp.setAttribute("data-fif-signer-name-locked", ""); }
       nameInp.addEventListener("input", function () { dr.name = nameInp.value; });
       wrap.appendChild(el("label", { class: "fif-check-row" }, [consent, el("span", { text: S.consentBox })]));
       if (declare) wrap.appendChild(el("label", { class: "fif-check-row" }, [declare, el("span", { text: S.petitionerDeclare })]));

@@ -194,7 +194,7 @@ function buildFieldTextElements(coordinateMap, measureFont, resolved, overflowFi
   // FIS's own fixed text on the agent/representative consent blank, laid
   // out exactly as the staff document prints them (signature-config.js).
   const printedOnly = (extras.signatures || []).map((sig) => ({ role: sig.role, signerName: sig.signerName }));
-  for (const entry of signatureTextPlan(coordinateMap, printedOnly, { businessName: extras.businessName })) {
+  for (const entry of signatureTextPlan(coordinateMap, printedOnly, { businessName: extras.businessName, answers: extras.answers })) {
     const L = entry.line;
     const fit = entry.fit;
     if (fit.omit) continue;
@@ -375,7 +375,7 @@ async function buildComposedSvg(coordinateMap, questionnaire, data, backgroundPn
   const resolved = resolveFieldValues(bindings, data);
 
   const overflowFields = [];
-  const fieldElements = buildFieldTextElements(coordinateMap, measureFont, resolved, overflowFields, extras);
+  const fieldElements = buildFieldTextElements(coordinateMap, measureFont, resolved, overflowFields, { answers: data, ...extras });
   const dividerElement = buildDividerCaptionElement(dims);
   const watermarkElement = buildWatermarkElement(coordinateMap, measureFont, dims);
 

@@ -18,16 +18,22 @@ export function checkFillTime(body, { minSeconds = 3 } = {}) {
   if (elapsedSeconds < minSeconds) throw new HttpError(429, "Please try again");
 }
 
-export async function checkRateLimit(db, request, bucket, { maxEvents = 5, windowMinutes = 15 } = {}) {
+// scale: RATE_LIMIT_SCALE, set only in the generated local e2e config
+// (scripts/make-e2e-wrangler-toml.js); unset everywhere else (= 1).
+export async function checkRateLimit(db, request, bucket, { maxEvents = 5, windowMinutes = 15, scale } = {}) {
+  maxEvents *= Math.max(1, Number(scale) || 1);
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const ipHash = await sha256Hex(ip);
 
-  const windowStart = new Date(Date.now() - windowMinutes * 60 * 1000).toISOString();
+  // created_at is SQLite datetime('now') text ("YYYY-MM-DD HH:MM:SS"); the
+  // window start must be in the same format (an ISO string with "T" never
+  // compares correctly against it -- the limit only worked for 15 minutes
+  // after UTC midnight)
   const { count } = await db
     .prepare(
-      "SELECT COUNT(*) as count FROM rate_limit_events WHERE bucket = ? AND ip_hash = ? AND created_at > ?"
+      "SELECT COUNT(*) as count FROM rate_limit_events WHERE bucket = ? AND ip_hash = ? AND created_at > datetime('now', ?)"
     )
-    .bind(bucket, ipHash, windowStart)
+    .bind(bucket, ipHash, `-${Number(windowMinutes)} minutes`)
     .first();
 
   if (count >= maxEvents) {

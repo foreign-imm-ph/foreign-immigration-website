@@ -17,7 +17,7 @@
 import { sha256Hex, newId } from "./crypto.js";
 import { HttpError } from "./storage.js";
 import { customerOwnedAnswers } from "../../../bi-forms-library/engine/lib/completeness.js";
-import { signatureConfig, CONSENT_VERSION } from "../../../bi-forms-library/engine/lib/signature-config.js";
+import { signatureConfig, printedNameFor, CONSENT_VERSION } from "../../../bi-forms-library/engine/lib/signature-config.js";
 
 const MAX_SIGNATURE_PNG_BYTES = 120 * 1024;
 
@@ -96,6 +96,8 @@ function decodePngDataUrl(value) {
   return b64;
 }
 
+const normName = (v) => String(v || "").normalize("NFC").replace(/\s+/g, " ").trim().toUpperCase();
+
 export async function createSignature(env, request, { submission, client, coordinateMap, questionnaire, body, via = "customer_session" }) {
   const el = signatureConfig(coordinateMap);
   if (!el) throw new HttpError(404, "This form does not take electronic signatures.");
@@ -106,6 +108,14 @@ export async function createSignature(env, request, { submission, client, coordi
   const method = body.method === "in_person" ? "in_person" : "electronic";
   const signerName = String(body.signerName || "").trim().replace(/\s+/g, " ");
   if (!signerName || signerName.length > 120) throw new HttpError(400, "Please enter the signer's full name (up to 120 characters).");
+  // identity binding: where the form itself names this signatory, the
+  // signature is given in that name (the documents print the name from the
+  // answers); a different name is a different person
+  const answersForName = submission.customer_answers_json ? JSON.parse(submission.customer_answers_json) : {};
+  const formName = printedNameFor(coordinateMap, role, answersForName);
+  if (formName && normName(signerName) !== normName(formName)) {
+    throw new HttpError(400, `The name must match the ${role === "petitioner" ? "petitioner's" : "applicant's"} name on the form (${formName}). If that name is wrong, correct it on the form first${role === "petitioner" ? " or contact FIS" : ""}.`);
+  }
   let declaration = null;
   if (role === "petitioner") {
     // the petitioner declares their own identity; never signed "for" them
