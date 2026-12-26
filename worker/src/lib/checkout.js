@@ -366,6 +366,7 @@ export function publicPriceSnapshot(snapshot) {
     minBusinessDays: snapshot.minBusinessDays != null ? snapshot.minBusinessDays : null,
     maxBusinessDays: snapshot.maxBusinessDays != null ? snapshot.maxBusinessDays : null,
     delivery: snapshot.delivery || null,
+    scope: snapshot.scope || null,
   };
 }
 
@@ -968,6 +969,20 @@ export async function computeAndSnapshotPrice(db, order) {
       currency: "PHP",
       snapshotAt: new Date().toISOString(),
     };
+  }
+
+  // The service scope the price covers (stated quantities, owner decision
+  // IMP-04, Dec 2026), frozen with the price: what the customer agreed to
+  // is kept even if the catalogue's wording changes later.
+  const scopeLines = (t) => (t ? t.split(/\r?\n/).map((x) => x.replace(/^[-•*]\s*/, "").trim()).filter(Boolean) : []);
+  const scopeRows = (await db.prepare("SELECT lang, inclusions_text, exclusions_text FROM checkout_service_i18n WHERE service_id = ?").bind(service.id).all()).results || [];
+  const en = scopeRows.find((r) => r.lang === "en");
+  if (en && (en.inclusions_text || en.exclusions_text)) {
+    snapshot.scope = {};
+    for (const r of scopeRows) {
+      // a language without its own lists uses the English ones
+      snapshot.scope[r.lang] = { inclusions: scopeLines(r.inclusions_text || en.inclusions_text), exclusions: scopeLines(r.exclusions_text || en.exclusions_text) };
+    }
   }
 
   // Delivery destination, captured into the snapshot at the moment the

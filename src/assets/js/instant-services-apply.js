@@ -52,6 +52,7 @@
       totalLabel: "Total", confirmAndPayButton: "Confirm and Continue to Payment",
       separateGovernmentFeesNotice: "Government fees for this service vary and are assessed separately by the Bureau of Immigration, so they are not included in this price. FIS will tell you the exact amount and ask for it separately before paying it on your behalf — you are never charged without notice. International delivery charges are quoted separately.",
       allInclusiveNotice: "Listed prices include applicable government fees. International delivery charges are quoted separately.",
+      scopeIncludedLabel: "Included in this price", scopeExcludedLabel: "Not included", scopeAgreementNote: "Anything not included is quoted and agreed with you before any additional charge.",
       paymentHeading: "Payment", amountLabel: "Amount Due",
       paymentUnavailable: "Online payment is not currently available online right now. Please contact FIS directly to complete this request.",
       uploadProofLabel: "Upload Proof of Payment", submitProofButton: "Submit Payment Proof",
@@ -127,6 +128,7 @@
       totalLabel: "总计", confirmAndPayButton: "确认并继续付款",
       separateGovernmentFeesNotice: "本服务的政府费用因个案而异，由移民局另行核定，因此不包含在此价格中。FIS 会在代您缴纳前告知确切金额并另行收取——绝不会在未通知的情况下向您收费。国际配送费用另行报价。",
       allInclusiveNotice: "所列价格已包含适用的政府费用。国际配送费用另行报价。",
+      scopeIncludedLabel: "此价格包含", scopeExcludedLabel: "不包含", scopeAgreementNote: "任何不包含的项目，都会在额外收费前向您报价并征得您的同意。",
       paymentHeading: "付款", amountLabel: "应付金额",
       paymentUnavailable: "目前暂不支持在线付款，请直接与 FIS 联系以完成办理。",
       uploadProofLabel: "上传付款凭证", submitProofButton: "提交付款凭证",
@@ -202,6 +204,7 @@
       totalLabel: "總計", confirmAndPayButton: "確認並繼續付款",
       separateGovernmentFeesNotice: "本服務的政府費用因個案而異，由移民局另行核定，因此不包含在此價格中。FIS 會在代您繳納前告知確切金額並另行收取——絕不會在未通知的情況下向您收費。國際配送費用另行報價。",
       allInclusiveNotice: "所列價格已包含適用的政府費用。國際配送費用另行報價。",
+      scopeIncludedLabel: "此價格包含", scopeExcludedLabel: "不包含", scopeAgreementNote: "任何不包含的項目，都會在額外收費前向您報價並徵得您的同意。",
       paymentHeading: "付款", amountLabel: "應付金額",
       paymentUnavailable: "目前暫不支援線上付款，請直接與 FIS 聯絡以完成辦理。",
       uploadProofLabel: "上傳付款憑證", submitProofButton: "提交付款憑證",
@@ -277,6 +280,7 @@
       totalLabel: "합계", confirmAndPayButton: "확인 후 결제 진행",
       separateGovernmentFeesNotice: "이 서비스의 정부 수수료는 사례마다 다르며 출입국관리청이 별도로 산정하므로 이 가격에 포함되어 있지 않습니다. FIS가 대신 납부하기 전에 정확한 금액을 안내하고 별도로 청구합니다. 사전 안내 없이 청구되는 일은 없습니다. 국제 배송료는 별도로 견적됩니다.",
       allInclusiveNotice: "표시된 가격에는 해당 정부 수수료가 포함되어 있습니다. 국제 배송료는 별도로 견적됩니다.",
+      scopeIncludedLabel: "이 가격에 포함", scopeExcludedLabel: "불포함", scopeAgreementNote: "포함되지 않은 항목은 추가 요금을 청구하기 전에 견적을 안내하고 동의를 받습니다.",
       paymentHeading: "결제", amountLabel: "결제 금액",
       paymentUnavailable: "현재 온라인 결제를 이용할 수 없습니다. 신청을 완료하시려면 FIS로 직접 문의해 주십시오.",
       uploadProofLabel: "결제 증빙 업로드", submitProofButton: "결제 증빙 제출",
@@ -352,6 +356,7 @@
       totalLabel: "合計", confirmAndPayButton: "確認してお支払いに進む",
       separateGovernmentFeesNotice: "このサービスの政府手数料は案件ごとに異なり、入国管理局が別途算定するため、この価格には含まれていません。FISがお客様に代わって納付する前に正確な金額をお知らせし、別途ご請求します。事前のご案内なしに請求することはありません。海外配送料は別途お見積りいたします。",
       allInclusiveNotice: "表示されている価格には適用される政府手数料が含まれています。海外配送料は別途お見積りいたします。",
+      scopeIncludedLabel: "この価格に含まれるもの", scopeExcludedLabel: "含まれないもの", scopeAgreementNote: "含まれないものについては、追加料金が発生する前にお見積もりし、ご同意をいただきます。",
       paymentHeading: "お支払い", amountLabel: "お支払い金額",
       paymentUnavailable: "現在オンラインでのお支払いはご利用いただけません。お手続きを完了するには、FISまで直接お問い合わせください。",
       uploadProofLabel: "お支払い証明のアップロード", submitProofButton: "お支払い証明を送信",
@@ -427,6 +432,7 @@
       totalLabel: "Tổng Cộng", confirmAndPayButton: "Xác Nhận và Tiếp Tục Thanh Toán",
       separateGovernmentFeesNotice: "Phí chính phủ của dịch vụ này khác nhau tùy trường hợp và do Cục Di trú tính riêng, vì vậy không bao gồm trong giá này. FIS sẽ thông báo số tiền chính xác và yêu cầu thanh toán riêng trước khi nộp thay quý khách — quý khách không bao giờ bị tính phí mà không được báo trước. Phí giao hàng quốc tế sẽ được báo giá riêng.",
       allInclusiveNotice: "Giá niêm yết đã bao gồm các phí chính phủ áp dụng. Phí giao hàng quốc tế sẽ được báo giá riêng.",
+      scopeIncludedLabel: "Đã bao gồm trong giá này", scopeExcludedLabel: "Không bao gồm", scopeAgreementNote: "Mọi hạng mục không bao gồm sẽ được báo giá và có sự đồng ý của quý khách trước khi tính thêm phí.",
       paymentHeading: "Thanh Toán", amountLabel: "Số Tiền Cần Thanh Toán",
       paymentUnavailable: "Hiện chưa thể thanh toán trực tuyến. Vui lòng liên hệ trực tiếp với FIS để hoàn tất yêu cầu này.",
       uploadProofLabel: "Tải Lên Chứng Từ Thanh Toán", submitProofButton: "Gửi Chứng Từ Thanh Toán",
@@ -994,12 +1000,20 @@
         "</p>"
       : "";
     var deliveryHtml = service.supportsDelivery ? '<p class="muted">' + escapeHtml(t(lang, "deliveryNotice")) + "</p>" : "";
+    // stated scope (owner decision IMP-04): what the all-inclusive price covers, shown before payment
+    var scopeList = function (items) { return "<ul>" + items.map(function (x) { return "<li>" + escapeHtml(x) + "</li>"; }).join("") + "</ul>"; };
+    var scopeHtml = (service.inclusions && service.inclusions.length) || (service.exclusions && service.exclusions.length)
+      ? '<div class="context-note" data-review-scope>' +
+        (service.inclusions && service.inclusions.length ? "<p><strong>" + escapeHtml(t(lang, "scopeIncludedLabel")) + "</strong></p>" + scopeList(service.inclusions) : "") +
+        (service.exclusions && service.exclusions.length ? "<p><strong>" + escapeHtml(t(lang, "scopeExcludedLabel")) + "</strong></p>" + scopeList(service.exclusions) + "<p class=\"muted\">" + escapeHtml(t(lang, "scopeAgreementNote")) + "</p>" : "") +
+        "</div>"
+      : "";
 
     root.innerHTML =
       journeyProgressHtml(phasesForService(service), "review") +
       '<div class="card"><h2>' + escapeHtml(t(lang, isBooking ? "reviewHeadingBooking" : "reviewHeading")) + "</h2><p>" + escapeHtml(t(lang, isBooking ? "reviewIntroBooking" : "reviewIntro")) + "</p>" +
       '<table class="instant-services-price-table">' + priceRowsHtml + "</table>" +
-      leadTimeHtml + deliveryHtml +
+      leadTimeHtml + scopeHtml + deliveryHtml +
       '<p class="muted" data-government-fees="' + escapeHtml(service.governmentCharges || "included") + '">' + escapeHtml(t(lang, service.governmentCharges === "assessed_separately" ? "separateGovernmentFeesNotice" : "allInclusiveNotice")) + "</p>" +
       '<div class="enquiry-form-actions"><button type="button" class="btn btn-primary" id="instant-services-confirm-pay">' + escapeHtml(t(lang, "confirmAndPayButton")) + '</button><p class="form-status" aria-live="polite"></p></div>' +
       "</div>";

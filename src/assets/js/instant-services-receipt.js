@@ -22,6 +22,7 @@
       refundStatusLabel: "Refund Status", refundAmountLabel: "Refund Amount",
       separateGovernmentFeesNotice: "Government fees for this service vary and are assessed separately by the Bureau of Immigration, so they are not included in this price. FIS will tell you the exact amount and ask for it separately before paying it on your behalf — you are never charged without notice. International delivery charges are quoted separately.",
       allInclusiveNotice: "Listed prices include applicable government fees. International delivery charges are quoted separately.",
+      scopeIncludedLabel: "Included in this price", scopeExcludedLabel: "Not included", scopeAgreementNote: "Anything not included is quoted and agreed with you before any additional charge.",
       printButton: "Print / Save as PDF",
       selectedProcessingOptionLabel: "Selected Processing Option",
       expressProcessingLabel: "Express Processing", regularProcessingLabel: "Regular Processing",
@@ -38,6 +39,7 @@
       refundStatusLabel: "退款状态", refundAmountLabel: "退款金额",
       separateGovernmentFeesNotice: "本服务的政府费用因个案而异，由移民局另行核定，因此不包含在此价格中。FIS 会在代您缴纳前告知确切金额并另行收取——绝不会在未通知的情况下向您收费。国际配送费用另行报价。",
       allInclusiveNotice: "所列价格已包含适用的政府费用。国际配送费用另行报价。",
+      scopeIncludedLabel: "此价格包含", scopeExcludedLabel: "不包含", scopeAgreementNote: "任何不包含的项目，都会在额外收费前向您报价并征得您的同意。",
       printButton: "打印/另存为 PDF",
       selectedProcessingOptionLabel: "已选处理方式",
       expressProcessingLabel: "加急处理", regularProcessingLabel: "普通处理",
@@ -54,6 +56,7 @@
       refundStatusLabel: "退款狀態", refundAmountLabel: "退款金額",
       separateGovernmentFeesNotice: "本服務的政府費用因個案而異，由移民局另行核定，因此不包含在此價格中。FIS 會在代您繳納前告知確切金額並另行收取——絕不會在未通知的情況下向您收費。國際配送費用另行報價。",
       allInclusiveNotice: "所列價格已包含適用的政府費用。國際配送費用另行報價。",
+      scopeIncludedLabel: "此價格包含", scopeExcludedLabel: "不包含", scopeAgreementNote: "任何不包含的項目，都會在額外收費前向您報價並徵得您的同意。",
       printButton: "列印/另存為 PDF",
       selectedProcessingOptionLabel: "已選處理方式",
       expressProcessingLabel: "加急處理", regularProcessingLabel: "一般處理",
@@ -70,6 +73,7 @@
       refundStatusLabel: "환불 상태", refundAmountLabel: "환불 금액",
       separateGovernmentFeesNotice: "이 서비스의 정부 수수료는 사례마다 다르며 출입국관리청이 별도로 산정하므로 이 가격에 포함되어 있지 않습니다. FIS가 대신 납부하기 전에 정확한 금액을 안내하고 별도로 청구합니다. 사전 안내 없이 청구되는 일은 없습니다. 국제 배송료는 별도로 견적됩니다.",
       allInclusiveNotice: "표시된 가격에는 해당 정부 수수료가 포함되어 있습니다. 국제 배송료는 별도로 견적됩니다.",
+      scopeIncludedLabel: "이 가격에 포함", scopeExcludedLabel: "불포함", scopeAgreementNote: "포함되지 않은 항목은 추가 요금을 청구하기 전에 견적을 안내하고 동의를 받습니다.",
       printButton: "인쇄/PDF로 저장",
       selectedProcessingOptionLabel: "선택한 처리 옵션",
       expressProcessingLabel: "신속 처리", regularProcessingLabel: "일반 처리",
@@ -86,6 +90,7 @@
       refundStatusLabel: "返金状況", refundAmountLabel: "返金額",
       separateGovernmentFeesNotice: "このサービスの政府手数料は案件ごとに異なり、入国管理局が別途算定するため、この価格には含まれていません。FISがお客様に代わって納付する前に正確な金額をお知らせし、別途ご請求します。事前のご案内なしに請求することはありません。海外配送料は別途お見積りいたします。",
       allInclusiveNotice: "表示されている価格には適用される政府手数料が含まれています。海外配送料は別途お見積りいたします。",
+      scopeIncludedLabel: "この価格に含まれるもの", scopeExcludedLabel: "含まれないもの", scopeAgreementNote: "含まれないものについては、追加料金が発生する前にお見積もりし、ご同意をいただきます。",
       printButton: "印刷 / PDFとして保存",
       selectedProcessingOptionLabel: "選択した処理オプション",
       expressProcessingLabel: "エクスプレス処理", regularProcessingLabel: "通常処理",
@@ -102,6 +107,7 @@
       refundStatusLabel: "Trạng Thái Hoàn Tiền", refundAmountLabel: "Số Tiền Hoàn Lại",
       separateGovernmentFeesNotice: "Phí chính phủ của dịch vụ này khác nhau tùy trường hợp và do Cục Di trú tính riêng, vì vậy không bao gồm trong giá này. FIS sẽ thông báo số tiền chính xác và yêu cầu thanh toán riêng trước khi nộp thay quý khách — quý khách không bao giờ bị tính phí mà không được báo trước. Phí giao hàng quốc tế sẽ được báo giá riêng.",
       allInclusiveNotice: "Giá niêm yết đã bao gồm các phí chính phủ áp dụng. Phí giao hàng quốc tế sẽ được báo giá riêng.",
+      scopeIncludedLabel: "Đã bao gồm trong giá này", scopeExcludedLabel: "Không bao gồm", scopeAgreementNote: "Mọi hạng mục không bao gồm sẽ được báo giá và có sự đồng ý của quý khách trước khi tính thêm phí.",
       printButton: "In / Lưu dưới dạng PDF",
       selectedProcessingOptionLabel: "Hình Thức Xử Lý Đã Chọn",
       expressProcessingLabel: "Xử Lý Nhanh", regularProcessingLabel: "Xử Lý Thường",
@@ -111,6 +117,16 @@
     },
   };
 
+  // the scope the price covered, as agreed when the price was frozen (IMP-04)
+  function receiptScopeHtml(data) {
+    var sc = data.priceSnapshot && data.priceSnapshot.scope;
+    var x = sc ? (sc[lang] || sc.en) : null;
+    if (!x || (!x.inclusions.length && !x.exclusions.length)) return "";
+    var list = function (items) { return "<ul>" + items.map(function (v) { return "<li>" + escapeHtml(v) + "</li>"; }).join("") + "</ul>"; };
+    return '<div class="context-note" data-receipt-scope>' +
+      (x.inclusions.length ? "<p><strong>" + escapeHtml(t(lang, "scopeIncludedLabel")) + "</strong></p>" + list(x.inclusions) : "") +
+      (x.exclusions.length ? "<p><strong>" + escapeHtml(t(lang, "scopeExcludedLabel")) + "</strong></p>" + list(x.exclusions) + '<p class="muted">' + escapeHtml(t(lang, "scopeAgreementNote")) + "</p>" : "") + "</div>";
+  }
   function t(lang, key) {
     return (STRINGS[lang] && STRINGS[lang][key]) || STRINGS.en[key] || key;
   }
@@ -208,6 +224,7 @@
         (data.service ? "<p><strong>" + escapeHtml(t(lang, "itemLabel")) + ":</strong> " + escapeHtml(data.service.title) + "</p>" : "") +
         '<table class="instant-services-price-table">' + totalHtml + deliveryHtml + "</table>" +
         tierHtml +
+        receiptScopeHtml(data) +
         '<p class="muted" data-government-fees="' + escapeHtml((data.service && data.service.governmentCharges) || "included") + '">' + escapeHtml(t(lang, data.service && data.service.governmentCharges === "assessed_separately" ? "separateGovernmentFeesNotice" : "allInclusiveNotice")) + "</p>" +
         "<p><strong>" + escapeHtml(t(lang, "paymentStatusLabel")) + ":</strong> " + escapeHtml(data.payment.statusText) + "</p>" +
         "</div>" +

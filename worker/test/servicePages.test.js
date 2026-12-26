@@ -312,3 +312,26 @@ describe("team (staff accounts)", () => {
     expect(await (await staffReq("/staff/team", admin)).text()).toContain(`data-staff-row="${email}"`);
   });
 });
+
+describe("stated quantities (owner decision IMP-04)", () => {
+  it("the scope the price covers is shown to the customer and frozen into the order in every language", async () => {
+    const { computeAndSnapshotPrice, publicPriceSnapshot } = await import("../src/lib/checkout.js");
+    const svc = await createTestCheckoutService({ offeringType: "document_manual", biFormId: "", active: 1 });
+    await env.DB.prepare("UPDATE checkout_service_i18n SET inclusions_text = ?, exclusions_text = ? WHERE service_id = ? AND lang = 'en'").bind("Government fee for one document of up to 10 pages", "Additional pages (quoted and agreed before any charge)", svc.id).run();
+    await env.DB.prepare("INSERT INTO checkout_service_i18n (service_id, lang, title, short_description, eligibility_text, inclusions_text) VALUES (?, 'ko', '가상 서비스', '예시', '테스트', '최대 10쪽 문서 1건의 정부 수수료')").bind(svc.id).run();
+    const shaped = await (await pub(`/api/instant-services/catalogue/${svc.id}?lang=ko`)).json();
+    expect(shaped.service.inclusions).toEqual(["최대 10쪽 문서 1건의 정부 수수료"]);
+    expect(shaped.service.exclusions).toEqual(["Additional pages (quoted and agreed before any charge)"]); // English fallback per field
+    const client = await createTestClient();
+    const order = await findOrCreateDraftOrder(env.DB, { clientId: client.id, serviceId: svc.id });
+    await env.DB.prepare("UPDATE checkout_orders SET processing_tier = 'regular' WHERE id = ?").bind(order.id).run();
+    const snap = await computeAndSnapshotPrice(env.DB, await env.DB.prepare("SELECT * FROM checkout_orders WHERE id = ?").bind(order.id).first());
+    expect(snap.scope.en.inclusions).toEqual(["Government fee for one document of up to 10 pages"]);
+    expect(snap.scope.ko).toEqual({ inclusions: ["최대 10쪽 문서 1건의 정부 수수료"], exclusions: ["Additional pages (quoted and agreed before any charge)"] });
+    // the catalogue wording changes later; the order keeps what was agreed
+    await env.DB.prepare("UPDATE checkout_service_i18n SET inclusions_text = 'Government fee for one document of up to 5 pages' WHERE service_id = ? AND lang = 'en'").bind(svc.id).run();
+    const stored = JSON.parse((await env.DB.prepare("SELECT price_snapshot_json FROM checkout_orders WHERE id = ?").bind(order.id).first()).price_snapshot_json);
+    expect(publicPriceSnapshot(stored).scope.en.inclusions).toEqual(["Government fee for one document of up to 10 pages"]);
+    await env.DB.prepare("UPDATE checkout_services SET active = 0 WHERE id = ?").bind(svc.id).run();
+  });
+});

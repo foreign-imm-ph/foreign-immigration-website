@@ -291,3 +291,32 @@ new-service form opens as guided steps (journeys 01–07 click *Show the
 whole form*), and journey 23 now confirms that editing the English
 after-purchase instructions of a live service clears its approval, then
 re-approves it.
+
+## K. Owner decisions and platform protections (26 Dec 2026)
+
+- **IMP-04: stated quantities.** All-inclusive pricing is kept; variable
+  government fees are handled by defining the covered scope (`inclusions` /
+  `exclusions`, six languages). The scope is now shown at the checkout
+  review and on the receipt and frozen into each order's price snapshot
+  (no migration; existing orders unaffected). Extras, extensions beyond the
+  scope and case-specific fines go through the existing itemised payment
+  request after disclosure. Services with unconfirmed government fees
+  (`svc-cpa-request`, `svc-acr-icard-cert`, `svc-swp` in the proposed file)
+  stay inactive for owner review.
+- **Platform first.** An import can no longer change an existing service's
+  offering type or official form (errors); category changes and new form
+  links on existing services are flagged for owner approval. The five
+  offering-type changes in Duet's proposed file (`svc-status-review`,
+  `svc-ext-reconsideration`, `svc-cgaf-work-visa`,
+  `svc-lost-passport-record-update`, `svc-property-transfer-doc-review`) are
+  refused.
+- **Owner-directed prices** are checked to the centavo by the dry run
+  (`--expected-prices`, file kept outside the repository).
+- **Final validation** of Duet's revised file: dry run with `--baseline`
+  (read-only production snapshot) and `--expected-prices`; 0 errors, all
+  owner prices matching, every listed deviation approved by the owner;
+  then a short launch-readiness assessment naming the services to activate
+  and those to keep inactive.
+
+Tests after these changes: Worker 439 passed / 0 failed; browser journeys
+31 / 31 (journey 02 now checks the scope at review and on the receipt).

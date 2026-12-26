@@ -13,6 +13,7 @@ const {
   selectProcessingTierIfPresent,
   uploadSyntheticPaymentProof,
   d1Json,
+  SITE_BASE,
 } = require("../fixtures/testHelpers");
 
 test.describe("Journey 2: manual document order", () => {
@@ -33,6 +34,9 @@ test.describe("Journey 2: manual document order", () => {
       supportsDelivery: true,
     });
 
+    // stated scope of the all-inclusive price (owner decision IMP-04; fictional wording)
+    d1Json(`UPDATE checkout_service_i18n SET inclusions_text = 'Government fee for one fictional document', exclusions_text = 'Additional fictional documents' WHERE service_id = '${serviceId}' AND lang = 'en'`);
+
     const { orderId } = await beginGuestOrderAndSignIn(page, {
       serviceId,
       fullName: "E2E Journey2 Tester",
@@ -50,6 +54,8 @@ test.describe("Journey 2: manual document order", () => {
     await page.click('#instant-services-delivery-form button[type="submit"]');
 
     await expect(page.locator("text=Request Submitted")).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("[data-review-scope]")).toContainText("Government fee for one fictional document");
+    await expect(page.locator("[data-review-scope]")).toContainText("quoted and agreed with you before any additional charge");
     await page.click("#instant-services-confirm-pay");
     await expect(page.locator("#instant-services-qr-image")).toBeVisible({ timeout: 15_000 });
 
@@ -60,5 +66,8 @@ test.describe("Journey 2: manual document order", () => {
     expect(orderRows[0].status).toBe("awaiting_verification");
     expect(orderRows[0].bi_form_submission_id).toBeFalsy(); // manual document: no automated form at all
     expect(orderRows[0].application_id).toBeTruthy();
+    // the receipt shows the scope as agreed when the price was frozen
+    await page.goto(`${SITE_BASE}/instant-services/receipt/?order=${orderId}&lang=en`);
+    await expect(page.locator("[data-receipt-scope]")).toContainText("Additional fictional documents");
   });
 });

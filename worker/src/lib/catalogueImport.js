@@ -57,8 +57,14 @@ function checkService(raw, idx, cur = null) {
   if (raw.offeringType === "document_automated" && !KNOWN_BI_FORM_IDS.includes(svc.biFormId)) errors.push(`biFormId: "${svc.biFormId}" is not an automated form (${KNOWN_BI_FORM_IDS.join(", ")})`);
   if (raw.offeringType === "bookable_service" && svc.biFormId) { warnings.push(`biFormId "${svc.biFormId}" is not used by bookings and is not stored`); svc.biFormId = ""; }
   if (["document_manual", "fixed_price_service", "enquiry_service"].includes(raw.offeringType) && svc.biFormId && !KNOWN_BI_FORM_IDS.includes(svc.biFormId)) warnings.push(`biFormId "${svc.biFormId}" is kept as a reference code (not one of the automated forms)`);
-  if (currentForm && svc.biFormId !== currentForm) warnings.push(svc.biFormId ? `official form changes ${currentForm} → ${svc.biFormId}` : `official form ${currentForm} will be removed (biFormId is "") — omit biFormId to keep it`);
-  if (cur && cur.service.offering_type !== raw.offeringType && currentForm && svc.biFormId === currentForm) warnings.push(`offering type changes ${cur.service.offering_type} → ${raw.offeringType}; the form association ${currentForm} is kept`);
+  // Existing purchase mechanisms and official-form associations are the
+  // platform's, not the file's (owner decision, Dec 2026): an import never
+  // changes them. An administrator changes them on the service's own page,
+  // where the change is approval-controlled.
+  if (cur && currentForm && svc.biFormId !== currentForm) errors.push(`official form ${currentForm} cannot be ${svc.biFormId ? `changed to ${svc.biFormId}` : "removed"} by an import — omit biFormId (or repeat ${currentForm}); an owner-approved change is made on the service's catalogue page`);
+  if (cur && !currentForm && svc.biFormId) warnings.push(`adds official form ${svc.biFormId} to an existing service — needs owner approval`);
+  if (cur && cur.service.offering_type !== raw.offeringType) errors.push(`offering type cannot be changed by an import (${cur.service.offering_type} → ${raw.offeringType}) — keep "${cur.service.offering_type}"; an owner-approved change is made on the service's catalogue page`);
+  if (cur && cur.service.service_slug !== raw.serviceSlug) warnings.push(`category changes ${cur.service.service_slug} → ${raw.serviceSlug} — needs owner approval`);
   if (svc.processingBasis && !PROCESSING_BASES.includes(svc.processingBasis)) errors.push(`processingBasis: one of ${PROCESSING_BASES.join(", ")}`);
   if (!svc.processingBasis && usesProcessingTiers(raw.offeringType)) warnings.push(`processingBasis missing — customers are not told what the business days cover (${PROCESSING_BASES.join(" / ")})`);
   if (raw.displayOrder !== undefined && !Number.isInteger(raw.displayOrder)) errors.push("displayOrder must be a whole number");

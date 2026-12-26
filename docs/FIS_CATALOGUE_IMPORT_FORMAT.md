@@ -1,4 +1,4 @@
-# Catalogue import format (v1, specification revision 2 — 26 Dec 2026)
+# Catalogue import format (v1, specification revision 2.1 — 26 Dec 2026)
 
 Staff Portal → Instant Services Catalogue → **Import the catalogue (bulk)**
 (administrators). One JSON file loads the owner-approved catalogue:
@@ -44,8 +44,8 @@ separately to the owner.
 |---|---|---|
 | `id` | yes | stable service ID, 3–64 of `a-z 0-9 -` (e.g. `svc-ntsp`). Existing ID = update. |
 | `serviceSlug` | yes | website category: visa-applications, work-visas, extensions-compliance, residency-status, family-spousal, corporate-mobility, status-review, motions-blacklist, legal-support, airport-vip, lost-passport, acr-icard, exit-clearance, document-verification, complex-tailored, property-transfer, other |
-| `offeringType` | yes | purchase mechanism — `document_automated` (online purchase + automated BI form), `document_manual` (online purchase, staff prepare the document), `fixed_price_service` (online purchase, service), `bookable_service` (online booking — **the Airport VIP flight booking flow only**), `enquiry_service` (enquiry only, quoted individually, never purchasable). Several services may share one category and one automated form; the website lists each of them. |
-| `biFormId` | automated: yes; manual / fixed-price / enquiry: optional | the official BI form. Automated: one of the 14 automated forms (e.g. `CCS-A-NTSP-2016`, `CGAF-003-Rev 2`). Staff-prepared, fixed-price and enquiry-only services keep it as the service's official-form reference. **Omitting `biFormId` when updating keeps the existing association** (also when the offering type changes); only `"biFormId": ""` removes it, and the preview warns. Bookings never store one. |
+| `offeringType` | yes | purchase mechanism — `document_automated` (online purchase + automated BI form), `document_manual` (online purchase, staff prepare the document), `fixed_price_service` (online purchase, service), `bookable_service` (online booking — **the Airport VIP flight booking flow only**), `enquiry_service` (enquiry only, quoted individually, never purchasable). Several services may share one category and one automated form; the website lists each of them. **An existing service's offering type cannot be changed by an import** (error) — the platform's purchase mechanisms are authoritative; an owner-approved change is made on the service's catalogue page. |
+| `biFormId` | automated: yes; manual / fixed-price / enquiry: optional | the official BI form. Automated: one of the 14 automated forms (e.g. `CCS-A-NTSP-2016`, `CGAF-003-Rev 2`). Staff-prepared, fixed-price and enquiry-only services keep it as the service's official-form reference. **Omitting `biFormId` when updating keeps the existing association.** An import never changes or removes an existing service's form (error); adding one to an existing service is flagged for owner approval. Bookings never store one. |
 | `processingBasis` | recommended for document types | what the business-day range measures, shown to customers in their language: `fis_preparation` (FIS prepares the documents; BI processing not included), `fis_preparation_and_filing` (prepared and filed; BI processing after filing not included), `appointment_arrangement` (FIS arranges the appointment; date depends on availability), `complete_fulfilment` (the whole service, start to finish), `government_dependent` (estimate only — depends on BI). Missing = warning. |
 | `processing` | document types | `{ "express": {...}, "regular": {...} }`, each `{ "enabled": true, "price": "1500.00", "minBusinessDays": 2, "maxBusinessDays": 3 }`. An enabled tier needs all three; at least one tier enabled. Disabled tiers may omit the rest. |
 | `priceComponents` | fixed_price / bookable | `[{ "type": "service_fee" \| "government_fee" \| "other", "label": "...", "amount": "2500.00" }]`, total above zero |
@@ -78,6 +78,37 @@ written in the owner's workbook.
   replacement of the whole catalogue);
 - processing basis, translation provenance and verification, photograph
   sizes against the form's own rule (above).
+
+## Owner decision IMP-04 — stated quantities (26 Dec 2026)
+
+FIS keeps all-inclusive pricing. The advertised price covers the standard
+service as defined: applicable standard government fees, FIS professional
+and administrative fees, ordinary preparation, filing and collection,
+operational transport, complimentary photograph preparation and printing
+and complimentary domestic delivery where applicable. International
+shipping is charged separately.
+
+Where a government fee varies with quantity, duration or eligibility, the
+file defines what the price covers in `inclusions` and what it does not in
+`exclusions` (six languages), and `noticesText` must say the same — never
+"the government fee is included" without the covered quantity. Customers
+see the lists on the service page, at the checkout review and on the
+receipt, with "Anything not included is quoted and agreed with you before
+any additional charge"; the lists are frozen into each order. Additional
+documents, extensions beyond the scope, and genuinely case-specific fines
+are collected only through the existing itemised payment request, after
+disclosure. A service whose government fee is not yet confirmed stays
+inactive for owner review. Use `governmentCharges: "assessed_separately"`
+only where the owner decides so for a specific service.
+
+## Final validation (before import)
+
+`node scripts/catalogue-dry-run.mjs <file> --baseline <read-only production snapshot> --expected-prices <owner prices> --report <report.json>`
+— importer errors and warnings, owner-directed prices checked to the
+centavo, and every deviation of an existing service from production
+(title, category, offering type, form, prices and days, scope text,
+government charges, availability) listed for owner approval. Services not
+in the file are reported as unchanged.
 
 ## Commercial policies the format supports
 

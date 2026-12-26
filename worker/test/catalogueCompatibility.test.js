@@ -43,26 +43,32 @@ async function activate(admin, id) {
 }
 
 describe("official-form association (CC: offering-type changes)", () => {
-  it("is kept when the offering type changes and biFormId is omitted; only an explicit empty value clears it, with a warning", async () => {
+  it("an import keeps existing purchase mechanisms and form associations: omitted biFormId keeps the link; type changes and form changes or removals are refused", async () => {
     const admin = await createTestStaff({ role: "admin" });
     const s = sfx();
     const id = `cc-form-${s}`;
-    expect((await applyFile(admin, { formatVersion: 1, services: [{ id, serviceSlug: "motions-blacklist", offeringType: "document_automated", biFormId: "CCS-A-NTSP-2016", processingBasis: "fis_preparation", processing: tiers(), content: content(`Form keep ${s}`) }] })).status).toBe(303);
-    // automated -> staff-prepared, biFormId omitted
-    const toManual = { formatVersion: 1, services: [{ id, serviceSlug: "motions-blacklist", offeringType: "document_manual", processingBasis: "fis_preparation", processing: tiers(), content: content(`Form keep ${s}`) }] };
-    const v1 = await validateImport(env.DB, JSON.stringify(toManual));
-    expect(v1.ok).toBe(true);
-    expect(v1.rows[0].warnings.join(" ")).toMatch(/form association CCS-A-NTSP-2016 is kept/);
-    await applyFile(admin, toManual);
+    const base = { id, serviceSlug: "motions-blacklist", offeringType: "document_automated", biFormId: "CCS-A-NTSP-2016", processingBasis: "fis_preparation", processing: tiers(), content: content(`Form keep ${s}`) };
+    expect((await applyFile(admin, { formatVersion: 1, services: [base] })).status).toBe(303);
+    // omitted biFormId keeps the association
+    const omitted = { ...base }; delete omitted.biFormId;
+    const v0 = await validateImport(env.DB, JSON.stringify({ formatVersion: 1, services: [omitted] }));
+    expect(v0.ok).toBe(true);
+    // automated -> staff-prepared / enquiry-only: refused (owner decision: platform mechanisms are not changed by imports)
+    for (const offeringType of ["document_manual", "enquiry_service"]) {
+      const v = await validateImport(env.DB, JSON.stringify({ formatVersion: 1, services: [{ ...omitted, offeringType, ...(offeringType === "enquiry_service" ? { processing: undefined, processingBasis: undefined } : {}) }] }));
+      expect(v.ok).toBe(false);
+      expect(v.rows[0].errors.join(" ")).toMatch(/offering type cannot be changed by an import \(document_automated → /);
+    }
+    // removing or changing the form: refused
+    let v = await validateImport(env.DB, JSON.stringify({ formatVersion: 1, services: [{ ...base, biFormId: "" }] }));
+    expect(v.rows[0].errors.join(" ")).toMatch(/official form CCS-A-NTSP-2016 cannot be removed by an import/);
+    v = await validateImport(env.DB, JSON.stringify({ formatVersion: 1, services: [{ ...base, biFormId: "CCS-A-CDR-2016" }] }));
+    expect(v.rows[0].errors.join(" ")).toMatch(/cannot be changed to CCS-A-CDR-2016/);
+    // a category change is flagged for owner approval
+    v = await validateImport(env.DB, JSON.stringify({ formatVersion: 1, services: [{ ...base, serviceSlug: "status-review" }] }));
+    expect(v.rows[0].warnings.join(" ")).toMatch(/category changes motions-blacklist → status-review — needs owner approval/);
     expect((await getServiceById(env.DB, id)).bi_form_id).toBe("CCS-A-NTSP-2016");
-    // -> enquiry-only, still kept
-    const toEnquiry = { formatVersion: 1, services: [{ id, serviceSlug: "motions-blacklist", offeringType: "enquiry_service", content: content(`Form keep ${s}`) }] };
-    await applyFile(admin, toEnquiry);
-    expect((await getServiceById(env.DB, id)).bi_form_id).toBe("CCS-A-NTSP-2016");
-    // explicit "" clears, and says so
-    const clear = { formatVersion: 1, services: [{ ...toEnquiry.services[0], biFormId: "" }] };
-    expect((await validateImport(env.DB, JSON.stringify(clear))).rows[0].warnings.join(" ")).toMatch(/official form CCS-A-NTSP-2016 will be removed/);
-    // bookings never store one
+    // bookings never store a form
     const book = await validateImport(env.DB, JSON.stringify({ formatVersion: 1, services: [{ id: `cc-book-${s}`, serviceSlug: "airport-vip", offeringType: "bookable_service", biFormId: "CCS-A-NTSP-2016", priceComponents: [{ type: "service_fee", label: "Fee", amount: "10.00" }], content: content(`Book ${s}`) }] }));
     expect(book.rows[0].warnings.join(" ")).toMatch(/not used by bookings/);
   });
