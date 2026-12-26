@@ -277,5 +277,17 @@ preview; image focal points; per-unit / quantity pricing; staged commercial
 changes (a proposed price that goes live only on re-approval); a second
 approver (four-eyes) option; reusable section templates across services.
 
-Tests: see the consolidated handover for the final counts and staging
-versions.
+Tests (26 Dec 2026): Worker 438 passed / 0 failed (14 new in
+`servicePages.test.js`); engine 119 passed; browser journeys 01–08, 11, 12,
+14, 23–27 — 31 / 31 (journey 27 drives the builder end to end: guided
+creation, upload of three photographs, drag-and-drop and button reordering,
+gallery, cover, draft reopened, Korean and Vietnamese text, desktop / mobile
+/ card previews with no horizontal overflow, publication, public page and
+catalogue card). Staging: migration 0030 applied; Worker
+`4e962811-43e0-465e-a143-cf1e9d48621a`; Pages `dcebd85f`; smoke 29 / 29.
+
+Two existing journeys were adjusted for intended behaviour changes: the
+new-service form opens as guided steps (journeys 01–07 click *Show the
+whole form*), and journey 23 now confirms that editing the English
+after-purchase instructions of a live service clears its approval, then
+re-approves it.
