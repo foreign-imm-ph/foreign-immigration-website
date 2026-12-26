@@ -320,3 +320,5 @@ re-approves it.
 
 Tests after these changes: Worker 439 passed / 0 failed; browser journeys
 31 / 31 (journey 02 now checks the scope at review and on the receipt).
+Staging after section K: Worker `b81ca150-5328-4c7f-8fd5-54f5de0de7ff`,
+Pages `9831d6f9`, schema unchanged (0001–0030), smoke 29 / 29.
