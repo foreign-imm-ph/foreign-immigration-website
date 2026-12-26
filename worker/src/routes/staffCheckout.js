@@ -642,7 +642,7 @@ export async function listCatalogue(env, staff) {
   return staffPage(
     "Order & Book Online Catalogue",
     `<h1>Order &amp; Book Online Catalogue</h1>
-     <p><a href="/staff/instant-services/catalogue/new">+ Add an offering</a></p>
+     <p><a href="/staff/instant-services/catalogue/new">+ Add an offering</a> · <a href="/staff/instant-services/catalogue/import" data-catalogue-import-link>Import the catalogue (bulk)</a> · <a href="/staff/instant-services/catalogue/export.json">Export (import format)</a></p>
      <div class="table-scroll"><table>
        <tr><th>Title</th><th>Slug</th><th>Type</th><th>Pricing</th><th>Status</th></tr>
        ${rows.join("") || '<tr><td colspan="5" class="muted">No catalogue offerings yet.</td></tr>'}

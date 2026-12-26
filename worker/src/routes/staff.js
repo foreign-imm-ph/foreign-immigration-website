@@ -1,3 +1,4 @@
+import { importHome, uploadImport, viewImport, applyImportRoute, rollbackImportRoute, exportCatalogueRoute } from "./staffCatalogueImport.js";
 import { requestPhotoRoute, photoRoute } from "./staffPhotos.js";
 import { dashboard, emailLog, testEmail, resendEmail, paymentsReconciliation, paymentsCsv, reconcilePayments } from "./staffOperations.js";
 import { paymentReceiptFieldsHtml, readPaymentReceipt, RECEIPT_UPDATE_SQL, receiptBinds, receiptSummaryHtml } from "../lib/paymentReceipt.js";
@@ -326,6 +327,13 @@ async function dispatch(request, env, url) {
   if (path === "/instant-services/payment-settings" && method === "POST") return updatePaymentSettings(request, env, staff);
   if (path === "/instant-services/payment-settings/qr-image" && method === "GET") return viewPaymentSettingsQrImage(env, staff);
 
+  if (path === "/instant-services/catalogue/import" && method === "GET") return importHome(env, staff);
+  if (path === "/instant-services/catalogue/import" && method === "POST") return uploadImport(request, env, staff);
+  if (path === "/instant-services/catalogue/export.json" && method === "GET") return exportCatalogueRoute(env, staff);
+  const importMatch = path.match(/^\/instant-services\/catalogue\/import\/([^/]+)(?:\/(apply|rollback))?$/);
+  if (importMatch && !importMatch[2] && method === "GET") return viewImport(env, staff, importMatch[1]);
+  if (importMatch && importMatch[2] === "apply" && method === "POST") return applyImportRoute(request, env, staff, importMatch[1]);
+  if (importMatch && importMatch[2] === "rollback" && method === "POST") return rollbackImportRoute(request, env, staff, importMatch[1]);
   if (path === "/instant-services/catalogue/" && method === "GET") return listCatalogue(env, staff);
   if (path === "/instant-services/catalogue/new" && method === "GET") return newServiceForm(env, staff);
   if (path === "/instant-services/catalogue" && method === "POST") return createServiceHandler(request, env, staff);

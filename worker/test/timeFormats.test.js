@@ -6,7 +6,7 @@ import { env } from "cloudflare:workers";
 import { describe, it, expect } from "vitest";
 import worker from "../src/index.js";
 import { authedRequest, createTestClient } from "./helpers.js";
-import { checkRateLimit } from "../src/lib/abuse.js";
+import { checkRateLimit, checkPublicRateLimits, PUBLIC_LIMITS } from "../src/lib/abuse.js";
 import { sha256Hex, newId } from "../src/lib/crypto.js";
 
 describe("timestamp comparisons", () => {
@@ -39,5 +39,16 @@ describe("timestamp comparisons", () => {
     // events older than the window no longer count
     await env.DB.prepare("UPDATE rate_limit_events SET created_at = datetime('now', '-20 minutes') WHERE bucket = ?").bind(bucket).run();
     await expect(checkRateLimit(env.DB, request, bucket, { maxEvents: 3, windowMinutes: 15 })).resolves.toBeUndefined();
+  });
+
+  it("public limits: generous per shared address, tight per email address", async () => {
+    const shared = new Request("https://example.test/", { headers: { "CF-Connecting-IP": "203.0.113.250" } });
+    const bucket = "magic_link";
+    await env.DB.prepare("DELETE FROM rate_limit_events WHERE bucket LIKE 'magic_link%'").run();
+    // many different customers behind one carrier address
+    for (let i = 0; i < PUBLIC_LIMITS.magic_link.perEmail + 3; i++) await checkPublicRateLimits(env.DB, shared, bucket, `customer-${i}@example.test`);
+    // one inbox hammered from different addresses is stopped
+    for (let i = 0; i < PUBLIC_LIMITS.magic_link.perEmail; i++) await checkPublicRateLimits(env.DB, new Request("https://example.test/", { headers: { "CF-Connecting-IP": `198.18.0.${i + 1}` } }), bucket, "same@example.test");
+    await expect(checkPublicRateLimits(env.DB, new Request("https://example.test/", { headers: { "CF-Connecting-IP": "198.18.1.1" } }), bucket, "same@example.test")).rejects.toThrow(/Too many/);
   });
 });

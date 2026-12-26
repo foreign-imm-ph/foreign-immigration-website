@@ -1,6 +1,6 @@
 import { newId, newToken, sha256Hex } from "../lib/crypto.js";
 import { getClientByEmail, logAudit } from "../lib/db.js";
-import { checkRateLimit } from "../lib/abuse.js";
+import { checkPublicRateLimits } from "../lib/abuse.js";
 import { createSession, sessionCookieHeader, destroySession, getSessionClient } from "../lib/session.js";
 import { json, isValidEmail } from "../lib/http.js";
 import { HttpError } from "../lib/storage.js";
@@ -15,7 +15,7 @@ export async function handleRequestMagicLink(request, env) {
   const body = await request.json().catch(() => ({}));
   const email = String(body.email || "").trim().toLowerCase();
 
-  await checkRateLimit(env.DB, request, "magic_link", { maxEvents: 5, windowMinutes: 15, scale: env.RATE_LIMIT_SCALE });
+  await checkPublicRateLimits(env.DB, request, "magic_link", email, env.RATE_LIMIT_SCALE);
 
   if (isValidEmail(email)) {
     const client = await getClientByEmail(env.DB, email);

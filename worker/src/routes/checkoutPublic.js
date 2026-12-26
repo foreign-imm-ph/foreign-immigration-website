@@ -7,7 +7,7 @@ import { json, isValidEmail } from "../lib/http.js";
 import { HttpError } from "../lib/storage.js";
 import { newId, newToken, sha256Hex } from "../lib/crypto.js";
 import { getClientByEmail, createClient } from "../lib/db.js";
-import { checkHoneypot, checkRateLimit } from "../lib/abuse.js";
+import { checkHoneypot, checkPublicRateLimits } from "../lib/abuse.js";
 import { listActiveCatalogue, getServiceById, findOrCreateDraftOrder, shapeServiceForCustomer, getServiceI18n, usesProcessingTiers } from "../lib/checkout.js";
 import { sendInstantServicesVerification } from "../lib/email.js";
 import { ensureServiceTranslations } from "../lib/checkoutTranslation.js";
@@ -136,9 +136,9 @@ export async function handlePreviewOfficialForm(request, env, serviceId) {
 export async function handleBeginCheckout(request, env) {
   const body = await request.json().catch(() => ({}));
   checkHoneypot(body);
-  await checkRateLimit(env.DB, request, "checkout_begin", { maxEvents: 8, windowMinutes: 15, scale: env.RATE_LIMIT_SCALE });
-
   const email = String(body.email || "").trim().toLowerCase();
+  await checkPublicRateLimits(env.DB, request, "checkout_begin", email, env.RATE_LIMIT_SCALE);
+
   const fullName = String(body.fullName || "").trim();
   const serviceId = String(body.serviceId || "").trim();
   if (!isValidEmail(email)) throw new HttpError(400, "A valid email address is required");

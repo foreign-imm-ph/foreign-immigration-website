@@ -1,6 +1,6 @@
 import { newId } from "../lib/crypto.js";
 import { insertUniqueReference, logAudit } from "../lib/db.js";
-import { checkHoneypot, checkFillTime, checkRateLimit } from "../lib/abuse.js";
+import { checkHoneypot, checkFillTime, checkPublicRateLimits } from "../lib/abuse.js";
 import { json, requireFields, isValidEmail } from "../lib/http.js";
 import { HttpError } from "../lib/storage.js";
 import { sendEnquiryAcknowledgement, sendStaffEnquiryNotification } from "../lib/email.js";
@@ -17,7 +17,7 @@ const CONTACT_METHODS = ["email", "phone_call", "portal"];
 
 // Matches the 16 service slugs in src/contact.njk — kept in sync manually,
 // same as the original docs/backend-requirements.md contract.
-const SERVICE_SLUGS = new Set([
+export const SERVICE_SLUGS = new Set([
   "visa-applications", "work-visas", "extensions-compliance", "residency-status",
   "family-spousal", "corporate-mobility", "status-review", "motions-blacklist",
   "legal-support", "airport-vip", "lost-passport", "acr-icard", "exit-clearance",
@@ -53,7 +53,7 @@ export async function handleCreateEnquiry(request, env) {
   // anything but the rate-limit counter itself.
   checkHoneypot(body);
   checkFillTime(body);
-  await checkRateLimit(env.DB, request, "enquiry", { maxEvents: 5, windowMinutes: 15, scale: env.RATE_LIMIT_SCALE });
+  await checkPublicRateLimits(env.DB, request, "enquiry", body.email, env.RATE_LIMIT_SCALE);
 
   requireFields(body, ["fullName", "email", "nationality", "service", "description"]);
   if (!isValidEmail(body.email)) throw new HttpError(400, "Please provide a valid email address");

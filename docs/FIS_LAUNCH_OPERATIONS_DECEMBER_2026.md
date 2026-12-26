@@ -1,5 +1,13 @@
 # FIS — launch operations (26 Dec 2026)
 
+> **Current state (reconciled 26 Dec 2026):** staging Worker
+> `fis-backend-staging` is the latest deployment of this branch (version in
+> §8), staging D1 schema = migrations **0001–0027** (verified column by
+> column against a fresh local apply). Production is at **0001–0022**
+> (verified read-only); the release sequence is in
+> `FIS_PRODUCTION_RELEASE_CHECKLIST_JANUARY_2027.md`. Earlier version IDs in
+> §5 and §7 are historical.
+
 Target: a working, revenue-generating FIS by 1 January 2027. The BI Forms
 Library architecture is **frozen** (14 forms, shared rendering, six-language
 interfaces, customer/staff document separation, accreditation settings,
@@ -199,3 +207,23 @@ Staging: migration 0026 applied; Worker `0ee86609-e1fc-426c-a7a1-736d7c860d23`,
 Pages `5e407149`; a staging-only NTSP test service
 (`staging-test-interactive-ccs-a-ntsp-2016`, fictional test prices copied from
 the existing staging test services) for checking; live photo checks 7/7, smoke 29/29.
+
+## 8. Final launch preparation (26 Dec 2026)
+
+- **Production baseline verified (read-only)**: migrations 0001–0022, Worker
+  from 19 Oct, no QR Ph settings, 20 inactive services, originals present and
+  byte-identical, customer/staff backgrounds absent — see the release checklist.
+- **Catalogue bulk import** (`docs/FIS_CATALOGUE_IMPORT_FORMAT.md`): JSON upload
+  → preview (create/update/unchanged/blocked, price diffs, errors, duplicate
+  warnings; nothing written) → atomic apply as inactive drafts with price
+  history (approval cleared on change) → per-service approval/activation →
+  rollback (latest first). Export of the current catalogue in import format.
+  Migration 0027. The production catalogue baseline (20 service IDs, read-only
+  export) was given to the owner for Claude Duet.
+- **Launch defect fixed**: the rate limits made effective in §2 were per
+  address only (5–8 per 15 min). Many Philippine mobile customers share one
+  carrier address, so genuine customers could have been refused on launch
+  day. Now: per email address 5 (sign-in, enquiry) / 8 (checkout start) per
+  15 min, per address 30–40.
+- Tests: Worker 408 passed / 0 failed (incl. `catalogueImport.test.js`,
+  rate-limit test); journey 25 (import UI) passed.

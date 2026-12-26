@@ -20,9 +20,11 @@ export function checkFillTime(body, { minSeconds = 3 } = {}) {
 
 // scale: RATE_LIMIT_SCALE, set only in the generated local e2e config
 // (scripts/make-e2e-wrangler-toml.js); unset everywhere else (= 1).
-export async function checkRateLimit(db, request, bucket, { maxEvents = 5, windowMinutes = 15, scale } = {}) {
+// key: count by something other than the client address (e.g. the email
+// address), stored hashed in the same column.
+export async function checkRateLimit(db, request, bucket, { maxEvents = 5, windowMinutes = 15, scale, key } = {}) {
   maxEvents *= Math.max(1, Number(scale) || 1);
-  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const ip = key !== undefined ? `key:${key}` : request.headers.get("CF-Connecting-IP") || "unknown";
   const ipHash = await sha256Hex(ip);
 
   // created_at is SQLite datetime('now') text ("YYYY-MM-DD HH:MM:SS"); the
@@ -44,4 +46,20 @@ export async function checkRateLimit(db, request, bucket, { maxEvents = 5, windo
     .prepare("INSERT INTO rate_limit_events (id, bucket, ip_hash) VALUES (?, ?, ?)")
     .bind(newId(), bucket, ipHash)
     .run();
+}
+
+// Public form limits (Dec 2026 launch review). Many Philippine mobile
+// customers share one public address (carrier-grade NAT), so the
+// per-address ceiling is generous and the tight limit is per email
+// address -- repeated requests for one address/inbox are still stopped.
+export const PUBLIC_LIMITS = {
+  magic_link: { perAddress: 30, perEmail: 5 },
+  checkout_begin: { perAddress: 40, perEmail: 8 },
+  enquiry: { perAddress: 30, perEmail: 5 },
+};
+export async function checkPublicRateLimits(db, request, bucket, email, scale) {
+  const l = PUBLIC_LIMITS[bucket];
+  await checkRateLimit(db, request, bucket, { maxEvents: l.perAddress, windowMinutes: 15, scale });
+  const e = String(email || "").trim().toLowerCase();
+  if (e) await checkRateLimit(db, request, `${bucket}:email`, { maxEvents: l.perEmail, windowMinutes: 15, scale, key: e });
 }
